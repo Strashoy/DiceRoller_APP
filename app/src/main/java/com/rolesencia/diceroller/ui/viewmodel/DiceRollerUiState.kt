@@ -91,6 +91,8 @@ data class DiceRollerUiState(
     val pistasQuitar: Int = 0,
     /** La persona ya abrió el historial alguna vez: el chip deja de resaltarse. */
     val historialDescubierto: Boolean = false,
+    /** Ya se mostró una vez que la fila de atajos se desliza (el "empujoncito"). */
+    val empujonAtajosVisto: Boolean = false,
 
     // Historial (más reciente primero) y tiradas frecuentes guardadas con nombre
     val historial: List<EntradaHistorial> = emptyList(),
