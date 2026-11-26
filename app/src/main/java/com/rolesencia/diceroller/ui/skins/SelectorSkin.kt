@@ -94,8 +94,8 @@ fun MuestraSkin(skin: SkinDado, tamano: Dp = 26.dp) {
 }
 
 /**
- * Desplegable de la solapa: elige con qué skin se agregan los dados. Incluye las opciones de
- * marcar los próximos dados como especiales, pintar los que ya están en la mesa y crear una skin.
+ * Desplegable de la solapa: elige la skin de los dados (repinta también los que ya están en la mesa).
+ * Incluye las opciones de marcar los próximos dados como especiales, usar las skins del sistema y crear una skin.
  */
 @Composable
 fun SelectorSkin(
@@ -104,12 +104,9 @@ fun SelectorSkin(
     especial: Boolean,
     skinsDelSistema: Boolean,
     habilitado: Boolean,
-    /** Cuántos dados hay en la mesa (para "Todos los dados"). */
-    dadosEnMesa: Int,
     onElegir: (SkinDado) -> Unit,
     onToggleEspecial: () -> Unit,
     onToggleSkinsDelSistema: () -> Unit,
-    onAplicarATodos: () -> Unit,
     onCrear: () -> Unit,
     onEditar: (SkinDado) -> Unit,
     onBorrar: (SkinDado) -> Unit
@@ -132,19 +129,6 @@ fun SelectorSkin(
         }
 
         DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
-            // Lo que más se buscaba y no se encontraba: cambiar el color de TODOS los dados. Va primero,
-            // con la muestra del color que se va a aplicar.
-            DropdownMenuItem(
-                leadingIcon = { MuestraSkin(skinActual, 32.dp) },
-                text = {
-                    Column {
-                        Text("Todos los dados", color = DoradoLegendario, fontWeight = FontWeight.Bold)
-                        Text(textoTodosLosDados(dadosEnMesa, skinActual.nombre), fontSize = 11.sp, color = Ivory.copy(alpha = 0.7f))
-                    }
-                },
-                enabled = dadosEnMesa > 0,
-                onClick = { abierto = false; onAplicarATodos() }
-            )
             DropdownMenuItem(
                 text = { Text("✦ Crear skin…", color = DoradoLegendario, fontWeight = FontWeight.Bold) },
                 onClick = { abierto = false; onCrear() }
@@ -184,7 +168,7 @@ fun SelectorSkin(
                 CategoriaSkin.SISTEMA to CatalogoSkins.porSistema
             )
             Text(
-                "Elegí el color para los dados nuevos",
+                "Elegí el color de los dados",
                 fontSize = 11.sp, color = Ivory.copy(alpha = 0.6f),
                 modifier = Modifier.padding(start = 16.dp, top = 8.dp)
             )
@@ -221,11 +205,4 @@ fun SelectorSkin(
             }
         }
     }
-}
-
-/** Qué hace "Todos los dados": con cuántos dados y con qué color (o por qué no se puede todavía). */
-internal fun textoTodosLosDados(dadosEnMesa: Int, nombreSkin: String): String = when (dadosEnMesa) {
-    0 -> "Agregá dados a la mesa primero"
-    1 -> "Pintar el dado de la mesa con «$nombreSkin»"
-    else -> "Pintar los $dadosEnMesa dados de la mesa con «$nombreSkin»"
 }

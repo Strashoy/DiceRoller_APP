@@ -421,7 +421,6 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
             onElegirSkin = viewModel::seleccionarSkin,
             onToggleEspecial = viewModel::toggleEspecialSiguiente,
             onToggleSkinsDelSistema = viewModel::toggleSkinsDelSistema,
-            onAplicarSkinATodos = viewModel::aplicarSkinATodos,
             onCrearSkin = { skinEnEdicion = null; mostrarCreador = true },
             onEditarSkin = { skinEnEdicion = it; mostrarCreador = true },
             onBorrarSkin = viewModel::borrarSkin,
