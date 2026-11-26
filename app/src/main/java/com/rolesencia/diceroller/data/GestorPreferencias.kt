@@ -57,7 +57,6 @@ data class PreferenciasGuardadas(
     val manoIzquierda: Boolean = false,
     val pistasQuitar: Int = 0,
     val historialDescubierto: Boolean = false,
-    val empujonAtajosVisto: Boolean = false,
     // Se leen junto con el resto pero se guardan aparte (guardarHistorial / guardarTiradas):
     // así cambiar un ajuste no reescribe 50 tiradas.
     val historial: List<EntradaHistorial> = emptyList(),
@@ -87,7 +86,6 @@ class GestorPreferencias(private val context: Context) {
         val ZURDO = booleanPreferencesKey("mano_izquierda")
         val PISTAS_QUITAR = intPreferencesKey("pistas_quitar")
         val HISTORIAL_DESCUBIERTO = booleanPreferencesKey("historial_descubierto")
-        val EMPUJON_ATAJOS = booleanPreferencesKey("empujon_atajos_visto")
         val HISTORIAL = stringPreferencesKey("historial")
         val TIRADAS = stringPreferencesKey("tiradas_guardadas")
         const val SIN_OBJETIVO = Int.MIN_VALUE
@@ -122,7 +120,6 @@ class GestorPreferencias(private val context: Context) {
                 manoIzquierda = p[ZURDO] ?: false,
                 pistasQuitar = p[PISTAS_QUITAR] ?: 0,
                 historialDescubierto = p[HISTORIAL_DESCUBIERTO] ?: false,
-                empujonAtajosVisto = p[EMPUJON_ATAJOS] ?: false,
                 historial = decodificarHistorial(p[HISTORIAL].orEmpty(), decodificarSkins(p[SKINS].orEmpty())),
                 tiradasGuardadas = decodificarTiradas(p[TIRADAS].orEmpty(), decodificarSkins(p[SKINS].orEmpty()))
             )
@@ -150,7 +147,6 @@ class GestorPreferencias(private val context: Context) {
             p[ZURDO] = prefs.manoIzquierda
             p[PISTAS_QUITAR] = prefs.pistasQuitar
             p[HISTORIAL_DESCUBIERTO] = prefs.historialDescubierto
-            p[EMPUJON_ATAJOS] = prefs.empujonAtajosVisto
         }
     }
 

@@ -326,8 +326,6 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                 onHistorial = { pestanaHistorial = 0; hoja = Hoja.HISTORIAL; viewModel.marcarHistorialDescubierto() },
                 tiradasEnHistorial = state.historial.size,
                 resaltarHistorial = IndicioHistorial.resaltar(state.historialDescubierto, state.historial.size),
-                mostrarEmpujon = !state.estaCargando && !state.empujonAtajosVisto,
-                onEmpujonVisto = viewModel::marcarEmpujonAtajosVisto,
                 onGuardar = { pestanaHistorial = 1; hoja = Hoja.HISTORIAL },
                 onLanzarGuardada = { FeedbackTactil.clickBoton(vista); viewModel.lanzarGuardada(it) },
                 onRepetir = { FeedbackTactil.clickBoton(vista); viewModel.repetir(it) },
