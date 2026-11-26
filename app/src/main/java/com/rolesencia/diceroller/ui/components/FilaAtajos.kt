@@ -87,10 +87,17 @@ fun FilaAtajos(
         disabledLeadingIconContentColor = Ivory.copy(alpha = 0.45f)
     )
     val acento = LocalAcento.current
-    LazyRow(
+    // La fila desliza; la ★ de guardar queda fija a la derecha, fuera de la fila, así nunca se va de
+    // pantalla ni la pisan los atajos (antes era el último ítem y con historial quedaba escondida).
+    Row(
         modifier.fillMaxWidth().height(ALTO_ATAJOS),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+    LazyRow(
+        Modifier.weight(1f).height(ALTO_ATAJOS),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(horizontal = 16.dp),
+        // Sin relleno al final: el aire hasta la ★ lo pone la ★ (8 dp, igual que entre atajos).
+        contentPadding = PaddingValues(start = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         item(key = "historial") {
@@ -143,16 +150,22 @@ fun FilaAtajos(
                 modifier = Modifier.widthIn(max = 168.dp).semantics { contentDescription = "Repetir ${entrada.notacion}" }
             )
         }
-        if (guardadas.isEmpty()) {
-            item(key = "guardar") {
-                AssistChip(
-                    onClick = onGuardar,
-                    enabled = habilitado,
-                    label = { Text("Guardar esta tirada") },
-                    leadingIcon = { Text("+", color = Ivory) },
-                    colors = colores,
-                    border = AssistChipDefaults.assistChipBorder(habilitado, borderColor = Ivory.copy(alpha = 0.25f))
-                )
+    }
+        // ★ Guardar: siempre visible, 48 dp de zona táctil, borde del acento como las guardadas.
+        Surface(
+            onClick = onGuardar,
+            enabled = habilitado,
+            shape = CircleShape,
+            color = Color.Black.copy(alpha = if (habilitado) 0.5f else 0.3f),
+            border = BorderStroke(1.dp, acento.copy(alpha = if (habilitado) 0.7f else 0.25f)),
+            modifier = Modifier
+                // 8 dp de aire a la izquierda: el atajo que se corta al deslizar no queda pegado a la ★.
+                .padding(start = 8.dp, end = 16.dp)
+                .size(ALTO_ATAJOS)
+                .semantics { contentDescription = "Guardar esta tirada" }
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Text("★", color = if (habilitado) acento else Ivory.copy(alpha = 0.45f), fontSize = 20.sp)
             }
         }
     }
