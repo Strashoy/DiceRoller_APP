@@ -1,6 +1,21 @@
 package com.rolesencia.diceroller.ui.components
 
+import android.provider.Settings
 import android.widget.Toast
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -76,8 +91,29 @@ fun FilaAtajos(
     onGuardar: () -> Unit,
     onLanzarGuardada: (TiradaGuardada) -> Unit,
     onRepetir: (EntradaHistorial) -> Unit,
+    /** Todavía no se mostró que la fila se desliza: se hace una vez, cuando haya atajos fuera de vista. */
+    mostrarEmpujon: Boolean,
+    onEmpujonVisto: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val estadoFila = rememberLazyListState()
+    val contexto = LocalContext.current
+    val densidad = LocalDensity.current
+    // Empujoncito: la primera vez que hay atajos fuera de vista, la fila se corre un poco y vuelve.
+    // Con las animaciones del sistema apagadas no se mueve (queda el degradado como pista).
+    LaunchedEffect(mostrarEmpujon) {
+        if (!mostrarEmpujon) return@LaunchedEffect
+        snapshotFlow { estadoFila.canScrollForward }.first { it }
+        val escala = Settings.Global.getFloat(contexto.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+        if (escala > 0f) {
+            delay(900)
+            val px = with(densidad) { EMPUJON.toPx() }
+            estadoFila.animateScrollBy(px, tween(350))
+            delay(150)
+            estadoFila.animateScrollBy(-px, tween(350))
+        }
+        onEmpujonVisto()
+    }
     val colores = AssistChipDefaults.assistChipColors(
         containerColor = Color.Black.copy(alpha = 0.5f),
         labelColor = Ivory,
@@ -94,7 +130,28 @@ fun FilaAtajos(
         verticalAlignment = Alignment.CenterVertically
     ) {
     LazyRow(
-        Modifier.weight(1f).height(ALTO_ATAJOS),
+        Modifier
+            .weight(1f)
+            .height(ALTO_ATAJOS)
+            // Degradado en el borde derecho mientras quedan atajos a la derecha: el que asoma se lee
+            // como "sigue", no como un corte. Al llegar al final desaparece.
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                if (estadoFila.canScrollForward) {
+                    val ancho = BORDE_DEGRADADO.toPx()
+                    drawRect(
+                        brush = Brush.horizontalGradient(
+                            listOf(Color.Black, Color.Transparent),
+                            startX = size.width - ancho, endX = size.width
+                        ),
+                        topLeft = Offset(size.width - ancho, 0f),
+                        size = Size(ancho, size.height),
+                        blendMode = BlendMode.DstIn
+                    )
+                }
+            },
+        state = estadoFila,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         // Sin relleno al final: el aire hasta la ★ lo pone la ★ (8 dp, igual que entre atajos).
         contentPadding = PaddingValues(start = 16.dp),
@@ -173,6 +230,12 @@ fun FilaAtajos(
 
 /** Alto de la fila: 48 dp de zona táctil, aunque el atajo se vea de 32. */
 private val ALTO_ATAJOS = 48.dp
+
+/** Ancho del degradado que avisa que la fila sigue a la derecha. */
+private val BORDE_DEGRADADO = 24.dp
+
+/** Cuánto se corre la fila en el empujoncito. */
+private val EMPUJON = 32.dp
 
 /**
  * Atajo de una tirada guardada. El nombre cabe en hasta ~28 letras; si aun así se corta, mantenerlo
