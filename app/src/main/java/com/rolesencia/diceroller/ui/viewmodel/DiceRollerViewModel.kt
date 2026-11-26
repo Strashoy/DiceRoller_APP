@@ -135,7 +135,6 @@ class DiceRollerViewModel(
                     manoIzquierda = prefs.manoIzquierda,
                     pistasQuitar = prefs.pistasQuitar,
                     historialDescubierto = prefs.historialDescubierto,
-                    empujonAtajosVisto = prefs.empujonAtajosVisto,
                     historial = prefs.historial,
                     tiradasGuardadas = prefs.tiradasGuardadas
                 )
@@ -173,8 +172,7 @@ class DiceRollerViewModel(
                     agitarHabilitado = s.agitarHabilitado,
                     manoIzquierda = s.manoIzquierda,
                     pistasQuitar = s.pistasQuitar,
-                    historialDescubierto = s.historialDescubierto,
-                    empujonAtajosVisto = s.empujonAtajosVisto
+                    historialDescubierto = s.historialDescubierto
                 )
             )
         }
@@ -593,13 +591,6 @@ class DiceRollerViewModel(
     fun marcarHistorialDescubierto() {
         if (_uiState.value.historialDescubierto) return
         _uiState.update { it.copy(historialDescubierto = true) }
-        guardar()
-    }
-
-    /** Ya se mostró que la fila de atajos se desliza: no se repite. */
-    fun marcarEmpujonAtajosVisto() {
-        if (_uiState.value.empujonAtajosVisto) return
-        _uiState.update { it.copy(empujonAtajosVisto = true) }
         guardar()
     }
 
