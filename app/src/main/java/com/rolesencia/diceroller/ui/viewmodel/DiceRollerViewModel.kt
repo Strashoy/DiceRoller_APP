@@ -279,9 +279,22 @@ class DiceRollerViewModel(
     }
 
     // --- SKINS ---
-    /** Elegir una skin a mano gana sobre las del sistema de juego (si no, el dado no saldría con ella). */
+    /**
+     * Elegir una skin a mano gana sobre las del sistema de juego (si no, el dado no saldría con ella)
+     * y repinta en el acto los dados que ya están en la mesa (P1-15). Solo cambia el color: no los
+     * mueve ni borra el resultado de la última tirada. El Legendario sigue dorado y los especiales
+     * conservan las aristas rojas, porque eso lo decide el dibujo según tipo y rol, no la skin.
+     */
     fun seleccionarSkin(skin: SkinDado) {
-        _uiState.update { it.copy(skinActual = skin, skinsDelSistema = false) }
+        _uiState.update { estado ->
+            if (estado.mesaOcupada) estado.copy(skinActual = skin, skinsDelSistema = false)
+            else estado.copy(
+                skinActual = skin,
+                skinsDelSistema = false,
+                pool = estado.pool.map { it.copy(skin = skin) },
+                dadosEnMesa = estado.dadosEnMesa.map { it.copy(dado = it.dado.copy(skin = skin)) }
+            )
+        }
         guardar()
     }
 
@@ -292,11 +305,6 @@ class DiceRollerViewModel(
 
     fun toggleEspecialSiguiente() {
         _uiState.update { it.copy(especialSiguiente = !it.especialSiguiente) }
-    }
-
-    /** Pinta todos los dados de la mesa con la skin actual (el Legendario conserva su dorado). */
-    fun aplicarSkinATodos() = editarMesa { estado ->
-        estado.copy(pool = estado.pool.map { it.copy(skin = estado.skinActual) })
     }
 
     /** Guarda (o reemplaza, si ya existe el id) una skin creada por el usuario y la selecciona. */
