@@ -177,6 +177,18 @@ private fun PestanaHistorial(
         Vacio("Todavía no hay tiradas", "Cada tirada queda acá con su resultado, para repetirla con un toque.")
         return
     }
+    // Borrar va arriba y fijo: al final de la lista quedaba escondido detrás de todas las tiradas.
+    Row(
+        Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            if (historial.size == 1) "1 tirada" else "${historial.size} tiradas",
+            fontSize = 13.sp, color = Ivory.copy(alpha = 0.7f), modifier = Modifier.weight(1f)
+        )
+        TextButton(onClick = onBorrar) { Text("Borrar historial") }
+    }
+    HorizontalDivider(color = Ivory.copy(alpha = 0.08f))
     LazyColumn(Modifier.fillMaxWidth().heightIn(max = 520.dp)) {
         items(historial, key = { it.instante }) { e ->
             Row(
@@ -208,11 +220,6 @@ private fun PestanaHistorial(
                 TextButton(onClick = { onRepetir(e) }, enabled = habilitado) { Text("Otra vez") }
             }
             HorizontalDivider(color = Ivory.copy(alpha = 0.08f))
-        }
-        item {
-            TextButton(onClick = onBorrar, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                Text("Borrar historial", color = Ivory.copy(alpha = 0.6f))
-            }
         }
     }
 }
