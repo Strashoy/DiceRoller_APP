@@ -81,12 +81,23 @@ object TarjetaTirada {
         setShadowLayer(tamano * 0.08f, 0f, tamano * 0.03f, Color.argb(200, 0, 0, 0))
     }
 
-    /** La firma, arriba a la derecha de la foto: quien ve la imagen en un servidor sabe de dónde salió. */
+    /**
+     * La firma, arriba a la derecha de la foto: quien ve la imagen en un servidor sabe de dónde salió
+     * y dónde buscarla. El nombre de la app y, debajo, el sitio con el mismo ancho: forman un bloque.
+     */
     fun dibujarFirma(lienzo: Canvas, ancho: Int) {
         val e = ancho / ANCHO.toFloat()
-        val pFirma = pincel(26f * e, Color.argb(190, 255, 255, 240)).apply { letterSpacing = 0.18f }
-        val firma = "DICE ROLLER"
-        lienzo.drawText(firma, ancho - 40f * e - pFirma.measureText(firma), 58f * e, pFirma)
+        val derecha = ancho - 40f * e
+        val pFirma = pincel(36f * e, Color.argb(200, 255, 255, 240)).apply { letterSpacing = 0.18f }
+        val firma = "DADO DICE"
+        val anchoFirma = pFirma.measureText(firma)
+        val yFirma = 72f * e
+        lienzo.drawText(firma, derecha - anchoFirma, yFirma, pFirma)
+        // El sitio se escala hasta medir lo mismo que la firma (la letra lo resuelve, no el espaciado).
+        val sitio = "ROLESENCIA.COM"
+        val pSitio = pincel(24f * e, Color.argb(175, 255, 255, 240), negrita = false).apply { letterSpacing = 0.04f }
+        pSitio.textSize *= anchoFirma / pSitio.measureText(sitio)
+        lienzo.drawText(sitio, derecha - pSitio.measureText(sitio), yFirma + pSitio.textSize * 1.15f, pSitio)
     }
 
     /**

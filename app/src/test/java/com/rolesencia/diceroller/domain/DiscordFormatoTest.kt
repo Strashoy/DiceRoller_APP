@@ -150,5 +150,6 @@ class DiscordFormatoTest {
         val cuerpo = FormatoDiscord.cuerpoPrueba("Thorin", 0)
         assertTrue(cuerpo.contains("\"username\":\"Thorin\""))
         assertTrue(cuerpo.contains("no es una tirada"))
+        assertTrue(cuerpo.contains("Dado Dice"))
     }
 }
