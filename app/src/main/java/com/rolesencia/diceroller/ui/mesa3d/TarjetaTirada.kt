@@ -90,15 +90,22 @@ object TarjetaTirada {
         val derecha = ancho - 40f * e
         val pFirma = pincel(36f * e, Color.argb(200, 255, 255, 240)).apply { letterSpacing = 0.18f }
         val firma = "DADO DICE"
-        val anchoFirma = pFirma.measureText(firma)
         val yFirma = 72f * e
-        lienzo.drawText(firma, derecha - anchoFirma, yFirma, pFirma)
-        // El sitio se escala hasta medir lo mismo que la firma (la letra lo resuelve, no el espaciado).
+        // Se mide la tinta (getTextBounds), no el avance (measureText): el avance suma el espaciado y
+        // el aire lateral de cada letra, distinto en los dos renglones, y los bordes no coincidían.
+        val tintaFirma = tinta(pFirma, firma)
+        lienzo.drawText(firma, derecha - tintaFirma.right, yFirma, pFirma)
+        // El sitio se escala hasta que su tinta mida lo mismo que la de la firma (dos pasadas: el
+        // redondeo de la letra hace que el ancho no sea exactamente proporcional al tamaño).
         val sitio = "ROLESENCIA.COM"
         val pSitio = pincel(24f * e, Color.argb(175, 255, 255, 240), negrita = false).apply { letterSpacing = 0.04f }
-        pSitio.textSize *= anchoFirma / pSitio.measureText(sitio)
-        lienzo.drawText(sitio, derecha - pSitio.measureText(sitio), yFirma + pSitio.textSize * 1.15f, pSitio)
+        repeat(2) { pSitio.textSize *= tintaFirma.width().toFloat() / tinta(pSitio, sitio).width() }
+        val tintaSitio = tinta(pSitio, sitio)
+        lienzo.drawText(sitio, derecha - tintaSitio.right, yFirma + pSitio.textSize * 1.15f, pSitio)
     }
+
+    /** La caja de lo que realmente se pinta del texto, con el origen en 0. */
+    private fun tinta(pincel: TextPaint, texto: String) = Rect().also { pincel.getTextBounds(texto, 0, texto.length, it) }
 
     /**
      * La franja de abajo, desde [y0]: la foto se funde con ella y una línea las separa. Con
