@@ -76,11 +76,11 @@ object FormatoDiscord {
 
     /** Mensaje del botón "Enviar prueba": confirma que el webhook funciona sin tirar nada. */
     fun cuerpoPrueba(jugador: String, instante: Long): String = armar(
-        contenido = "$DADO **Dice Roller conectado.** Las tiradas van a aparecer en este canal.",
+        contenido = "$DADO **Dado Dice conectado.** Las tiradas van a aparecer en este canal.",
         jugador = jugador,
         descripcion = "Mensaje de prueba: no es una tirada.",
         color = COLOR_NEUTRO,
-        pie = "Dice Roller",
+        pie = "Dado Dice · rolesencia.com",
         instante = instante
     )
 
