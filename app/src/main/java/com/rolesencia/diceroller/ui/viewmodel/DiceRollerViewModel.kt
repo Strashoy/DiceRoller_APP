@@ -1,5 +1,7 @@
 package com.rolesencia.diceroller.ui.viewmodel
 
+import com.rolesencia.diceroller.domain.texto.Traductor
+import com.rolesencia.diceroller.ui.texto.traductorDe
 import com.rolesencia.diceroller.sensorial.PerfilAcustico
 import android.content.Context
 import android.os.SystemClock
@@ -75,6 +77,8 @@ class DiceRollerViewModel(
     private val gestorPreferencias: GestorPreferencias,
     private val gestorDiscord: GestorDiscord,
     private val publicador: PublicadorDiscord,
+    /** Convierte los textos del dominio (nombre del sistema, veredicto) al idioma del teléfono. */
+    private val traductor: Traductor,
     /** Sorteo de los números en el modo predeterminado (cuando no se eligen a mano). */
     private val sorteo: FuenteResultados = LanzadorAleatorio()
 ) : ViewModel() {
@@ -756,12 +760,12 @@ class DiceRollerViewModel(
             val entrada = EntradaHistorial(
                 instante = System.currentTimeMillis(),
                 sistemaId = it.sistema.id,
-                sistemaNombre = it.sistema.nombre,
+                sistemaNombre = traductor.traducir(it.sistema.nombre),
                 notacion = Notacion.de(it.pool, if (it.sistema.usaModificador) it.parametros.modificador else 0),
                 valores = Notacion.valores(acumulados),
                 nivel = veredicto.nivel,
-                titulo = veredicto.titulo,
-                detalle = veredicto.detalle,
+                titulo = traductor.traducir(veredicto.titulo),
+                detalle = traductor.traducir(veredicto.detalle),
                 pool = it.pool,
                 parametros = it.parametros
             )
@@ -802,7 +806,8 @@ class DiceRollerViewModelFactory(private val context: Context) : ViewModelProvid
             @Suppress("UNCHECKED_CAST")
             val discord = ServicioDiscord.obtener(app)
             return DiceRollerViewModel(
-                GestorSonido(app), GestorHaptico(app), GestorPreferencias(app), discord.gestor, discord.publicador
+                GestorSonido(app), GestorHaptico(app), GestorPreferencias(app), discord.gestor, discord.publicador,
+                traductorDe(app)
             ) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")

@@ -69,7 +69,7 @@ class FranjaDelPulgarTest {
         val tirada = listOf(ResultadoDado(DadoEnMesa(0, TipoDado.D20), 14))
         val sinCd = D20ContraCd.evaluar(tirada, ParametrosTirada(modificador = 5, objetivo = null))
         assertEquals(NivelResultado.NEUTRO, sinCd.nivel)
-        assertEquals("19", sinCd.titulo)
+        assertEquals("19", TraductorDePrueba().traducir(sinCd.titulo))
         assertEquals(19, sinCd.total)
         // Con CD sigue juzgando, y el natural 20 es crítico aunque no haya CD.
         assertEquals(NivelResultado.EXITO, D20ContraCd.evaluar(tirada, ParametrosTirada(5, 15)).nivel)
@@ -90,10 +90,12 @@ class FranjaDelPulgarTest {
 
     @Test fun los_nombres_cortos_entran_en_un_telefono_angosto() {
         // 148 dp para el nombre en una pantalla de 320 dp: unas 18 letras en negrita de 14 sp.
-        CatalogoSistemas.todos.forEach {
-            assertTrue("${it.nombreCorto} (${it.nombreCorto.length})", it.nombreCorto.length <= 18)
+        // Se controla en los dos idiomas, con los strings.xml reales.
+        listOf(TraductorDePrueba("values"), TraductorDePrueba("values-en")).forEach { traductor ->
+            val cortos = CatalogoSistemas.todos.map { traductor.traducir(it.nombreCorto) }
+            cortos.forEach { assertTrue("$it (${it.length})", it.length <= 18) }
+            assertEquals("los nombres cortos no se repiten", cortos.size, cortos.toSet().size)
         }
-        assertEquals("los nombres cortos no se repiten", CatalogoSistemas.todos.size, CatalogoSistemas.todos.map { it.nombreCorto }.toSet().size)
     }
 
     @Test fun las_etiquetas_cortas_entran_en_el_boton_tirada() {

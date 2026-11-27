@@ -19,30 +19,29 @@ import com.rolesencia.diceroller.domain.reglas.sistemas.YearZero
 /** Todos los sistemas que ofrece la app, en el orden en que aparecen en el selector. */
 object CatalogoSistemas {
 
-    val SOLO_DIECES = ConteoExitos(
-        id = "solo_dieces", nombre = "Sólo dieces (d10)",
-        tipo = TipoDado.D10, umbral = 10
-    )
     val MUNDO_DE_TINIEBLAS = ConteoExitos(
-        id = "wod", nombre = "Mundo de Tinieblas clásico", nombreCorto = "Mundo de Tinieblas",
+        id = "wod", nombreEs = "Pool de d10, los 1 restan", nombreCortoEs = "d10 · 1 restan",
         tipo = TipoDado.D10, umbral = 6, unosRestan = true
     )
     val CRONICAS_DE_LA_OSCURIDAD = ConteoExitos(
-        id = "cofd", nombre = "Crónicas de la Oscuridad", nombreCorto = "Crónicas (CofD)",
+        id = "cofd", nombreEs = "Pool de d10, 10 explota", nombreCortoEs = "d10 · 10 explota",
         tipo = TipoDado.D10, umbral = 8, explotaCon = 10, excepcional = 5
     )
     val EXALTED = ConteoExitos(
-        id = "exalted", nombre = "Exalted 3ª ed.",
+        id = "exalted", nombreEs = "Pool de d10, 10 doble", nombreCortoEs = "d10 · 10 doble",
         tipo = TipoDado.D10, umbral = 7, dobleCon = 10, dadosIniciales = 7
     )
 
+    /** Con el que arranca la app en una instalación nueva (decisión de Lucas, 27/11/2026). */
+    val INICIAL: SistemaReglas = PoweredByTheApocalypse
+
     val todos: List<SistemaReglas> = listOf(
-        SumaLibre,
-        Rolesencia,
+        // Los tres primeros del selector, por decisión de Lucas (27/11/2026).
         D20ContraCd,
         PoweredByTheApocalypse,
+        SumaLibre,
+        Rolesencia,
         ForgedInTheDark,
-        SOLO_DIECES,
         MUNDO_DE_TINIEBLAS,
         CRONICAS_DE_LA_OSCURIDAD,
         EXALTED,
@@ -57,5 +56,5 @@ object CatalogoSistemas {
         Ironsworn
     )
 
-    fun porId(id: String?): SistemaReglas = todos.firstOrNull { it.id == id } ?: SumaLibre
+    fun porId(id: String?): SistemaReglas = todos.firstOrNull { it.id == id } ?: INICIAL
 }

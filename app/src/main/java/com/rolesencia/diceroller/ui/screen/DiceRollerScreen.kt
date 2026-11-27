@@ -90,6 +90,9 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.rolesencia.diceroller.domain.dados.DadoEnMesa
 import com.rolesencia.diceroller.R
+import com.rolesencia.diceroller.domain.texto.Traductor
+import com.rolesencia.diceroller.ui.texto.rememberTraductor
+import com.rolesencia.diceroller.ui.texto.texto
 import com.rolesencia.diceroller.domain.apariencia.SkinDado
 import com.rolesencia.diceroller.domain.historial.Notacion
 import com.rolesencia.diceroller.domain.reglas.Conservar
@@ -169,6 +172,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
 
     // Voz: lee cada veredicto nuevo (no el último guardado al abrir la app).
     val lector = rememberLectorVoz(state.vozHabilitada)
+    val traducir = rememberTraductor()
     val abiertaEn = remember { System.currentTimeMillis() }
     val ultimaTirada = state.historial.firstOrNull()
     LaunchedEffect(ultimaTirada?.instante, lector) {
@@ -270,7 +274,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
             // Discord: la foto de los dados tal como cayeron (o la tirada animada). La mesa la arma
             // en un hilo de fondo cuando la cámara termina de bajar, y la entrega lista para enviar.
             pedidoFoto = state.fotoPedida?.let { clave ->
-                state.veredicto?.let { PedidoFoto(clave, datosTarjeta(it, state), state.fotoAnimada) }
+                state.veredicto?.let { PedidoFoto(clave, datosTarjeta(it, state, traducir), state.fotoAnimada) }
             },
             onAdjunto = viewModel::fotoLista
         )
@@ -544,8 +548,8 @@ private fun BarraSuperior(
         Box(Modifier.weight(1f)) {
             PildoraSuperior(
                 icono = R.drawable.ic_sistema,
-                texto = state.sistema.nombreCorto,
-                descripcion = "Sistema de juego: " + state.sistema.nombre,
+                texto = state.sistema.nombreCorto.texto(),
+                descripcion = "Sistema de juego: " + state.sistema.nombre.texto(),
                 habilitado = !ocupado,
                 onClick = onSistema
             )
@@ -781,10 +785,11 @@ private fun conSignoTirada(n: Int) = if (n >= 0) "+$n" else "−${-n}"
  */
 @Composable
 private fun Marcador(state: DiceRollerUiState, hayTorre: Boolean) {
+    val traducir = rememberTraductor()
     val contenido = when {
         state.preparando -> ContenidoMarcador(titulo = "Pre-simulando la tirada…")
         state.estaRodando -> ContenidoMarcador(titulo = "Rodando…", detalle = "Tocá la mesa para ver el resultado ya")
-        state.veredicto != null -> contenidoDe(state.veredicto)
+        state.veredicto != null -> contenidoDe(state.veredicto, traducir)
         state.pool.isEmpty() -> ContenidoMarcador(titulo = "Mesa vacía", detalle = "Tocá un dado de abajo para agregarlo")
         // Las primeras veces, la pista de uso; después, la tirada en notación ("1d20 + 5").
         state.historial.size < 3 && hayTorre -> ContenidoMarcador(
@@ -797,7 +802,7 @@ private fun Marcador(state: DiceRollerUiState, hayTorre: Boolean) {
         )
         else -> ContenidoMarcador(
             titulo = Notacion.de(state.pool, if (state.sistema.usaModificador) state.parametros.modificador else 0),
-            detalle = state.sistema.nombre
+            detalle = state.sistema.nombre.texto()
         )
     }
     AnimatedContent(
@@ -839,7 +844,13 @@ private fun Marcador(state: DiceRollerUiState, hayTorre: Boolean) {
                                 c.esVeredicto -> 28.sp
                                 else -> 17.sp
                             },
-                            lineHeight = if (c.esVeredicto) 32.sp else 21.sp,
+                            // Junto al número va en 16 sp: con el renglón de 32 del titular le robaba
+                            // alto al detalle y se cortaban las letras que bajan ("Kev die" por "Key die").
+                            lineHeight = when {
+                                c.numero != null -> 20.sp
+                                c.esVeredicto -> 32.sp
+                                else -> 21.sp
+                            },
                             fontWeight = if (c.esVeredicto && c.numero == null) FontWeight.Black else FontWeight.Bold,
                             textAlign = TextAlign.Center,
                             // La notación de una mesa cargada ("1d20 + 1d12 + 1d10 + 1d8 + 2d6") necesita dos renglones.
@@ -865,14 +876,14 @@ private fun Marcador(state: DiceRollerUiState, hayTorre: Boolean) {
 }
 
 /** Lo que se escribe sobre la foto de la tirada: lo mismo que muestra el marcador. */
-private fun datosTarjeta(veredicto: Veredicto, state: DiceRollerUiState): TarjetaTirada.Datos {
-    val c = contenidoDe(veredicto)
+private fun datosTarjeta(veredicto: Veredicto, state: DiceRollerUiState, traducir: Traductor): TarjetaTirada.Datos {
+    val c = contenidoDe(veredicto, traducir)
     val notacion = Notacion.de(state.pool, if (state.sistema.usaModificador) state.parametros.modificador else 0)
     return TarjetaTirada.Datos(
         numero = c.numero,
         etiqueta = c.titulo,
         color = (if (c.titulo != null) c.colorTitulo else c.colorNumero).toArgb(),
-        pie = "$notacion · ${state.sistema.nombreCorto}"
+        pie = "$notacion · ${traducir.traducir(state.sistema.nombreCorto)}"
     )
 }
 
@@ -894,14 +905,15 @@ private data class ContenidoMarcador(
  * un 19 grande en marfil y "Éxito" debajo, en su color. Si el título ya es el número ("54"), va solo;
  * si el sistema no da un total (el Dado Legendario), el título es el titular.
  */
-private fun contenidoDe(veredicto: Veredicto): ContenidoMarcador {
+private fun contenidoDe(veredicto: Veredicto, traducir: Traductor): ContenidoMarcador {
     val color = colorDe(veredicto.nivel)
-    val detalle = veredicto.detalle.takeIf { it.isNotBlank() }
-    val aparte = totalFueraDelTitulo(veredicto.titulo, veredicto.total)
+    val titulo = traducir.traducir(veredicto.titulo)
+    val detalle = traducir.traducir(veredicto.detalle).takeIf { it.isNotBlank() }
+    val aparte = totalFueraDelTitulo(titulo, veredicto.total)
     return when {
-        aparte != null -> ContenidoMarcador("$aparte", Ivory, veredicto.titulo, color, detalle, esVeredicto = true)
-        veredicto.titulo.matches(Regex("""[+−-]?\d+""")) -> ContenidoMarcador(veredicto.titulo, color, detalle = detalle, esVeredicto = true)
-        else -> ContenidoMarcador(titulo = veredicto.titulo, colorTitulo = color, detalle = detalle, esVeredicto = true)
+        aparte != null -> ContenidoMarcador("$aparte", Ivory, titulo, color, detalle, esVeredicto = true)
+        titulo.matches(Regex("""[+−-]?\d+""")) -> ContenidoMarcador(titulo, color, detalle = detalle, esVeredicto = true)
+        else -> ContenidoMarcador(titulo = titulo, colorTitulo = color, detalle = detalle, esVeredicto = true)
     }
 }
 
