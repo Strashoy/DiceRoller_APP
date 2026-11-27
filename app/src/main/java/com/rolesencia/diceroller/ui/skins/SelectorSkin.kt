@@ -139,7 +139,7 @@ fun SelectorSkin(
                         Checkbox(checked = especial, onCheckedChange = null)
                         Column {
                             Text("Agregar como especial")
-                            Text("Hambre, Miedo, Estrés… (aristas rojas)", fontSize = 11.sp, color = Ivory.copy(alpha = 0.6f))
+                            Text("Riesgo, Miedo, Estrés… (aristas rojas)", fontSize = 11.sp, color = Ivory.copy(alpha = 0.6f))
                         }
                     }
                 },
@@ -151,7 +151,7 @@ fun SelectorSkin(
                         Checkbox(checked = skinsDelSistema, onCheckedChange = null)
                         Column {
                             Text("Skins del sistema de juego")
-                            Text("V5: Hambre · Daggerheart: Esperanza y Miedo…", fontSize = 11.sp, color = Ivory.copy(alpha = 0.6f))
+                            Text("Riesgo · Esperanza y Miedo…", fontSize = 11.sp, color = Ivory.copy(alpha = 0.6f))
                         }
                     }
                 },

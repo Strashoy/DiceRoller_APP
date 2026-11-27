@@ -13,7 +13,7 @@ import com.rolesencia.diceroller.domain.historial.TiradaGuardada
 import com.rolesencia.diceroller.domain.reglas.ParametrosTirada
 import com.rolesencia.diceroller.domain.reglas.SistemaReglas
 import com.rolesencia.diceroller.domain.reglas.Veredicto
-import com.rolesencia.diceroller.domain.reglas.sistemas.SumaLibre
+import com.rolesencia.diceroller.domain.reglas.CatalogoSistemas
 import com.rolesencia.diceroller.sensorial.EstadisticasSonido
 import com.rolesencia.diceroller.sensorial.MaterialMesa
 import com.rolesencia.diceroller.tirada.ConfigMesa
@@ -39,8 +39,8 @@ data class DiceRollerUiState(
     val estaCargando: Boolean = true,
 
     // Configuración de la tirada
-    val sistema: SistemaReglas = SumaLibre,
-    val pool: List<DadoEnMesa> = SumaLibre.tiradaSugerida(),
+    val sistema: SistemaReglas = CatalogoSistemas.INICIAL,
+    val pool: List<DadoEnMesa> = CatalogoSistemas.INICIAL.tiradaSugerida(),
     val parametros: ParametrosTirada = ParametrosTirada(),
 
     // Modo de decisión del número (cada uno en su apartado)

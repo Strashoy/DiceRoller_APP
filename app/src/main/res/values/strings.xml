@@ -1,3 +1,16 @@
 <resources>
     <string name="app_name">Dado Dice</string>
+
+    <!-- Resultados que comparten varios sistemas -->
+    <string name="resultado_critico">¡Crítico!</string>
+    <string name="resultado_parcial">Éxito parcial</string>
+    <string name="resultado_fallo">Fallo</string>
+
+    <!-- Forged in the Dark (licencia CC BY 3.0 de One Seven Design: atribución en Ajustes → Licencias) -->
+    <string name="sistema_fitd">Forged in the Dark</string>
+    <string name="sistema_fitd_corto">Forged (FitD)</string>
+    <string name="sistema_fitd_reglas">Pool de d6, cuenta el más alto. 1–3: fallo. 4–5: éxito parcial. 6: éxito. Dos 6: crítico. Con 0 dados: lanzar 2 y elegir Menor.</string>
+    <string name="fitd_exito_total">Éxito total</string>
+    <string name="fitd_faltan_d6">Faltan d6</string>
+    <string name="fitd_dado_clave">Dado clave: %1$d</string>
 </resources>

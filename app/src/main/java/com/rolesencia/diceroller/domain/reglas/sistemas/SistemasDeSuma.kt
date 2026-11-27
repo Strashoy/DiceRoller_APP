@@ -25,8 +25,8 @@ private fun List<ResultadoDado>.conservar(modo: Conservar): ResultadoDado? = whe
 /** Suma todo y listo. El clásico "3d6+2". */
 object SumaLibre : SistemaReglas {
     override val id = "suma"
-    override val nombre = "Suma libre"
-    override val descripcion = "Suma todos los dados más el modificador. Sin juicio de éxito o fallo."
+    override val nombreEs = "Suma libre"
+    override val descripcionEs = "Suma todos los dados más el modificador. Sin juicio de éxito o fallo."
     override val usaModificador = true
 
     override fun tiradaSugerida() = pool { agregar(TipoDado.D6, 2) }
@@ -50,12 +50,12 @@ object SumaLibre : SistemaReglas {
  */
 object D20ContraCd : SistemaReglas {
     override val id = "d20"
-    override val nombre = "d20 contra CD (D&D 5e)"
-    override val nombreCorto = "D&D 5e (d20)"
-    override val descripcion = "1d20 + modificador ≥ CD es éxito. 20 natural: crítico. 1 natural: pifia. " +
+    override val nombreEs = "d20 contra dificultad"
+    override val nombreCortoEs = "d20 vs dificultad"
+    override val descripcionEs = "1d20 + modificador ≥ dificultad es éxito. 20 natural: crítico. 1 natural: pifia. " +
         "Con 2d20 elegí Mayor/Menor para ventaja o desventaja."
     override val usaModificador = true
-    override val campoObjetivo = CampoParametro("CD", 1..30, 15, opcional = true)
+    override val campoObjetivo = CampoParametro("Dificultad", 1..30, 15, etiquetaCorta = "Dif.", opcional = true)
 
     override fun tiradaSugerida() = pool { agregar(TipoDado.D20) }
 
@@ -65,7 +65,7 @@ object D20ContraCd : SistemaReglas {
         val natural = elegido.valor
         val total = natural + parametros.modificador
         val cd = parametros.objetivo
-        val detalle = "$natural ${conSigno(parametros.modificador)} = $total" + (cd?.let { " vs CD $it" } ?: "")
+        val detalle = "$natural ${conSigno(parametros.modificador)} = $total" + (cd?.let { " vs $it" } ?: "")
         val nivel = when {
             natural == 20 -> NivelResultado.EXITO_CRITICO
             natural == 1 -> NivelResultado.FALLO_CRITICO
@@ -90,9 +90,9 @@ object D20ContraCd : SistemaReglas {
  */
 object PoweredByTheApocalypse : SistemaReglas {
     override val id = "pbta"
-    override val nombre = "Powered by the Apocalypse"
-    override val nombreCorto = "PbtA (2d6)"
-    override val descripcion = "2d6 + modificador. 6 o menos: fallo. 7–9: éxito parcial (con coste). 10+: éxito completo."
+    override val nombreEs = "2d6 con éxito parcial"
+    override val nombreCortoEs = "2d6 éxito parcial"
+    override val descripcionEs = "2d6 + modificador. 6 o menos: fallo. 7–9: éxito parcial (con coste). 10+: éxito completo."
     override val usaModificador = true
 
     override fun tiradaSugerida() = pool { agregar(TipoDado.D6, 2) }
@@ -119,8 +119,8 @@ object PoweredByTheApocalypse : SistemaReglas {
  */
 object CypherSystem : SistemaReglas {
     override val id = "cypher"
-    override val nombre = "Cypher System"
-    override val descripcion = "1d20 ≥ dificultad × 3. 1 natural: intrusión del DJ. 17–18: +daño. " +
+    override val nombreEs = "Cypher System"
+    override val descripcionEs = "1d20 ≥ dificultad × 3. 1 natural: intrusión del DJ. 17–18: +daño. " +
         "19: efecto menor. 20: efecto mayor."
     override val usaModificador = true
     override val campoObjetivo = CampoParametro("Dificultad", 0..10, 4, etiquetaCorta = "Dif.")
@@ -155,8 +155,8 @@ object CypherSystem : SistemaReglas {
  */
 object FateCore : SistemaReglas {
     override val id = "fate"
-    override val nombre = "Fate (4dF)"
-    override val descripcion = "4 dados Fate (−, 0, +) + habilidad contra oposición. Empate: éxito con coste " +
+    override val nombreEs = "Fate (4dF)"
+    override val descripcionEs = "4 dados Fate (−, 0, +) + habilidad contra oposición. Empate: éxito con coste " +
         "menor. 3 o más de diferencia: éxito con estilo."
     override val usaModificador = true
     override val campoObjetivo = CampoParametro("Oposición", -2..8, 2, etiquetaCorta = "Op.")
@@ -197,9 +197,9 @@ object FateCore : SistemaReglas {
  */
 object Daggerheart : SistemaReglas {
     override val id = "daggerheart"
-    override val nombre = "Daggerheart (Esperanza/Miedo)"
-    override val nombreCorto = "Daggerheart"
-    override val descripcion = "2d12: Esperanza (normal) y Miedo (especial) + modificador ≥ dificultad. " +
+    override val nombreEs = "Dual d12 (Esperanza/Miedo)"
+    override val nombreCortoEs = "Dual d12"
+    override val descripcionEs = "2d12: Esperanza (normal) y Miedo (especial) + modificador ≥ dificultad. " +
         "Si sale mayor el de Miedo, el DJ gana Miedo. Dobles: ¡crítico!"
     override val usaModificador = true
     override val campoObjetivo = CampoParametro("Dificultad", 5..30, 12, etiquetaCorta = "Dif.")
@@ -237,8 +237,9 @@ object Daggerheart : SistemaReglas {
  */
 object Ironsworn : SistemaReglas {
     override val id = "ironsworn"
-    override val nombre = "Ironsworn"
-    override val descripcion = "d6 + modificador (máx. 10) contra 2d10. Superar ambos: golpe fuerte. " +
+    override val nombreEs = "Acción contra desafío"
+    override val nombreCortoEs = "Acción vs desafío"
+    override val descripcionEs = "d6 + modificador (máx. 10) contra 2d10. Superar ambos: golpe fuerte. " +
         "Uno: golpe débil. Ninguno: fallo. Si los d10 coinciden, algo inesperado ocurre."
     override val usaModificador = true
 

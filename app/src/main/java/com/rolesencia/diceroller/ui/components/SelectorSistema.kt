@@ -1,5 +1,6 @@
 package com.rolesencia.diceroller.ui.components
 
+import com.rolesencia.diceroller.ui.texto.texto
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -42,12 +43,12 @@ fun SelectorSistema(
                 ListItem(
                     headlineContent = {
                         Text(
-                            sistema.nombre,
+                            sistema.nombre.texto(),
                             fontWeight = if (elegido) FontWeight.Black else FontWeight.Normal,
                             color = if (elegido) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                         )
                     },
-                    supportingContent = { Text(sistema.descripcion) },
+                    supportingContent = { Text(sistema.descripcion.texto()) },
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                     modifier = Modifier.clickable { onElegir(sistema); onCerrar() }
                 )

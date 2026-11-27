@@ -1,5 +1,7 @@
 package com.rolesencia.diceroller.domain
 
+import com.rolesencia.diceroller.domain.texto.Clave
+import com.rolesencia.diceroller.domain.texto.Texto
 import com.rolesencia.diceroller.domain.dados.DadoEnMesa
 import com.rolesencia.diceroller.domain.dados.ResultadoDado
 import com.rolesencia.diceroller.domain.dados.RolDado
@@ -52,10 +54,16 @@ class SistemasReglasTest {
         assertEquals(EXITO, nivel(4, 4, mod = 2))
     }
 
-    @Test fun solo_dieces_cuenta_unicamente_los_10() {
-        val v = CatalogoSistemas.SOLO_DIECES.evaluar(mesa().r(TipoDado.D10, 10, 9, 10, 1).lista, ParametrosTirada(objetivo = 2))
-        assertEquals(2, v.total)
-        assertEquals(EXITO, v.nivel)
+    /** dd-7: "Sólo dieces" se quitó; un id guardado que ya no existe arranca en el sistema inicial. */
+    @Test fun un_sistema_quitado_cae_en_el_inicial() {
+        assertEquals(CatalogoSistemas.INICIAL, CatalogoSistemas.porId("solo_dieces"))
+        assertEquals(CatalogoSistemas.INICIAL, CatalogoSistemas.porId(null))
+    }
+
+    /** Orden y sistema inicial elegidos por Lucas (27/11/2026). */
+    @Test fun orden_y_sistema_inicial() {
+        assertEquals(listOf("d20", "pbta", "suma"), CatalogoSistemas.todos.take(3).map { it.id })
+        assertEquals("pbta", CatalogoSistemas.INICIAL.id)
     }
 
     @Test fun mundo_de_tinieblas_pifia_y_unos_restan() {
@@ -74,6 +82,24 @@ class SistemasReglasTest {
         val ceroDados = ForgedInTheDark.evaluar(mesa().r(TipoDado.D6, 6, 6).lista, ParametrosTirada(conservar = Conservar.MENOR))
         assertEquals(EXITO, ceroDados.nivel)
         assertEquals(FALLO, ForgedInTheDark.evaluar(mesa().r(TipoDado.D6, 6, 2).lista, ParametrosTirada(conservar = Conservar.MENOR)).nivel)
+    }
+
+    /** Forged in the Dark ya devuelve claves (no texto): el test no depende del idioma ni de la redacción. */
+    @Test fun forged_devuelve_claves_traducibles() {
+        val critico = ForgedInTheDark.evaluar(mesa().r(TipoDado.D6, 6, 6, 2).lista, ParametrosTirada())
+        assertEquals(Texto.de(Clave.RESULTADO_CRITICO), critico.titulo)
+        assertEquals(Texto.de(Clave.FITD_DADO_CLAVE, 6), critico.detalle)
+        assertEquals(Texto.de(Clave.FITD_EXITO_TOTAL), ForgedInTheDark.evaluar(mesa().r(TipoDado.D6, 6, 3).lista, ParametrosTirada()).titulo)
+        // Y se lee bien en los dos idiomas.
+        assertEquals("Dado clave: 6", TraductorDePrueba("values").traducir(critico.detalle))
+        assertEquals("Key die: 6", TraductorDePrueba("values-en").traducir(critico.detalle))
+    }
+
+    /** Toda Clave tiene texto en español y en inglés (la UI además lo exige al compilar). */
+    @Test fun toda_clave_tiene_texto_en_los_dos_idiomas() {
+        listOf(TraductorDePrueba("values"), TraductorDePrueba("values-en")).forEach { traductor ->
+            Clave.entries.forEach { traductor.traducir(Texto.DeClave(it, List(3) { 0 })) }
+        }
     }
 
     @Test fun d20_ventaja_y_naturales() {
@@ -95,9 +121,9 @@ class SistemasReglasTest {
     @Test fun v5_criticos_y_hambre() {
         val critico = VampiroV5.evaluar(mesa().r(TipoDado.D10, 10, 10, 3).lista, ParametrosTirada(objetivo = 3))
         assertEquals(4, critico.total)
-        assertEquals("¡Crítico!", critico.titulo)
+        assertEquals(Texto.Literal("¡Crítico!"), critico.titulo)
         val caotico = VampiroV5.evaluar(mesa().r(TipoDado.D10, 10).e(TipoDado.D10, 10).lista, ParametrosTirada(objetivo = 2))
-        assertEquals("Crítico caótico", caotico.titulo)
+        assertEquals(Texto.Literal("Crítico con riesgo"), caotico.titulo)
         val bestial = VampiroV5.evaluar(mesa().r(TipoDado.D10, 6, 2).e(TipoDado.D10, 1).lista, ParametrosTirada(objetivo = 3))
         assertEquals(FALLO_CRITICO, bestial.nivel)
     }
@@ -112,10 +138,10 @@ class SistemasReglasTest {
         assertEquals(5, LlamadaDeCthulhu.valorPercentil(0, 5))
         fun nivel(dec: Int, uni: Int, hab: Int) =
             LlamadaDeCthulhu.evaluar(mesa().r(TipoDado.D100_DECENAS, dec).r(TipoDado.D10, uni).lista, ParametrosTirada(objetivo = hab))
-        assertEquals("¡Crítico!", nivel(0, 1, 50).titulo)
-        assertEquals("Éxito extremo", nivel(10, 10, 50).titulo)   // 10 ≤ 50/5
-        assertEquals("Éxito difícil", nivel(20, 5, 50).titulo)    // 25 ≤ 50/2
-        assertEquals("Éxito normal", nivel(40, 2, 50).titulo)
+        assertEquals(Texto.Literal("¡Crítico!"), nivel(0, 1, 50).titulo)
+        assertEquals(Texto.Literal("Éxito extremo"), nivel(10, 10, 50).titulo)   // 10 ≤ 50/5
+        assertEquals(Texto.Literal("Éxito difícil"), nivel(20, 5, 50).titulo)    // 25 ≤ 50/2
+        assertEquals(Texto.Literal("Éxito normal"), nivel(40, 2, 50).titulo)
         assertEquals(FALLO_CRITICO, nivel(90, 7, 40).nivel)        // 97 con habilidad < 50
         assertEquals(FALLO, nivel(90, 7, 60).nivel)
     }
@@ -162,7 +188,7 @@ class SistemasReglasTest {
             Rolesencia.evaluar(mesa().r(TipoDado.LEGENDARIO, leg).r(tipoAtr, atr).lista, ParametrosTirada(objetivo = dif))
         assertEquals(EXITO_CRITICO, v(11, 1).nivel)
         assertEquals(EXITO_PARCIAL, v(8, 1).nivel)
-        assertEquals("Éxito por capacidad", v(3, 1).titulo)               // d6 ≥ dificultad 4
+        assertEquals(Texto.Literal("Éxito por capacidad"), v(3, 1).titulo)               // d6 ≥ dificultad 4
         assertEquals(FALLO_CRITICO, v(3, 1, TipoDado.D4, dif = 6).nivel)  // d4 < 6
         assertEquals(NEUTRO, v(3, 2, dif = Rolesencia.DIFICULTAD_ENFRENTADA).nivel)
         // Compatibilidad: un d12 marcado como especial sigue funcionando como Legendario.
@@ -175,7 +201,7 @@ class SistemasReglasTest {
             val resultados = sistema.tiradaSugerida().map { ResultadoDado(it, it.tipo.maximo) }
             val params = ParametrosTirada(objetivo = sistema.campoObjetivo?.porDefecto)
             val v = sistema.evaluar(resultados, params)
-            assert(v.titulo.isNotEmpty() || v.nivel == NEUTRO) { "${sistema.id} devolvió veredicto vacío" }
+            assert(v.titulo != Texto.VACIO || v.nivel == NEUTRO) { "${sistema.id} devolvió veredicto vacío" }
         }
     }
 }

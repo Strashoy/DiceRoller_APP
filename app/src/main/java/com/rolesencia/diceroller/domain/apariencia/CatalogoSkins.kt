@@ -126,17 +126,17 @@ object CatalogoSkins {
 
     /** Skins pensadas para los dados de cada sistema (Hambre de V5, Esperanza y Miedo de Daggerheart…). */
     val porSistema: List<SkinDado> = listOf(
-        e("v5_hambre", "Hambre (Vampiro V5)", EstiloSkin.GEMA, 0xFF8E0000L, BLANCO, categoria = CategoriaSkin.SISTEMA),
-        e("v5_normal", "Vampiro (V5)", EstiloSkin.SOLIDO, 0xFF141012L, 0xFFFF5252L, borde = 0xFF4A0000L, categoria = CategoriaSkin.SISTEMA),
-        e("dh_esperanza", "Esperanza (Daggerheart)", EstiloSkin.METALICO, 0xFFD4AF37L, NEGRO, categoria = CategoriaSkin.SISTEMA),
-        e("dh_miedo", "Miedo (Daggerheart)", EstiloSkin.BRILLO_NOCTURNO, 0xFF1A0A2EL, 0xFFE1BEE7L, color2 = 0xFFB388FFL, categoria = CategoriaSkin.SISTEMA),
-        e("yze_base", "Base (Year Zero)", EstiloSkin.SOLIDO, 0xFF263238L, BLANCO, categoria = CategoriaSkin.SISTEMA),
-        e("yze_estres", "Estrés (Alien)", EstiloSkin.SOLIDO, 0xFFFFD600L, NEGRO, categoria = CategoriaSkin.SISTEMA),
-        e("sr_matriz", "Matriz (Shadowrun)", EstiloSkin.BRILLO_NOCTURNO, 0xFF07110FL, 0xFFA7FFEBL, color2 = 0xFF00E5FFL, tipografia = Tipografia.TECNICA, categoria = CategoriaSkin.SISTEMA),
-        e("coc_mythos", "Mythos (Cthulhu)", EstiloSkin.MARMOL, 0xFF1B3A2FL, 0xFFE3DAC9L, color2 = 0xFF4DB6ACL, categoria = CategoriaSkin.SISTEMA),
-        e("fate_pergamino", "Pergamino (Fate)", EstiloSkin.SOLIDO, 0xFFF2E8D5L, 0xFF3E2723L, tipografia = Tipografia.ANTIGUA, categoria = CategoriaSkin.SISTEMA),
-        e("pbta_apocalipsis", "Apocalipsis (PbtA)", EstiloSkin.DEGRADADO, 0xFFFFB300L, NEGRO, color2 = 0xFF6D2E00L, categoria = CategoriaSkin.SISTEMA),
-        e("fitd_humo", "Humo y acero (Blades)", EstiloSkin.METALICO, 0xFF5E6870L, BLANCO, categoria = CategoriaSkin.SISTEMA)
+        e("v5_hambre", "Riesgo", EstiloSkin.GEMA, 0xFF8E0000L, BLANCO, categoria = CategoriaSkin.SISTEMA),
+        e("v5_normal", "Vampiro", EstiloSkin.SOLIDO, 0xFF141012L, 0xFFFF5252L, borde = 0xFF4A0000L, categoria = CategoriaSkin.SISTEMA),
+        e("dh_esperanza", "Esperanza", EstiloSkin.METALICO, 0xFFD4AF37L, NEGRO, categoria = CategoriaSkin.SISTEMA),
+        e("dh_miedo", "Miedo", EstiloSkin.BRILLO_NOCTURNO, 0xFF1A0A2EL, 0xFFE1BEE7L, color2 = 0xFFB388FFL, categoria = CategoriaSkin.SISTEMA),
+        e("yze_base", "Base", EstiloSkin.SOLIDO, 0xFF263238L, BLANCO, categoria = CategoriaSkin.SISTEMA),
+        e("yze_estres", "Estrés", EstiloSkin.SOLIDO, 0xFFFFD600L, NEGRO, categoria = CategoriaSkin.SISTEMA),
+        e("sr_matriz", "Matriz", EstiloSkin.BRILLO_NOCTURNO, 0xFF07110FL, 0xFFA7FFEBL, color2 = 0xFF00E5FFL, tipografia = Tipografia.TECNICA, categoria = CategoriaSkin.SISTEMA),
+        e("coc_mythos", "Mythos", EstiloSkin.MARMOL, 0xFF1B3A2FL, 0xFFE3DAC9L, color2 = 0xFF4DB6ACL, categoria = CategoriaSkin.SISTEMA),
+        e("fate_pergamino", "Pergamino antiguo", EstiloSkin.SOLIDO, 0xFFF2E8D5L, 0xFF3E2723L, tipografia = Tipografia.ANTIGUA, categoria = CategoriaSkin.SISTEMA),
+        e("pbta_apocalipsis", "Apocalipsis", EstiloSkin.DEGRADADO, 0xFFFFB300L, NEGRO, color2 = 0xFF6D2E00L, categoria = CategoriaSkin.SISTEMA),
+        e("fitd_humo", "Humo y acero", EstiloSkin.METALICO, 0xFF5E6870L, BLANCO, categoria = CategoriaSkin.SISTEMA)
     )
 
     /**

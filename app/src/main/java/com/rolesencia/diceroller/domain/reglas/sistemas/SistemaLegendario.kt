@@ -30,9 +30,10 @@ object Rolesencia : SistemaReglas {
     const val DIFICULTAD_ENFRENTADA = 3
 
     override val id = "rolesencia"
-    override val nombre = "Rolesencia (Dado Legendario)"
-    override val nombreCorto = "Rolesencia"
-    override val descripcion = "d12 Legendario: 10–12 Éxito Legendario, 8–9 Éxito Parcial, 1–7 decide la " +
+    // dd-7: provisorio hasta que Mito Editorial confirme si su licencia cubre usar "Leyenda".
+    override val nombreEs = "Dado Legendario (d12)"
+    override val nombreCortoEs = "Dado Legendario"
+    override val descripcionEs = "d12 Legendario: 10–12 Éxito Legendario, 8–9 Éxito Parcial, 1–7 decide la " +
         "capacidad (caras del dado de Atributo ≥ dificultad). Atributo ≥ dificultad: éxito. Dificultad 3: enfrentada."
     override val campoObjetivo = CampoParametro("Dificultad", 3..10, 4, etiquetaCorta = "Dif.")
 
