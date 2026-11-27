@@ -98,7 +98,14 @@ object TarjetaTirada {
         // El sitio se escala hasta que su tinta mida lo mismo que la de la firma (dos pasadas: el
         // redondeo de la letra hace que el ancho no sea exactamente proporcional al tamaño).
         val sitio = "ROLESENCIA.COM"
-        val pSitio = pincel(24f * e, Color.argb(175, 255, 255, 240), negrita = false).apply { letterSpacing = 0.04f }
+        // Negrita y casi opaco como la firma: en el GIF de 400 px la letra fina se lavaba con el tramado.
+        // Sin espaciado extra y con posiciones subpíxel: con espaciado y avances redondeados a píxel
+        // entero, el hueco tras la L y la S se agrandaba y se leía "ROL ES ENCIA".
+        val pSitio = pincel(24f * e, Color.argb(215, 255, 255, 240)).apply {
+            letterSpacing = 0f
+            isSubpixelText = true
+            hinting = Paint.HINTING_OFF
+        }
         repeat(2) { pSitio.textSize *= tintaFirma.width().toFloat() / tinta(pSitio, sitio).width() }
         val tintaSitio = tinta(pSitio, sitio)
         lienzo.drawText(sitio, derecha - tintaSitio.right, yFirma + pSitio.textSize * 1.15f, pSitio)
