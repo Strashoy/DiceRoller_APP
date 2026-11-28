@@ -168,7 +168,10 @@ fun HojaAjustes(
     pruebaDiscord: PruebaDiscord?,
     onDiscord: (ConfigDiscord) -> Unit,
     onProbarDiscord: () -> Unit,
-    onCerrar: () -> Unit
+    onCerrar: () -> Unit,
+    /** Solo debug: null oculta el interruptor "Simular Pro" (en release siempre es null). */
+    proSimulado: Boolean? = null,
+    onSimularPro: () -> Unit = {}
 ) {
     val estadoHoja = rememberModalBottomSheetState(skipPartiallyExpanded = false)
     val alcance = rememberCoroutineScope()
@@ -185,6 +188,11 @@ fun HojaAjustes(
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 32.dp)
         ) {
+            if (proSimulado != null) {
+                Seccion("Debug")
+                Interruptor("Simular Pro", "Solo en debug, hasta que esté Billing", proSimulado, onSimularPro)
+            }
+
             Seccion("Discord")
             // A media altura el teclado taparía el campo que se está escribiendo: al enfocarlo, la
             // hoja se abre entera y el campo queda a la vista.

@@ -1,0 +1,49 @@
+package com.rolesencia.diceroller.domain.pro
+
+import com.rolesencia.diceroller.domain.apariencia.CatalogoSkins
+import com.rolesencia.diceroller.domain.apariencia.CategoriaSkin
+import com.rolesencia.diceroller.domain.apariencia.EstiloSkin
+import com.rolesencia.diceroller.domain.apariencia.SkinDado
+import com.rolesencia.diceroller.domain.apariencia.Tipografia
+
+/**
+ * El mapa Gratis/Pro de la v1 (WIKI/productos/dado-dice.md §3, cerrado el 26/11 y ajustado el 28/11).
+ *
+ * **Regla única: el estilo decide.** Una skin es Pro por lo que usa (estilo, tipografía, imagen por
+ * cara), nunca por su nombre o su catálogo. Así una skin nueva, venga del catálogo, del creador o de
+ * un generador futuro, queda clasificada sola.
+ *
+ * **Excepción (28/11):** las skins "del sistema" son gratis dentro de su propio sistema, como vidriera
+ * de lo Pro. Fuera de él valen como cualquier otra.
+ */
+object ReglasPro {
+
+    private val estilosPro = setOf(
+        EstiloSkin.GEMA, EstiloSkin.METALICO, EstiloSkin.MARMOL,
+        EstiloSkin.PURPURINA, EstiloSkin.BRILLO_NOCTURNO, EstiloSkin.IMAGEN
+    )
+
+    /** Torres Pro. La de madera (taberna) y las dos bandejas son gratis. */
+    private val torresPro = setOf("castillo", "cuero")
+
+    fun esPro(estilo: EstiloSkin): Boolean = estilo in estilosPro
+
+    fun esPro(tipografia: Tipografia): Boolean = tipografia != Tipografia.CLASICA
+
+    /** La skin usa algo Pro, sin mirar en qué sistema se usa. */
+    fun usaAlgoPro(skin: SkinDado): Boolean =
+        esPro(skin.estilo) || esPro(skin.tipografia) || skin.imagenes.isNotEmpty()
+
+    /** Skin "del sistema" que ese sistema propone (para su dado normal o el especial). */
+    fun esDeSuSistema(skin: SkinDado, sistemaId: String): Boolean =
+        skin.categoria == CategoriaSkin.SISTEMA &&
+            (CatalogoSkins.sugeridaPara(sistemaId, especial = false)?.id == skin.id ||
+                CatalogoSkins.sugeridaPara(sistemaId, especial = true)?.id == skin.id)
+
+    /** Si hace falta Pro para usar esta skin en este sistema. */
+    fun esPro(skin: SkinDado, sistemaId: String): Boolean =
+        usaAlgoPro(skin) && !esDeSuSistema(skin, sistemaId)
+
+    /** null es lanzar sobre la bandeja: siempre gratis. */
+    fun esProTorre(id: String?): Boolean = id in torresPro
+}

@@ -1,5 +1,6 @@
 package com.rolesencia.diceroller.ui.screen
 
+import com.rolesencia.diceroller.BuildConfig
 import com.rolesencia.diceroller.ui.theme.LocalAmbiente
 import com.rolesencia.diceroller.ui.theme.LocalAcento
 import com.rolesencia.diceroller.sensorial.MaterialMesa
@@ -518,6 +519,8 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
             pruebaDiscord = state.pruebaDiscord,
             onDiscord = viewModel::cambiarDiscord,
             onProbarDiscord = viewModel::probarDiscord,
+            proSimulado = if (BuildConfig.DEBUG) state.estadoPro.comprado else null,
+            onSimularPro = viewModel::simularPro,
             onCerrar = cerrar
         )
     }

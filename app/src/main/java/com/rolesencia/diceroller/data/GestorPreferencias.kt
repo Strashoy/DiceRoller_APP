@@ -57,6 +57,8 @@ data class PreferenciasGuardadas(
     val manoIzquierda: Boolean = false,
     val pistasQuitar: Int = 0,
     val historialDescubierto: Boolean = false,
+    /** Copia local de la compra Pro. Se lee con el resto pero se guarda aparte ([GestorPreferencias.guardarProComprado]). */
+    val proComprado: Boolean = false,
     // Se leen junto con el resto pero se guardan aparte (guardarHistorial / guardarTiradas):
     // así cambiar un ajuste no reescribe 50 tiradas.
     val historial: List<EntradaHistorial> = emptyList(),
@@ -88,6 +90,7 @@ class GestorPreferencias(private val context: Context) {
         val HISTORIAL_DESCUBIERTO = booleanPreferencesKey("historial_descubierto")
         val HISTORIAL = stringPreferencesKey("historial")
         val TIRADAS = stringPreferencesKey("tiradas_guardadas")
+        val PRO_COMPRADO = booleanPreferencesKey("pro_comprado")
         const val SIN_OBJETIVO = Int.MIN_VALUE
     }
 
@@ -120,6 +123,7 @@ class GestorPreferencias(private val context: Context) {
                 manoIzquierda = p[ZURDO] ?: false,
                 pistasQuitar = p[PISTAS_QUITAR] ?: 0,
                 historialDescubierto = p[HISTORIAL_DESCUBIERTO] ?: false,
+                proComprado = p[PRO_COMPRADO] ?: false,
                 historial = decodificarHistorial(p[HISTORIAL].orEmpty(), decodificarSkins(p[SKINS].orEmpty())),
                 tiradasGuardadas = decodificarTiradas(p[TIRADAS].orEmpty(), decodificarSkins(p[SKINS].orEmpty()))
             )
@@ -152,6 +156,11 @@ class GestorPreferencias(private val context: Context) {
 
     suspend fun guardarHistorial(historial: List<EntradaHistorial>) {
         context.dataStore.edit { it[HISTORIAL] = codificarHistorial(historial.take(MAX_HISTORIAL)) }
+    }
+
+    /** Lo escribe Billing (dd-3) o, en debug, el interruptor "Simular Pro". */
+    suspend fun guardarProComprado(comprado: Boolean) {
+        context.dataStore.edit { it[PRO_COMPRADO] = comprado }
     }
 
     suspend fun guardarTiradas(tiradas: List<TiradaGuardada>) {

@@ -37,6 +37,8 @@ import com.rolesencia.diceroller.domain.historial.MAX_HISTORIAL
 import com.rolesencia.diceroller.domain.historial.Notacion
 import com.rolesencia.diceroller.domain.historial.TiradaGuardada
 import com.rolesencia.diceroller.domain.historial.Ventaja
+import com.rolesencia.diceroller.domain.pro.EstadoPro
+import com.rolesencia.diceroller.BuildConfig
 import com.rolesencia.diceroller.domain.reglas.CatalogoSistemas
 import com.rolesencia.diceroller.domain.reglas.Conservar
 import com.rolesencia.diceroller.domain.reglas.ParametrosTirada
@@ -103,6 +105,8 @@ class DiceRollerViewModel(
     private var ocultaEnCurso = false
     private var etiquetaPendiente: String? = null
     private var etiquetaEnCurso: String? = null
+    /** "Probar en una tirada": la skin con que sale el próximo lanzamiento, y solo ese. */
+    private var pruebaPendiente: SkinDado? = null
     /** Mensaje armado que espera la foto de la mesa, y el plazo después del cual sale sin ella. */
     private var mensajeEnEspera: MensajeTirada? = null
     private var plazoFoto: Job? = null
@@ -112,15 +116,19 @@ class DiceRollerViewModel(
             val prefs = gestorPreferencias.preferenciasFlow.first()
             val sistema = CatalogoSistemas.porId(prefs.sistemaId)
             _uiState.update {
-                val pool = prefs.pool.ifEmpty { sistema.tiradaSugerida() }
+                val estadoPro = EstadoPro(comprado = prefs.proComprado)
+                val skinActual = estadoPro.limpiarSkin(CatalogoSkins.porId(prefs.skinSeleccionada, prefs.skinsPersonalizadas), sistema.id)
+                val pool = estadoPro.limpiarPool(prefs.pool.ifEmpty { sistema.tiradaSugerida() }, sistema.id, skinActual)
+                val torre = estadoPro.limpiarTorre(prefs.modeloTorre)
                 it.copy(
+                    estadoPro = estadoPro,
                     estaCargando = false,
                     sistema = sistema,
                     pool = pool,
-                    modeloTorre = prefs.modeloTorre,
+                    modeloTorre = torre,
                     skinsDelSistema = prefs.skinsDelSistema,
-                    mesa = mesaPara(pool.size, prefs.modeloTorre),
-                    dadosEnMesa = disposicion(pool, mesaPara(pool.size, prefs.modeloTorre), prefs.modeloTorre),
+                    mesa = mesaPara(pool.size, torre),
+                    dadosEnMesa = disposicion(pool, mesaPara(pool.size, torre), torre),
                     parametros = ParametrosTirada(
                         modificador = prefs.modificador,
                         objetivo = prefs.objetivo ?: sistema.campoObjetivo?.inicial,
@@ -128,7 +136,7 @@ class DiceRollerViewModel(
                     ),
                     modo = prefs.modo,
                     skinsPersonalizadas = prefs.skinsPersonalizadas,
-                    skinActual = CatalogoSkins.porId(prefs.skinSeleccionada, prefs.skinsPersonalizadas),
+                    skinActual = skinActual,
                     materialMesa = prefs.materialMesa,
                     audioHabilitado = prefs.audioHabilitado,
                     vibracionHabilitada = prefs.vibracionHabilitada,
@@ -184,11 +192,22 @@ class DiceRollerViewModel(
 
     private val ocupado: Boolean get() = _uiState.value.mesaOcupada
 
-    /** Cambia la mesa, limpia resultados y vuelve a acomodar los dados; nada cambia mientras ruedan. */
+    /**
+     * Cambia la mesa, limpia resultados y vuelve a acomodar los dados; nada cambia mientras ruedan.
+     * También es el control Pro de la mesa: después de cada cambio, los dados con una skin que no se
+     * puede usar en este sistema y una torre Pro sin compra vuelven a lo gratis ([EstadoPro]).
+     */
     private fun editarMesa(cambio: (DiceRollerUiState) -> DiceRollerUiState) {
         if (ocupado) return
         _uiState.update { anterior ->
-            val nuevo = cambio(anterior)
+            val cambiado = cambio(anterior)
+            val pro = cambiado.estadoPro
+            val nuevo = cambiado.copy(
+                skinActual = pro.limpiarSkin(cambiado.skinActual, cambiado.sistema.id),
+                pool = pro.limpiarPool(cambiado.pool, cambiado.sistema.id, cambiado.skinActual),
+                modeloTorre = pro.limpiarTorre(cambiado.modeloTorre),
+                skinEnPrueba = null
+            )
             val ids = nuevo.pool.map { it.id }.toSet()
             val mesa = mesaPara(nuevo.pool.size, nuevo.modeloTorre)
             nuevo.copy(
@@ -289,7 +308,9 @@ class DiceRollerViewModel(
      * mueve ni borra el resultado de la última tirada. El Legendario sigue dorado y los especiales
      * conservan las aristas rojas, porque eso lo decide el dibujo según tipo y rol, no la skin.
      */
-    fun seleccionarSkin(skin: SkinDado) {
+    fun seleccionarSkin(skin: SkinDado): Boolean {
+        // Sin Pro, una skin Pro no se elige: la pantalla muestra el candado y "Probar en una tirada".
+        if (!_uiState.value.let { it.estadoPro.puedeUsar(skin, it.sistema.id) }) return false
         _uiState.update { estado ->
             if (estado.mesaOcupada) estado.copy(skinActual = skin, skinsDelSistema = false)
             else estado.copy(
@@ -300,6 +321,7 @@ class DiceRollerViewModel(
             )
         }
         guardar()
+        return true
     }
 
     fun toggleSkinsDelSistema() {
@@ -311,11 +333,15 @@ class DiceRollerViewModel(
         _uiState.update { it.copy(especialSiguiente = !it.especialSiguiente) }
     }
 
-    /** Guarda (o reemplaza, si ya existe el id) una skin creada por el usuario y la selecciona. */
+    /**
+     * Guarda (o reemplaza, si ya existe el id) una skin creada por el usuario y la selecciona. Una skin
+     * con algo Pro se guarda igual, pero sin Pro no se selecciona: queda en "Mis skins" con candado (28/11).
+     */
     fun guardarSkin(skin: SkinDado) {
         _uiState.update { estado ->
             val lista = estado.skinsPersonalizadas.filterNot { it.id == skin.id } + skin
-            estado.copy(skinsPersonalizadas = lista, skinActual = skin)
+            val usable = estado.estadoPro.puedeUsar(skin, estado.sistema.id)
+            estado.copy(skinsPersonalizadas = lista, skinActual = if (usable) skin else estado.skinActual)
         }
         guardar()
     }
@@ -360,7 +386,11 @@ class DiceRollerViewModel(
         GeneradorLanzamiento.disposicionInicial(pool, mesa, torre?.let { ModelosTorre.construir(it, mesa).zonaBandeja })
 
     /** Bandeja (null) o una de las torres de dados. */
-    fun seleccionarLanzamiento(torre: String?) = editarMesa { it.copy(modeloTorre = torre) }
+    fun seleccionarLanzamiento(torre: String?): Boolean {
+        if (!_uiState.value.estadoPro.puedeUsarTorre(torre)) return false
+        editarMesa { it.copy(modeloTorre = torre) }
+        return true
+    }
     fun cambiarMaterialMesa(material: MaterialMesa) {
         _uiState.update { it.copy(materialMesa = material) }
         guardar()
@@ -474,6 +504,35 @@ class DiceRollerViewModel(
         if (ocupado || _uiState.value.pool.isEmpty()) return
         ocultaPendiente = true
         lanzar()
+    }
+
+    // --- PRO ---
+
+    /**
+     * "Probar en una tirada": lanza una vez con todos los dados en esa skin, sin cambiar la elegida ni
+     * los dados de la mesa. Es una marca de un solo lanzamiento, como la Tirada oculta: no se guarda.
+     * El resultado queda a la vista con la skin probada hasta el próximo cambio de mesa.
+     */
+    fun probarEnUnaTirada(skin: SkinDado) {
+        if (ocupado || _uiState.value.pool.isEmpty()) return
+        pruebaPendiente = skin
+        lanzar()
+    }
+
+    /** Lo llama Billing al confirmar o revocar la compra (dd-3) y el interruptor de debug. */
+    fun aplicarCompraPro(comprado: Boolean) {
+        if (_uiState.value.estadoPro.comprado == comprado) return
+        _uiState.update { it.copy(estadoPro = EstadoPro(comprado)) }
+        viewModelScope.launch { gestorPreferencias.guardarProComprado(comprado) }
+        // Al dejar de ser Pro, la mesa vuelve a lo gratis (si está ocupada, en el próximo cambio). Al
+        // comprar no hay nada que limpiar, y así no se borra el resultado que está en pantalla.
+        if (!comprado) editarMesa { it }
+    }
+
+    /** Interruptor "Simular Pro" de Ajustes: solo existe en debug, hasta que Billing (dd-3) lo reemplace. */
+    fun simularPro() {
+        if (!BuildConfig.DEBUG) return
+        aplicarCompraPro(!_uiState.value.estadoPro.comprado)
     }
 
     fun cambiarDiscord(config: ConfigDiscord) {
@@ -653,6 +712,8 @@ class DiceRollerViewModel(
         ocultaPendiente = false
         etiquetaEnCurso = etiquetaPendiente
         etiquetaPendiente = null
+        val prueba = pruebaPendiente
+        pruebaPendiente = null
         instanteToque = System.nanoTime()
         instantePrimerMovimiento = null
         instanteSesionLista = null
@@ -660,9 +721,14 @@ class DiceRollerViewModel(
         acumulados.clear()
         gestorSonido.reiniciarEstadisticas()
         _uiState.update {
-            it.copy(estaRodando = true, resultados = emptyList(), veredicto = null, metricas = null, noPublicada = null)
+            it.copy(
+                estaRodando = true, resultados = emptyList(), veredicto = null, metricas = null, noPublicada = null,
+                skinEnPrueba = prueba
+            )
         }
-        iniciarRonda(s.pool, obstaculos = emptyList(), gesto = gesto, primeraRonda = true)
+        // En una prueba ruedan los mismos dados con la skin probada; el pool (y lo que va al historial) no cambia.
+        val dados = if (prueba == null) s.pool else s.pool.map { it.copy(skin = prueba) }
+        iniciarRonda(dados, obstaculos = emptyList(), gesto = gesto, primeraRonda = true)
     }
 
     private fun iniciarRonda(dados: List<DadoEnMesa>, obstaculos: List<DadoVisual>, gesto: Gesto?, primeraRonda: Boolean) {

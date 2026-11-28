@@ -9,6 +9,7 @@ import com.rolesencia.diceroller.domain.dados.ResultadoDado
 import com.rolesencia.diceroller.domain.discord.ConfigDiscord
 import com.rolesencia.diceroller.domain.discord.EnvioDiscord
 import com.rolesencia.diceroller.domain.historial.EntradaHistorial
+import com.rolesencia.diceroller.domain.pro.EstadoPro
 import com.rolesencia.diceroller.domain.historial.TiradaGuardada
 import com.rolesencia.diceroller.domain.reglas.ParametrosTirada
 import com.rolesencia.diceroller.domain.reglas.SistemaReglas
@@ -74,6 +75,11 @@ data class DiceRollerUiState(
     val especialSiguiente: Boolean = false,
     /** Los dados de un sistema que propone skins (V5, Daggerheart…) las usan automáticamente. */
     val skinsDelSistema: Boolean = true,
+
+    // Pro (dd-4): qué puede usar la persona. Los candados de la pantalla leen esto.
+    val estadoPro: EstadoPro = EstadoPro(),
+    /** La última tirada fue "Probar en una tirada" con esta skin (para ofrecer Pro junto al resultado). */
+    val skinEnPrueba: SkinDado? = null,
 
     // Ajustes (mismos que el Lanzador Legendario)
     val audioHabilitado: Boolean = true,

@@ -84,7 +84,7 @@ object CatalogoSkins {
 
     /** Combinaciones con tinta de color: siguen cumpliendo el contraste mínimo. */
     val tematicos: List<SkinDado> = listOf(
-        s("rolesencia", "Rolesencia", TEMATICOS, 0xFF0D1B2AL, 0xFFFFD700L, 0xFFFFA000L),
+        s("rolesencia", "Leyenda", TEMATICOS, 0xFF0D1B2AL, 0xFFFFD700L, 0xFFFFA000L),
         s("vampiro", "Vampiro", TEMATICOS, 0xFF120A0AL, 0xFFFF5252L, 0xFF5C0000L),
         s("hielo", "Hielo", TEMATICOS, 0xFFE3F2FDL, 0xFF0D47A1L, 0xFF90CAF9L),
         s("fuego", "Fuego", TEMATICOS, 0xFFFF6F00L, 0xFF2B0A00L, 0xFFB71C1CL),

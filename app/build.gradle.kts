@@ -33,6 +33,8 @@ android {
     }
     buildFeatures {
         compose = true
+        // BuildConfig.DEBUG: el interruptor "Simular Pro" existe solo en debug (dd-4, hasta Billing).
+        buildConfig = true
     }
 }
 
