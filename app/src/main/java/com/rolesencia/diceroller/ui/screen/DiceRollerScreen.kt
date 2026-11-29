@@ -1,5 +1,6 @@
 package com.rolesencia.diceroller.ui.screen
 
+import com.rolesencia.diceroller.ui.components.HojaLicencias
 import com.rolesencia.pro.dominio.AvisoTienda
 import androidx.compose.ui.platform.LocalContext
 import com.rolesencia.diceroller.ui.components.titulo
@@ -644,8 +645,10 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
             onProbarDiscord = viewModel::probarDiscord,
             proSimulado = if (BuildConfig.DEBUG) state.estadoPro.comprado else null,
             onSimularPro = viewModel::simularPro,
+            onLicencias = { hoja = Hoja.LICENCIAS },
             onCerrar = cerrar
         )
+        Hoja.LICENCIAS -> HojaLicencias(onCerrar = { hoja = Hoja.AJUSTES })
     }
 
     // Hoja Pro: solo al tocar algo con candado. "Probar" solo para skins y con dados en la mesa (opción A, 29/11).
@@ -666,7 +669,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
     }
 }
 
-private enum class Hoja { NINGUNA, SISTEMA, PARAMETROS, AJUSTES, HISTORIAL }
+private enum class Hoja { NINGUNA, SISTEMA, PARAMETROS, AJUSTES, HISTORIAL, LICENCIAS }
 
 @Composable
 private fun BarraSuperior(

@@ -1,5 +1,7 @@
 package com.rolesencia.diceroller.ui.components
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -171,7 +173,9 @@ fun HojaAjustes(
     onCerrar: () -> Unit,
     /** Solo debug: null oculta el interruptor "Simular Pro" (en release siempre es null). */
     proSimulado: Boolean? = null,
-    onSimularPro: () -> Unit = {}
+    onSimularPro: () -> Unit = {},
+    /** "Licencias y créditos": los avisos que piden las licencias de los sistemas (29/11). */
+    onLicencias: () -> Unit = {}
 ) {
     val estadoHoja = rememberModalBottomSheetState(skipPartiallyExpanded = false)
     val alcance = rememberCoroutineScope()
@@ -252,6 +256,11 @@ fun HojaAjustes(
                     onCiclarValor = onCiclarValor,
                     metricas = metricas
                 )
+            }
+
+            Seccion("Acerca de")
+            TextButton(onClick = onLicencias, contentPadding = PaddingValues(0.dp)) {
+                Text("Licencias y créditos", color = DoradoLegendario)
             }
         }
     }
