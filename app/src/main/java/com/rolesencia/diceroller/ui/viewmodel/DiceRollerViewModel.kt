@@ -1,5 +1,6 @@
 package com.rolesencia.diceroller.ui.viewmodel
 
+import com.rolesencia.diceroller.domain.apariencia.ColoresPropios
 import com.rolesencia.diceroller.domain.texto.Traductor
 import com.rolesencia.diceroller.ui.texto.traductorDe
 import com.rolesencia.diceroller.sensorial.PerfilAcustico
@@ -124,6 +125,7 @@ class DiceRollerViewModel(
                 it.copy(
                     estadoPro = estadoPro,
                     pruebasPro = prefs.pruebasPro,
+                    coloresPropios = prefs.coloresPropios,
                     estaCargando = false,
                     sistema = sistema,
                     pool = pool,
@@ -347,6 +349,20 @@ class DiceRollerViewModel(
             estado.copy(skinsPersonalizadas = lista, skinActual = if (usable) skin else estado.skinActual)
         }
         guardar()
+    }
+
+    /** El "+" del creador: guarda el color que armó el usuario (29/11). */
+    fun agregarColorPropio(color: Long) = cambiarColoresPropios(
+        ColoresPropios.agregar(_uiState.value.coloresPropios, color, ColoresPropios.prearmados)
+    )
+
+    /** Mantener apretado un color propio lo borra. */
+    fun quitarColorPropio(color: Long) = cambiarColoresPropios(ColoresPropios.quitar(_uiState.value.coloresPropios, color))
+
+    private fun cambiarColoresPropios(colores: List<Long>) {
+        if (colores == _uiState.value.coloresPropios) return
+        _uiState.update { it.copy(coloresPropios = colores) }
+        viewModelScope.launch { gestorPreferencias.guardarColoresPropios(colores) }
     }
 
     fun borrarSkin(skin: SkinDado) {

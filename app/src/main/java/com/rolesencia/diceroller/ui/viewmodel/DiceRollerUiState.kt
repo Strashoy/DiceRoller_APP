@@ -82,6 +82,8 @@ data class DiceRollerUiState(
     val skinEnPrueba: SkinDado? = null,
     /** Tiradas de prueba de hoy (id de skin → día): una por skin por día (29/11). */
     val pruebasPro: Map<String, Long> = emptyMap(),
+    /** Colores guardados con el "+" del creador (29/11). */
+    val coloresPropios: List<Long> = emptyList(),
     /**
      * Lo bloqueado que se ve detrás de la hoja Pro (29/11): **solo se dibuja**. Nunca toca la skin, el
      * pool ni la torre reales, no se guarda y se borra al cerrar la hoja. Null = la mesa real.

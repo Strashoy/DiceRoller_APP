@@ -1,5 +1,6 @@
 package com.rolesencia.diceroller.data
 
+import com.rolesencia.diceroller.domain.apariencia.ColoresPropios
 import android.content.Context
 import android.util.Log
 import androidx.datastore.core.DataStore
@@ -62,6 +63,8 @@ data class PreferenciasGuardadas(
     val proComprado: Boolean = false,
     /** Tiradas de prueba de hoy (id de skin → día). Se guarda aparte ([GestorPreferencias.guardarPruebasPro]). */
     val pruebasPro: Map<String, Long> = emptyMap(),
+    /** Colores guardados con el "+" del creador. Se guardan aparte ([GestorPreferencias.guardarColoresPropios]). */
+    val coloresPropios: List<Long> = emptyList(),
     // Se leen junto con el resto pero se guardan aparte (guardarHistorial / guardarTiradas):
     // así cambiar un ajuste no reescribe 50 tiradas.
     val historial: List<EntradaHistorial> = emptyList(),
@@ -95,6 +98,7 @@ class GestorPreferencias(private val context: Context) {
         val TIRADAS = stringPreferencesKey("tiradas_guardadas")
         val PRO_COMPRADO = booleanPreferencesKey("pro_comprado")
         val PRUEBAS_PRO = stringPreferencesKey("pruebas_pro")
+        val COLORES_PROPIOS = stringPreferencesKey("colores_propios")
         const val SIN_OBJETIVO = Int.MIN_VALUE
     }
 
@@ -129,6 +133,7 @@ class GestorPreferencias(private val context: Context) {
                 historialDescubierto = p[HISTORIAL_DESCUBIERTO] ?: false,
                 proComprado = p[PRO_COMPRADO] ?: false,
                 pruebasPro = RegistroPruebas.decodificar(p[PRUEBAS_PRO].orEmpty()),
+                coloresPropios = ColoresPropios.decodificar(p[COLORES_PROPIOS].orEmpty()),
                 historial = decodificarHistorial(p[HISTORIAL].orEmpty(), decodificarSkins(p[SKINS].orEmpty())),
                 tiradasGuardadas = decodificarTiradas(p[TIRADAS].orEmpty(), decodificarSkins(p[SKINS].orEmpty()))
             )
@@ -171,6 +176,11 @@ class GestorPreferencias(private val context: Context) {
     /** Una tirada de prueba por skin por día (29/11): solo se guardan las de hoy. */
     suspend fun guardarPruebasPro(registro: Map<String, Long>) {
         context.dataStore.edit { it[PRUEBAS_PRO] = RegistroPruebas.codificar(registro) }
+    }
+
+    /** Colores del "+" del creador (29/11). */
+    suspend fun guardarColoresPropios(colores: List<Long>) {
+        context.dataStore.edit { it[COLORES_PROPIOS] = ColoresPropios.codificar(colores) }
     }
 
     suspend fun guardarTiradas(tiradas: List<TiradaGuardada>) {

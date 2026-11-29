@@ -1,5 +1,8 @@
 package com.rolesencia.diceroller.ui.skins
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import com.rolesencia.diceroller.domain.apariencia.ColoresPropios
 import androidx.compose.material3.Tab
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.foundation.pager.rememberPagerState
@@ -105,7 +108,11 @@ fun CreadorSkin(
     especial: Boolean = false,
     onToggleEspecial: () -> Unit = {},
     skinsDelSistema: Boolean = true,
-    onToggleSkinsDelSistema: () -> Unit = {}
+    onToggleSkinsDelSistema: () -> Unit = {},
+    /** Colores guardados con el "+" (29/11): van después de los prearmados, en todas las skins. */
+    coloresPropios: List<Long> = emptyList(),
+    onAgregarColor: (Long) -> Unit = {},
+    onQuitarColor: (Long) -> Unit = {}
 ) {
     val partida = inicial ?: base
     var nombre by remember { mutableStateOf(inicial?.nombre ?: "Mi skin ${cantidadPersonalizadas + 1}") }
@@ -245,10 +252,22 @@ fun CreadorSkin(
                                 }
                                 EditorColor(colorObjetivo) { asignar(it) }
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    (CatalogoSkins.clasicos.mapNotNull { it.cuerpo } + listOf(ColorArgb.NEGRO, ColorArgb.BLANCO)).distinct().forEach { c ->
+                                    ColoresPropios.prearmados.forEach { c ->
                                         Circulo(c, seleccionado = c == colorObjetivo) { asignar(c) }
                                     }
+                                    // Los del usuario, después de los prearmados; mantener apretado los borra.
+                                    coloresPropios.forEach { c ->
+                                        Circulo(c, seleccionado = c == colorObjetivo, onLongClick = { onQuitarColor(c) }) { asignar(c) }
+                                    }
+                                    // El "+" guarda el color que se está editando (sliders o código hex).
+                                    CirculoAgregar(ColoresPropios.sePuedeAgregar(coloresPropios, colorObjetivo, ColoresPropios.prearmados)) {
+                                        onAgregarColor(colorObjetivo)
+                                    }
                                 }
+                                if (coloresPropios.isNotEmpty()) Text(
+                                    "Mantené apretado un color tuyo para borrarlo.",
+                                    fontSize = 12.sp, color = Ivory.copy(alpha = 0.6f)
+                                )
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Switch(tintaAuto, { tintaAuto = it })
                                     Text("  Números automáticos (negro o blanco)", fontSize = 13.sp)
@@ -339,15 +358,30 @@ private fun OpcionMesa(titulo: String, detalle: String, activa: Boolean, onToggl
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Circulo(color: Long, seleccionado: Boolean, onClick: () -> Unit) {
+private fun Circulo(color: Long, seleccionado: Boolean, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
     Box(
         Modifier
             .size(30.dp)
             .background(Color(color), CircleShape)
             .border(if (seleccionado) 3.dp else 1.dp, if (seleccionado) DoradoLegendario else Ivory.copy(alpha = 0.3f), CircleShape)
-            .clickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
     )
+}
+
+/** El "+" al final de los colores: guarda el que se está editando. Apagado si ya está en la fila. */
+@Composable
+private fun CirculoAgregar(activo: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(30.dp)
+            .border(1.5.dp, Ivory.copy(alpha = if (activo) 0.8f else 0.25f), CircleShape)
+            .clickable(enabled = activo, onClickLabel = "Guardar este color", onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text("+", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Ivory.copy(alpha = if (activo) 0.9f else 0.3f))
+    }
 }
 
 /**

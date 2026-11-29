@@ -516,7 +516,10 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                 especial = state.especialSiguiente,
                 onToggleEspecial = viewModel::toggleEspecialSiguiente,
                 skinsDelSistema = state.skinsDelSistema,
-                onToggleSkinsDelSistema = viewModel::toggleSkinsDelSistema
+                onToggleSkinsDelSistema = viewModel::toggleSkinsDelSistema,
+                coloresPropios = state.coloresPropios,
+                onAgregarColor = viewModel::agregarColorPropio,
+                onQuitarColor = viewModel::quitarColorPropio
             )
         }
     }
