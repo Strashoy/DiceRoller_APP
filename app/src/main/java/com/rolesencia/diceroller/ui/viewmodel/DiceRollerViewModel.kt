@@ -109,6 +109,8 @@ class DiceRollerViewModel(
     private var etiquetaEnCurso: String? = null
     /** "Probar en una tirada": la skin con que sale el próximo lanzamiento, y solo ese. */
     private var pruebaPendiente: SkinDado? = null
+    /** "Tirar con ella" con una torre Pro: la torre de la próxima tirada, y solo esa (29/11). */
+    private var torrePruebaPendiente: String? = null
     /** Mensaje armado que espera la foto de la mesa, y el plazo después del cual sale sin ella. */
     private var mensajeEnEspera: MensajeTirada? = null
     private var plazoFoto: Job? = null
@@ -211,6 +213,7 @@ class DiceRollerViewModel(
                 pool = pro.limpiarPool(cambiado.pool, cambiado.sistema.id, cambiado.skinActual),
                 modeloTorre = pro.limpiarTorre(cambiado.modeloTorre),
                 skinEnPrueba = null,
+                torreEnPrueba = null,
                 vistaPrevia = null
             )
             val ids = nuevo.pool.map { it.id }.toSet()
@@ -546,8 +549,31 @@ class DiceRollerViewModel(
         return true
     }
 
-    /** Si hoy todavía se puede probar esta skin (la hoja Pro apaga "Probar" si no). */
+    /** Si hoy todavía se puede probar esta skin (el probador apaga "Tirar con ella" si no). */
     fun puedeProbarHoy(skin: SkinDado): Boolean = RegistroPruebas.puedeProbar(_uiState.value.pruebasPro, skin.id, hoy())
+
+    /**
+     * "Tirar con ella" con una torre Pro (29/11): una tirada real por esa torre, una vez por día. La
+     * torre elegida no cambia; la tirada y su resultado usan la de prueba ([DiceRollerUiState.torreEnPrueba]).
+     */
+    fun probarTorreEnUnaTirada(id: String): Boolean {
+        val s = _uiState.value
+        if (ocupado || s.pool.isEmpty() || s.estadoPro.puedeUsarTorre(id)) return false
+        val clave = claveTorre(id)
+        val hoy = hoy()
+        if (!RegistroPruebas.puedeProbar(s.pruebasPro, clave, hoy)) return false
+        val registro = RegistroPruebas.registrar(s.pruebasPro, clave, hoy)
+        _uiState.update { it.copy(pruebasPro = registro, vistaPrevia = null) }
+        viewModelScope.launch { gestorPreferencias.guardarPruebasPro(registro) }
+        torrePruebaPendiente = id
+        lanzar()
+        return true
+    }
+
+    fun puedeProbarTorreHoy(id: String): Boolean = RegistroPruebas.puedeProbar(_uiState.value.pruebasPro, claveTorre(id), hoy())
+
+    /** Las torres comparten el registro con las skins: la clave no choca con ningún id de skin. */
+    private fun claveTorre(id: String) = "torre:$id"
 
     private fun hoy(): Long {
         val ahora = System.currentTimeMillis()
@@ -666,7 +692,7 @@ class DiceRollerViewModel(
             total = s.veredicto?.total,
             etiqueta = etiquetaEnCurso,
             // Opción D (29/11): la tirada de prueba sale sellada; lo que se comparte hace de vidriera.
-            skinProbada = s.skinEnPrueba?.nombre
+            probando = s.skinEnPrueba?.nombre ?: s.torreEnPrueba?.let { ModelosTorre.nombre(it.id) }
         )
         if (!s.discord.conFoto) {
             publicador.publicar(mensaje)
@@ -776,6 +802,8 @@ class DiceRollerViewModel(
         etiquetaPendiente = null
         val prueba = pruebaPendiente
         pruebaPendiente = null
+        val pruebaTorre = torrePruebaPendiente
+        torrePruebaPendiente = null
         instanteToque = System.nanoTime()
         instantePrimerMovimiento = null
         instanteSesionLista = null
@@ -785,7 +813,8 @@ class DiceRollerViewModel(
         _uiState.update {
             it.copy(
                 estaRodando = true, resultados = emptyList(), veredicto = null, metricas = null, noPublicada = null,
-                skinEnPrueba = prueba, vistaPrevia = null
+                skinEnPrueba = prueba, vistaPrevia = null,
+                torreEnPrueba = pruebaTorre?.let { TorreEnPrueba(it, mesaPara(s.pool.size, it)) }
             )
         }
         // En una prueba ruedan los mismos dados con la skin probada; el pool (y lo que va al historial) no cambia.
@@ -797,12 +826,14 @@ class DiceRollerViewModel(
         val s = _uiState.value
         val semilla = Random.nextLong()
         // Con torre los dados se sueltan por arriba y la torre es parte del escenario físico.
-        val torre = s.modeloTorre?.let { ModelosTorre.construir(it, s.mesa) }
+        // En una tirada de prueba de torre se usan esa torre y su mesa; la elegida no cambia.
+        val mesa = s.torreEnPrueba?.mesa ?: s.mesa
+        val torre = (s.torreEnPrueba?.id ?: s.modeloTorre)?.let { ModelosTorre.construir(it, mesa) }
         val impulsos = if (torre != null) GeneradorLanzamiento.impulsosTorre(
             dados, torre, Random(semilla), alturasEntrada[torre.id] ?: torre.alturaCaida
         )
-        else GeneradorLanzamiento.impulsos(dados, s.mesa, gesto, Random(semilla))
-        val simulacion = SimulacionTirada(dados, impulsos, obstaculos, s.mesa, semilla, escenario = torre?.escenarioFisico())
+        else GeneradorLanzamiento.impulsos(dados, mesa, gesto, Random(semilla))
+        val simulacion = SimulacionTirada(dados, impulsos, obstaculos, mesa, semilla, escenario = torre?.escenarioFisico())
         when (s.modo) {
             // Modo 1: la sesión arranca ya; la mesa la avanza en vivo cuadro a cuadro.
             ModoDecision.FISICA_REAL -> {
@@ -842,8 +873,8 @@ class DiceRollerViewModel(
         if (frame.eventos.isEmpty()) return
         val s = _uiState.value
         // Cada lugar suena distinto: la torre de madera aguda y seca, la caja de cuero apagada.
-        val perfil = PerfilAcustico.para(s.modeloTorre, s.materialMesa)
-        if (s.audioHabilitado) gestorSonido.reproducir(frame.eventos, perfil, s.mesa.ancho / 2f)
+        val perfil = PerfilAcustico.para(s.torreEnPrueba?.id ?: s.modeloTorre, s.materialMesa)
+        if (s.audioHabilitado) gestorSonido.reproducir(frame.eventos, perfil, (s.torreEnPrueba?.mesa ?: s.mesa).ancho / 2f)
         if (s.vibracionHabilitada) {
             val golpe = frame.eventos
                 .filter { it.tipo == TipoEvento.IMPACTO && (it.superficie == Superficie.PARED || it.velocidad > 150f) }

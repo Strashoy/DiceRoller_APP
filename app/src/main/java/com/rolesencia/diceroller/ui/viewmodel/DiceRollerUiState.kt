@@ -80,7 +80,13 @@ data class DiceRollerUiState(
     val estadoPro: EstadoPro = EstadoPro(),
     /** La última tirada fue "Probar en una tirada" con esta skin (para ofrecer Pro junto al resultado). */
     val skinEnPrueba: SkinDado? = null,
-    /** Tiradas de prueba de hoy (id de skin → día): una por skin por día (29/11). */
+    /**
+     * La última tirada fue "Tirar con ella" con una torre Pro (29/11): la tirada y su resultado usan
+     * esta torre y su mesa, pero la torre elegida ([modeloTorre]) no cambia y no se guarda nada.
+     * Se borra con la próxima tirada o el próximo cambio de mesa, como [skinEnPrueba].
+     */
+    val torreEnPrueba: TorreEnPrueba? = null,
+    /** Tiradas de prueba de hoy (clave → día): una por skin o torre por día (29/11). */
     val pruebasPro: Map<String, Long> = emptyMap(),
     /** Colores guardados con el "+" del creador (29/11). */
     val coloresPropios: List<Long> = emptyList(),
@@ -205,3 +211,6 @@ data class VistaPrevia(
     val modeloTorre: String?,
     val dados: List<DadoVisual>
 )
+
+/** La torre con la que salió una tirada de prueba, y la mesa con el fondo que esa torre necesita. */
+data class TorreEnPrueba(val id: String, val mesa: ConfigMesa)

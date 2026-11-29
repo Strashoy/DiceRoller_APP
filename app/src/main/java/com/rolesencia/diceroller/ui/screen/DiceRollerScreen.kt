@@ -188,8 +188,14 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
     val rodando = state.estaRodando || state.preparando
     // Con la hoja Pro abierta la mesa dibuja la vista previa (29/11); la mesa real no cambia.
     val vistaPrevia = state.vistaPrevia
-    val mesaVisible = vistaPrevia?.mesa ?: state.mesa
-    val modeloVisible = if (vistaPrevia != null) vistaPrevia.modeloTorre else state.modeloTorre
+    // Después de "Tirar con ella" con una torre, el resultado queda en esa torre (la elegida no cambia).
+    val mesaVisible = vistaPrevia?.mesa ?: state.torreEnPrueba?.mesa ?: state.mesa
+    val torreEnPrueba = state.torreEnPrueba
+    val modeloVisible = when {
+        vistaPrevia != null -> vistaPrevia.modeloTorre
+        torreEnPrueba != null -> torreEnPrueba.id
+        else -> state.modeloTorre
+    }
     val torre = remember(modeloVisible, mesaVisible) { modeloVisible?.let { ModelosTorre.construir(it, mesaVisible) } }
     val vista = LocalView.current
 
@@ -271,16 +277,17 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
 
     // Después de "Probar en una tirada": el aviso sale cuando los dados terminan de rodar. La skin
     // probada queda en el estado hasta la próxima tirada o cambio de mesa, así que se avisa una vez.
-    LaunchedEffect(rodando, state.skinEnPrueba) {
-        val probada = state.skinEnPrueba
-        if (!rodando && probada != null) {
+    // Lo que se probó en la última tirada (skin o torre), para el aviso y la venta a un toque.
+    val probado: ObjetivoPro? = state.skinEnPrueba?.let { ObjetivoPro.Skin(it) } ?: state.torreEnPrueba?.let { ObjetivoPro.Torre(it.id) }
+    LaunchedEffect(rodando, probado) {
+        if (!rodando && probado != null) {
             avisos.currentSnackbarData?.dismiss()
             val r = avisos.showSnackbar(
-                "Así se ve con ${probada.nombre}. Para quedártelo, Pro.", actionLabel = "Ver Pro",
+                "Así se ve con ${probado.titulo()}. Para quedártelo, Pro.", actionLabel = "Ver Pro",
                 duration = SnackbarDuration.Long
             )
             // Después de la tirada de prueba, la venta a un toque: abre el probador con la hoja ya arriba.
-            if (r == SnackbarResult.ActionPerformed) { objetivoPro = ObjetivoPro.Skin(probada); ventaAbierta = true }
+            if (r == SnackbarResult.ActionPerformed) { objetivoPro = probado; ventaAbierta = true }
         }
     }
 
@@ -490,7 +497,6 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
         // Probador (opción A, 29/11): la mesa muestra lo bloqueado; esta capa tapa los controles y
         // ningún toque llega a la mesa. El candado ya avisó que es Pro: acá se mira, y la venta se pide.
         objetivoPro?.let { objetivo ->
-            val skinObjetivo = (objetivo as? ObjetivoPro.Skin)?.skin
             BackHandler(enabled = !ventaAbierta) { objetivoPro = null }
             Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } })
             BarraProbador(
@@ -498,11 +504,15 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                 textos = textosProbadorDadoDice,
                 onVerPro = { ventaAbierta = true },
                 onVolver = { objetivoPro = null },
-                // Una tirada de prueba por skin por día (opción C). Al tirar se sale del probador.
-                onProbar = skinObjetivo?.takeIf { state.pool.isNotEmpty() }?.let { skin ->
-                    { objetivoPro = null; viewModel.probarEnUnaTirada(skin) }
+                // Una tirada de prueba por skin o torre por día (opción C). Al tirar se sale del probador.
+                onProbar = if (state.pool.isEmpty()) null else when (objetivo) {
+                    is ObjetivoPro.Skin -> { { objetivoPro = null; viewModel.probarEnUnaTirada(objetivo.skin) } }
+                    is ObjetivoPro.Torre -> { { objetivoPro = null; viewModel.probarTorreEnUnaTirada(objetivo.id) } }
                 },
-                probarAgotado = skinObjetivo != null && !viewModel.puedeProbarHoy(skinObjetivo),
+                probarAgotado = when (objetivo) {
+                    is ObjetivoPro.Skin -> !viewModel.puedeProbarHoy(objetivo.skin)
+                    is ObjetivoPro.Torre -> !viewModel.puedeProbarTorreHoy(objetivo.id)
+                },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .heightIn(min = with(densidad) { altoInferior.toDp() })
@@ -980,7 +990,7 @@ private fun datosTarjeta(veredicto: Veredicto, state: DiceRollerUiState, traduci
         color = (if (c.titulo != null) c.colorTitulo else c.colorNumero).toArgb(),
         // Opción D (29/11): la tarjeta de una tirada de prueba lo dice primero (el pie se recorta al final).
         pie = listOfNotNull(
-            state.skinEnPrueba?.let { "Probando ${it.nombre} · Dado Dice Pro" },
+            (state.skinEnPrueba?.nombre ?: state.torreEnPrueba?.let { ModelosTorre.nombre(it.id) })?.let { "Probando $it · Dado Dice Pro" },
             notacion,
             traducir.traducir(state.sistema.nombreCorto)
         ).joinToString(" · ")

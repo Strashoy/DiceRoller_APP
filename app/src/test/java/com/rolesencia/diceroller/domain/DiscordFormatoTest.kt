@@ -100,7 +100,7 @@ class DiscordFormatoTest {
 
     @Test fun la_tirada_de_prueba_sale_sellada() {
         // Opción D (29/11): una tirada de "Probar en una tirada" avisa que es Pro y que se está probando.
-        val cuerpo = FormatoDiscord.cuerpo(ataque.copy(skinProbada = "Humo *y* acero"))
+        val cuerpo = FormatoDiscord.cuerpo(ataque.copy(probando = "Humo *y* acero"))
         assertTrue(cuerpo, cuerpo.contains("""\n🔒 Probando *Humo \\*y\\* acero* · Dado Dice Pro"""))
         assertFalse(FormatoDiscord.cuerpo(ataque).contains("Probando"))
     }
