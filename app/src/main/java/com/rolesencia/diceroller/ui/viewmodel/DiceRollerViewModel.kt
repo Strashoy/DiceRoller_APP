@@ -39,7 +39,7 @@ import com.rolesencia.diceroller.domain.historial.Notacion
 import com.rolesencia.diceroller.domain.historial.TiradaGuardada
 import com.rolesencia.diceroller.domain.historial.Ventaja
 import com.rolesencia.diceroller.domain.pro.EstadoPro
-import com.rolesencia.diceroller.domain.pro.RegistroPruebas
+import com.rolesencia.pro.dominio.RegistroPruebas
 import com.rolesencia.diceroller.BuildConfig
 import com.rolesencia.diceroller.domain.reglas.CatalogoSistemas
 import com.rolesencia.diceroller.domain.reglas.Conservar

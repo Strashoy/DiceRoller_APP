@@ -1,7 +1,7 @@
-package com.rolesencia.diceroller.domain.pro
+package com.rolesencia.pro.dominio
 
 /**
- * "Probar en una tirada": **una prueba por cosa por día** (decidido por Lucas el 29/11, opción C).
+ * Kit Pro (núcleo reutilizable): **una prueba por cosa por día** (Dado Dice, decidido por Lucas el 29/11).
  * La vista previa detrás de la hoja Pro es ilimitada; la tirada de prueba, no.
  *
  * El registro es `id de la skin → día` (días desde 1970 en la hora local del teléfono). Solo guarda

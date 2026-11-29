@@ -11,7 +11,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import com.rolesencia.diceroller.domain.pro.RegistroPruebas
+import com.rolesencia.pro.dominio.RegistroPruebas
 import com.rolesencia.diceroller.domain.apariencia.CatalogoSkins
 import com.rolesencia.diceroller.domain.apariencia.CategoriaSkin
 import com.rolesencia.diceroller.domain.apariencia.ColorArgb

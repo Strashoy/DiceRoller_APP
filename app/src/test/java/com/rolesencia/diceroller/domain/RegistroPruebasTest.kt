@@ -1,6 +1,6 @@
 package com.rolesencia.diceroller.domain
 
-import com.rolesencia.diceroller.domain.pro.RegistroPruebas
+import com.rolesencia.pro.dominio.RegistroPruebas
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

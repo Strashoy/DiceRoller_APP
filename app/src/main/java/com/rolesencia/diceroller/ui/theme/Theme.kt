@@ -1,5 +1,8 @@
 package com.rolesencia.diceroller.ui.theme
 
+import com.rolesencia.pro.ui.LocalEstiloPro
+import com.rolesencia.pro.ui.EstiloPro
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
@@ -50,9 +53,11 @@ private val DarkColorScheme = darkColorScheme(
 /** Siempre "Dark Fantasy", igual que el Lanzador Legendario. */
 @Composable
 fun DiceRollerTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = DarkColorScheme,
-        typography = Typography,
-        content = content
-    )
+    MaterialTheme(colorScheme = DarkColorScheme, typography = Typography) {
+        // Kit Pro (com.rolesencia.pro): candado, probador y hoja de venta con el dorado del Legendario.
+        CompositionLocalProvider(
+            LocalEstiloPro provides EstiloPro(acento = DoradoLegendario, texto = Ivory, textoSobreAcento = Color(0xFF1A1206)),
+            content = content
+        )
+    }
 }

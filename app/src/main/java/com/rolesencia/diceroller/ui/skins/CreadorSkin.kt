@@ -1,5 +1,6 @@
 package com.rolesencia.diceroller.ui.skins
 
+import com.rolesencia.pro.ui.Candado
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import com.rolesencia.diceroller.domain.apariencia.ColoresPropios

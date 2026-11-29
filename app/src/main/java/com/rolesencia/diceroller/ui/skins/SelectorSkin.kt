@@ -1,5 +1,6 @@
 package com.rolesencia.diceroller.ui.skins
 
+import com.rolesencia.pro.ui.Candado
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -105,22 +106,6 @@ private fun MuestraConCandado(skin: SkinDado, conCandado: Boolean) {
     Box {
         MuestraSkin(skin, 24.dp)
         if (conCandado) Candado(Modifier.align(Alignment.BottomEnd).offset(x = 4.dp, y = 4.dp))
-    }
-}
-
-/** Candado chico sobre un círculo oscuro: se lee encima de cualquier color de muestra o de chip. */
-@Composable
-fun Candado(modifier: Modifier = Modifier) {
-    Box(
-        modifier.size(14.dp).background(Color(0xE6000000), CircleShape),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            painterResource(R.drawable.ic_candado),
-            contentDescription = "Pro",
-            tint = DoradoLegendario,
-            modifier = Modifier.size(9.dp)
-        )
     }
 }
 

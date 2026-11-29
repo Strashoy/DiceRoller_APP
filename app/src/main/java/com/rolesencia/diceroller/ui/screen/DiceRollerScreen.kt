@@ -1,6 +1,11 @@
 package com.rolesencia.diceroller.ui.screen
 
-import com.rolesencia.diceroller.ui.components.BarraProbador
+import com.rolesencia.diceroller.ui.components.titulo
+import com.rolesencia.diceroller.ui.components.textosProbadorDadoDice
+import com.rolesencia.diceroller.ui.components.ofertaDadoDice
+import com.rolesencia.pro.ui.Candado
+import com.rolesencia.pro.ui.HojaVentaPro
+import com.rolesencia.pro.ui.BarraProbador
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.activity.compose.BackHandler
@@ -111,9 +116,7 @@ import com.rolesencia.diceroller.tirada.torre.ModelosTorre
 import com.rolesencia.diceroller.ui.components.CarruselDados
 import com.rolesencia.diceroller.ui.components.HojaAjustes
 import com.rolesencia.diceroller.ui.components.HojaHistorial
-import com.rolesencia.diceroller.ui.components.HojaPro
 import com.rolesencia.diceroller.ui.components.ObjetivoPro
-import com.rolesencia.diceroller.ui.skins.Candado
 import com.rolesencia.diceroller.domain.historial.IndicioHistorial
 import com.rolesencia.diceroller.domain.historial.Avisos
 import com.rolesencia.diceroller.domain.historial.NombreGuardada
@@ -491,14 +494,15 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
             BackHandler(enabled = !ventaAbierta) { objetivoPro = null }
             Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } })
             BarraProbador(
-                objetivo = objetivo,
+                titulo = objetivo.titulo(),
+                textos = textosProbadorDadoDice,
                 onVerPro = { ventaAbierta = true },
                 onVolver = { objetivoPro = null },
                 // Una tirada de prueba por skin por día (opción C). Al tirar se sale del probador.
-                onTirar = skinObjetivo?.takeIf { state.pool.isNotEmpty() }?.let { skin ->
+                onProbar = skinObjetivo?.takeIf { state.pool.isNotEmpty() }?.let { skin ->
                     { objetivoPro = null; viewModel.probarEnUnaTirada(skin) }
                 },
-                tirarAgotado = skinObjetivo != null && !viewModel.puedeProbarHoy(skinObjetivo),
+                probarAgotado = skinObjetivo != null && !viewModel.puedeProbarHoy(skinObjetivo),
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .heightIn(min = with(densidad) { altoInferior.toDp() })
@@ -602,8 +606,8 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
     // Hoja de venta: solo desde "Ver Pro" (probador o aviso después de probar). Cerrarla vuelve al probador.
     val objetivoVenta = objetivoPro
     if (objetivoVenta != null && ventaAbierta) {
-        HojaPro(
-            objetivo = objetivoVenta,
+        HojaVentaPro(
+            oferta = ofertaDadoDice(objetivoVenta),
             precio = null,           // dd-3: formattedPrice de Play Billing
             onComprar = {},          // dd-3: lanzar la compra de pro_unlock
             onRestaurar = null,      // dd-3: consultar compras
