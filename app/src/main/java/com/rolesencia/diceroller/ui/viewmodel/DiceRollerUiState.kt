@@ -1,5 +1,7 @@
 package com.rolesencia.diceroller.ui.viewmodel
 
+import com.rolesencia.pro.dominio.AvisoTienda
+import com.rolesencia.pro.dominio.EstadoTienda
 import com.rolesencia.diceroller.domain.apariencia.CatalogoSkins
 import com.rolesencia.diceroller.domain.apariencia.SkinDado
 import com.rolesencia.diceroller.domain.dados.DadoEnMesa
@@ -78,6 +80,10 @@ data class DiceRollerUiState(
 
     // Pro (dd-4): qué puede usar la persona. Los candados de la pantalla leen esto.
     val estadoPro: EstadoPro = EstadoPro(),
+    /** dd-3: precio, oferta y compra según Google Play (kit Pro). */
+    val tienda: EstadoTienda = EstadoTienda(),
+    /** Aviso de la tienda para mostrar una vez (compra lista, pago pendiente, error, restaurar). */
+    val avisoTienda: AvisoTienda? = null,
     /** La última tirada fue "Probar en una tirada" con esta skin (para ofrecer Pro junto al resultado). */
     val skinEnPrueba: SkinDado? = null,
     /**

@@ -11,6 +11,8 @@ composeBom = "2026.02.01"
 datastore = "1.1.7"
 splashscreen = "1.0.1"
 palette = "1.0.0"
+# dd-3: compra única pro_unlock (la misma versión que Leyenda: Lanzador Legendario)
+billing = "8.0.0"
 # --- Fase 2: motor 3D (ver DICE_ROLLER_PLAN.md) ---
 sceneview = "4.55.0"
 joltJni = "6.1.1"
@@ -35,6 +37,8 @@ androidx-datastore-preferences = { group = "androidx.datastore", name = "datasto
 androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "splashscreen" }
 # Extrae los colores principales de una imagen (creador de skins)
 androidx-palette = { group = "androidx.palette", name = "palette-ktx", version.ref = "palette" }
+# Play Billing: compra única Pro (dd-3)
+android-billing-ktx = { group = "com.android.billingclient", name = "billing-ktx", version.ref = "billing" }
 # Fase 2: render 3D (Filament + Compose) y física de cuerpos rígidos (Jolt Physics vía JNI)
 sceneview = { group = "io.github.sceneview", name = "sceneview", version.ref = "sceneview" }
 jolt-jni-android = { group = "com.github.stephengold", name = "jolt-jni-Android", version.ref = "joltJni" }

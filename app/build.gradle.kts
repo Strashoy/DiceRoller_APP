@@ -51,6 +51,8 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.palette)
+    // dd-3: Play Billing para la compra única pro_unlock
+    implementation(libs.android.billing.ktx)
 
     // --- Fase 2: mesa 3D. Se activan al implementar MotorFisicoJolt y MesaDados3D ---
     // implementation(libs.sceneview)

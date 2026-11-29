@@ -1,5 +1,8 @@
 package com.rolesencia.diceroller.ui.viewmodel
 
+import com.rolesencia.pro.facturacion.GestorCompraPro
+import com.rolesencia.pro.dominio.EstadoTienda
+import android.app.Activity
 import com.rolesencia.diceroller.domain.apariencia.ColoresPropios
 import com.rolesencia.diceroller.domain.texto.Traductor
 import com.rolesencia.diceroller.ui.texto.traductorDe
@@ -83,6 +86,8 @@ class DiceRollerViewModel(
     private val publicador: PublicadorDiscord,
     /** Convierte los textos del dominio (nombre del sistema, veredicto) al idioma del teléfono. */
     private val traductor: Traductor,
+    /** dd-3: la compra única `pro_unlock` (kit Pro). null en pruebas sin Google Play. */
+    private val tienda: GestorCompraPro? = null,
     /** Sorteo de los números en el modo predeterminado (cuando no se eligen a mano). */
     private val sorteo: FuenteResultados = LanzadorAleatorio()
 ) : ViewModel() {
@@ -163,6 +168,12 @@ class DiceRollerViewModel(
             publicador.configurar(discord)
             launch { publicador.estado.collect { onEstadoDiscord(it) } }
             launch { publicador.desenlaces.collect { onDesenlaceDiscord(it) } }
+            // dd-3: la tienda, recién con las preferencias cargadas (la copia local de la compra ya está).
+            tienda?.let { t ->
+                launch { t.estado.collect { onEstadoTienda(it) } }
+                launch { t.avisos.collect { aviso -> _uiState.update { it.copy(avisoTienda = aviso) } } }
+                t.conectar()
+            }
         }
     }
 
@@ -615,7 +626,32 @@ class DiceRollerViewModel(
         if (!comprado) editarMesa { it }
     }
 
-    /** Interruptor "Simular Pro" de Ajustes: solo existe en debug, hasta que Billing (dd-3) lo reemplace. */
+    // --- TIENDA (dd-3) ---
+
+    /**
+     * Lo que dice Google Play manda sobre la copia local: comprado da el Pro; "confirmado que no"
+     * (reembolso) lo quita. Sin respuesta (null) se sigue con la copia local, así la app funciona sin
+     * conexión. En debug no se quita, para que "Simular Pro" siga sirviendo para probar.
+     */
+    private fun onEstadoTienda(estado: EstadoTienda) {
+        _uiState.update { it.copy(tienda = estado) }
+        when (estado.comprado) {
+            true -> aplicarCompraPro(true)
+            false -> if (!BuildConfig.DEBUG) aplicarCompraPro(false)
+            null -> Unit
+        }
+    }
+
+    fun comprarPro(actividad: Activity) { tienda?.comprar(actividad) }
+
+    fun restaurarPro() { tienda?.restaurar() }
+
+    /** Al volver a la app: un pago pendiente pudo confirmarse o la compra pudo reembolsarse. */
+    fun refrescarCompras() { tienda?.refrescar() }
+
+    fun avisoTiendaVisto() { _uiState.update { it.copy(avisoTienda = null) } }
+
+    /** Interruptor "Simular Pro" de Ajustes: solo existe en debug (con Billing, sirve para probar lo Pro sin comprar). */
     fun simularPro() {
         if (!BuildConfig.DEBUG) return
         aplicarCompraPro(!_uiState.value.estadoPro.comprado)
@@ -947,6 +983,7 @@ class DiceRollerViewModel(
     override fun onCleared() {
         super.onCleared()
         gestorSonido.liberarMemoria()
+        tienda?.desconectar()
     }
 
     private companion object {
@@ -966,9 +1003,12 @@ class DiceRollerViewModelFactory(private val context: Context) : ViewModelProvid
             val discord = ServicioDiscord.obtener(app)
             return DiceRollerViewModel(
                 GestorSonido(app), GestorHaptico(app), GestorPreferencias(app), discord.gestor, discord.publicador,
-                traductorDe(app)
+                traductorDe(app), GestorCompraPro(app, PRODUCTO_PRO)
             ) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")
     }
 }
+
+/** Id exacto del producto de compra única en Play Console (dd-3). */
+const val PRODUCTO_PRO = "pro_unlock"

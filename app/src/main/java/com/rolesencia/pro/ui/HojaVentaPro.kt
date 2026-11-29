@@ -58,7 +58,10 @@ data class OfertaPro(
     val etiquetaDescuento: String? = null,
     val cargandoPrecio: String = "Cargando precio…",
     /** Aviso de que la hoja sigue abajo (se ve mientras queda contenido por scrollear). */
-    val masAbajo: String = "Deslizá para ver más"
+    val masAbajo: String = "Deslizá para ver más",
+    val pagoPendiente: String = "Pago en proceso…",
+    val ayudaPendiente: String = "Cuando Google lo confirme, el Pro se activa solo.",
+    val sinProducto: String = "No disponible por ahora"
 )
 
 /**
@@ -77,7 +80,16 @@ fun HojaVentaPro(
     onComprar: () -> Unit,
     onRestaurar: (() -> Unit)?,
     onCerrar: () -> Unit,
-    precioSinDescuento: String? = null
+    precioSinDescuento: String? = null,
+    /** Hay un pago pendiente: el botón se apaga y se explica. */
+    pendiente: Boolean = false,
+    /** La tienda respondió que el producto no está: en vez de "Cargando precio…", se dice. */
+    sinProducto: Boolean = false,
+    /**
+     * Respuesta de la tienda mientras la hoja está abierta (error, restaurar sin compra, pago
+     * pendiente). Va adentro de la hoja: un aviso de la pantalla quedaría tapado por ella.
+     */
+    mensaje: String? = null
 ) {
     val c = coloresPro()
     val desplazamiento = rememberScrollState()
@@ -155,7 +167,7 @@ fun HojaVentaPro(
                     Spacer(Modifier.width(8.dp))
                 }
                 Text(
-                    precio ?: oferta.cargandoPrecio,
+                    precio ?: if (sinProducto) oferta.sinProducto else oferta.cargandoPrecio,
                     fontSize = 22.sp, fontWeight = FontWeight.Bold,
                     color = if (precio != null) c.texto else c.texto.copy(alpha = 0.5f)
                 )
@@ -167,10 +179,12 @@ fun HojaVentaPro(
             Text(oferta.tranquilidad, fontSize = 13.sp, color = c.texto.copy(alpha = 0.75f))
             Button(
                 onClick = onComprar,
-                enabled = precio != null,
+                enabled = precio != null && !pendiente,
                 colors = ButtonDefaults.buttonColors(containerColor = c.acento, contentColor = c.textoSobreAcento),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
-            ) { Text(oferta.comprar, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+            ) { Text(if (pendiente) oferta.pagoPendiente else oferta.comprar, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+            if (pendiente) Text(oferta.ayudaPendiente, fontSize = 12.sp, color = c.texto.copy(alpha = 0.7f))
+            mensaje?.let { Text(it, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = c.acento) }
             TextButton(onClick = onCerrar, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text(oferta.ahoraNo, color = c.texto) }
         }
     }

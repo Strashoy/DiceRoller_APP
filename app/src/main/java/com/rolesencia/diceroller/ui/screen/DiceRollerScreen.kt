@@ -1,5 +1,7 @@
 package com.rolesencia.diceroller.ui.screen
 
+import com.rolesencia.pro.dominio.AvisoTienda
+import androidx.compose.ui.platform.LocalContext
 import com.rolesencia.diceroller.ui.components.titulo
 import com.rolesencia.diceroller.ui.components.textosProbadorDadoDice
 import com.rolesencia.diceroller.ui.components.ofertaDadoDice
@@ -170,8 +172,14 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
     var abrirSolapa by remember { mutableIntStateOf(0) }
     // Lo que se tocó con candado: abre la hoja Pro. El ViewModel decide (devuelve false si no se puede usar).
     var objetivoPro by remember { mutableStateOf<ObjetivoPro?>(null) }
+    // dd-3: el pago de Google necesita la Activity.
+    val actividad = LocalContext.current.let { ctx ->
+        generateSequence(ctx) { (it as? ContextWrapper)?.baseContext }.filterIsInstance<Activity>().firstOrNull()
+    }
     // Opción A (29/11): tocar un candado abre el probador (la mesa con lo bloqueado); "Ver Pro" abre la hoja de venta.
     var ventaAbierta by remember { mutableStateOf(false) }
+    // Respuesta de la tienda que se muestra adentro de la hoja de venta (afuera quedaría tapada).
+    var mensajeVenta by remember { mutableStateOf<String?>(null) }
     var cerrarSolapa by remember { mutableIntStateOf(0) }
     // La vista previa del probador sigue a objetivoPro. Salir por cualquier camino ("Volver", Atrás,
     // comprar, tirar la prueba, rotar) la borra; nunca se aplicó, así que no hay nada que revertir.
@@ -274,6 +282,34 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
     )
     // Un aviso con "Deshacer" no puede quedar tocable en medio de un rodaje: el toque se perdería.
     LaunchedEffect(ocupado) { if (ocupado) avisos.currentSnackbarData?.dismiss() }
+
+    // dd-3: avisos de la tienda (textos de la ficha §3). Con la compra lista se cierra la venta y se
+    // aplica lo que se estaba probando: quien compró desde el castillo queda con el castillo.
+    LaunchedEffect(state.avisoTienda) {
+        val aviso = state.avisoTienda ?: return@LaunchedEffect
+        val yaEsPro = aviso == AvisoTienda.COMPRA_LISTA || aviso == AvisoTienda.RESTAURADA
+        if (yaEsPro) {
+            when (val o = objetivoPro) {
+                is ObjetivoPro.Skin -> viewModel.seleccionarSkin(o.skin)
+                is ObjetivoPro.Torre -> viewModel.seleccionarLanzamiento(o.id)
+                null -> Unit
+            }
+            objetivoPro = null
+            mensajeVenta = null
+        }
+        val texto = when (aviso) {
+            AvisoTienda.COMPRA_LISTA -> "¡Listo! Ya tenés todo lo Pro."
+            AvisoTienda.PAGO_PENDIENTE -> "El pago está en proceso. Cuando Google lo confirme, el Pro se activa solo."
+            AvisoTienda.ERROR -> "No se pudo completar la compra. No se te cobró nada."
+            AvisoTienda.RESTAURADA -> "Listo: recuperamos tu Pro."
+            AvisoTienda.NADA_PARA_RESTAURAR -> "No encontramos una compra de Pro en esta cuenta de Google."
+        }
+        viewModel.avisoTiendaVisto()
+        // Con la hoja de venta abierta, la respuesta va adentro de la hoja.
+        if (!yaEsPro && ventaAbierta) { mensajeVenta = texto; return@LaunchedEffect }
+        avisos.currentSnackbarData?.dismiss()
+        avisos.showSnackbar(texto, duration = SnackbarDuration.Long)
+    }
 
     // Después de "Probar en una tirada": el aviso sale cuando los dados terminan de rodar. La skin
     // probada queda en el estado hasta la próxima tirada o cambio de mesa, así que se avisa una vez.
@@ -617,11 +653,15 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
     val objetivoVenta = objetivoPro
     if (objetivoVenta != null && ventaAbierta) {
         HojaVentaPro(
-            oferta = ofertaDadoDice(objetivoVenta),
-            precio = null,           // dd-3: formattedPrice de Play Billing
-            onComprar = {},          // dd-3: lanzar la compra de pro_unlock
-            onRestaurar = null,      // dd-3: consultar compras
-            onCerrar = { ventaAbierta = false }
+            oferta = ofertaDadoDice(objetivoVenta, state.tienda.porcentajeDescuento),
+            precio = state.tienda.precio,
+            precioSinDescuento = state.tienda.precioSinDescuento,
+            pendiente = state.tienda.pendiente,
+            sinProducto = state.tienda.sinProducto,
+            onComprar = { mensajeVenta = null; actividad?.let { viewModel.comprarPro(it) } },
+            onRestaurar = { mensajeVenta = null; viewModel.restaurarPro() },
+            onCerrar = { ventaAbierta = false; mensajeVenta = null },
+            mensaje = mensajeVenta
         )
     }
 }

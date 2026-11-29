@@ -42,7 +42,7 @@ val textosProbadorDadoDice = TextosProbador(
  * Hoja de venta de Dado Dice. **Textos: BORRADOR 29/11** (Grimorio,
  * OUTPUTS/2026-11-29-dado-dice-texto-venta-pro.md); la versión final la decide Lucas.
  */
-fun ofertaDadoDice(objetivo: ObjetivoPro) = OfertaPro(
+fun ofertaDadoDice(objetivo: ObjetivoPro, porcentajeDescuento: Int? = null) = OfertaPro(
     etiqueta = "DADO DICE PRO",
     titulo = "Tu mesa, a tu manera.",
     bajada = "Desbloqueá ${objetivo.nombre()} y todo lo Pro.",
@@ -55,5 +55,6 @@ fun ofertaDadoDice(objetivo: ObjetivoPro) = OfertaPro(
     tranquilidad = "Pago único. Sin suscripción y sin anuncios. Es tuyo para siempre.",
     // Sin prometer contenido futuro: lo que se ve es lo que se compra (Poda Radical).
     porQue = "Dado Dice lo hace Rolesencia, un estudio indie de Argentina. Sin anuncios ni suscripciones: esta compra es lo que lo sostiene.",
-    etiquetaDescuento = "−40 % de lanzamiento"
+    // El porcentaje lo da la oferta configurada en Play Console (−40 % de lanzamiento, decidido el 26/11).
+    etiquetaDescuento = porcentajeDescuento?.let { "−$it % de lanzamiento" }
 )

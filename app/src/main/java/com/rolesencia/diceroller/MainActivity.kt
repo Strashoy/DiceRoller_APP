@@ -20,6 +20,12 @@ class MainActivity : ComponentActivity() {
     // A nivel Activity para que el Splash sepa cuándo terminó de cargar DataStore.
     private val viewModel: DiceRollerViewModel by viewModels { DiceRollerViewModelFactory(applicationContext) }
 
+    /** dd-3: al volver a la app se releen las compras (un pago pendiente pudo confirmarse). */
+    override fun onResume() {
+        super.onResume()
+        viewModel.refrescarCompras()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
