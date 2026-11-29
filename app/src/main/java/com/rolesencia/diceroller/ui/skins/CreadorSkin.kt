@@ -1,5 +1,6 @@
 package com.rolesencia.diceroller.ui.skins
 
+import androidx.compose.material3.TextButton
 import com.rolesencia.pro.ui.Candado
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -82,6 +83,9 @@ import kotlinx.coroutines.launch
 /** Qué color está editando el selector HSL. */
 private enum class Objetivo(val titulo: String) { CUERPO("Cuerpo"), TINTA("Números"), BORDE("Aristas"), COLOR2("Color 2") }
 
+/** Cómo estaban los colores antes de aplicar una idea o una paleta, para poder deshacer. */
+private data class ColoresAntes(val cuerpo: Long, val tinta: Long, val borde: Long, val tintaAuto: Boolean, val bordeAuto: Boolean)
+
 /** Pestañas del creador (29/11): cada herramienta en su página; el dado queda siempre a la vista. */
 private enum class Pestana(val titulo: String) {
     ESTILO("Estilo"), TIPOGRAFIA("Tipografía"), COLOR("Color"), IDEAS("Ideas"), IMAGEN("Imagen"), OPCIONES("Opciones")
@@ -143,7 +147,23 @@ fun CreadorSkin(
         tipografia = tipografia, imagenes = if (estilo == EstiloSkin.IMAGEN) imagenes else emptyList()
     )
 
+    // Deshacer (revisión de Lucas, 29/11): una idea o la paleta de una imagen pisan cuerpo, números y
+    // aristas de golpe, y el color armado en la pestaña Color se perdía. Se guarda cómo estaba y el pie
+    // ofrece volver. Editar un color a mano después confirma lo aplicado.
+    var antesDeAplicar by remember { mutableStateOf<Pair<String, ColoresAntes>?>(null) }
+    fun aplicarConDeshacer(nombre: String, nuevoCuerpo: Long, nuevaTinta: Long, nuevoBorde: Long) {
+        antesDeAplicar = nombre to ColoresAntes(cuerpo, tintaManual, bordeManual, tintaAuto, bordeAuto)
+        cuerpo = nuevoCuerpo; tintaManual = nuevaTinta; bordeManual = nuevoBorde
+        tintaAuto = false; bordeAuto = false
+    }
+    fun deshacer() {
+        val (_, a) = antesDeAplicar ?: return
+        cuerpo = a.cuerpo; tintaManual = a.tinta; bordeManual = a.borde; tintaAuto = a.tintaAuto; bordeAuto = a.bordeAuto
+        antesDeAplicar = null
+    }
+
     fun asignar(color: Long) {
+        antesDeAplicar = null
         when (objetivo) {
             Objetivo.CUERPO -> cuerpo = color
             Objetivo.TINTA -> { tintaManual = color; tintaAuto = false }
@@ -280,14 +300,13 @@ fun CreadorSkin(
                             }
 
                             Pestana.IDEAS -> {
-                                Text("Parten del color del cuerpo y aseguran que los números se lean.", fontSize = 13.sp)
+                                Text("Parten del color del cuerpo y cambian cuerpo, números y aristas. Si no te gusta, «Deshacer» abajo.", fontSize = 13.sp)
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     IdeaSkin.entries.forEach { idea ->
                                         AssistChip(
                                             onClick = {
                                                 val c = idea.aplicar(cuerpo)
-                                                cuerpo = c.cuerpo; tintaManual = c.tinta; bordeManual = c.borde
-                                                tintaAuto = false; bordeAuto = false
+                                                aplicarConDeshacer(idea.titulo, c.cuerpo, c.tinta, c.borde)
                                             },
                                             label = { Text(idea.titulo) }
                                         )
@@ -307,8 +326,7 @@ fun CreadorSkin(
                                 }) { Text("Elegir imagen") }
                                 paleta?.let { p -> PanelPaleta(p, colorObjetivo, onElegir = { asignar(it) }) {
                                     val c = coloresDesdeImagen(p.dominante, p.muestras.map { it.color })
-                                    cuerpo = c.cuerpo; tintaManual = c.tinta; bordeManual = c.borde
-                                    tintaAuto = false; bordeAuto = false
+                                    aplicarConDeshacer("la paleta de la imagen", c.cuerpo, c.tinta, c.borde)
                                 } }
                             }
 
@@ -329,6 +347,12 @@ fun CreadorSkin(
                     Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    antesDeAplicar?.let { (nombre, _) ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Aplicaste «$nombre».", fontSize = 13.sp, color = Ivory.copy(alpha = 0.8f), modifier = Modifier.weight(1f))
+                            TextButton(onClick = { deshacer() }) { Text("Deshacer", color = DoradoLegendario, fontWeight = FontWeight.Bold) }
+                        }
+                    }
                     if (!proComprado && ReglasPro.usaAlgoPro(borrador)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Candado()

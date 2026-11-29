@@ -1,5 +1,8 @@
 package com.rolesencia.pro.ui
 
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -53,7 +56,9 @@ data class OfertaPro(
     val ahoraNo: String = "Ahora no",
     val restaurar: String = "¿Ya lo compraste? Restaurar",
     val etiquetaDescuento: String? = null,
-    val cargandoPrecio: String = "Cargando precio…"
+    val cargandoPrecio: String = "Cargando precio…",
+    /** Aviso de que la hoja sigue abajo (se ve mientras queda contenido por scrollear). */
+    val masAbajo: String = "Deslizá para ver más"
 )
 
 /**
@@ -75,37 +80,71 @@ fun HojaVentaPro(
     precioSinDescuento: String? = null
 ) {
     val c = coloresPro()
+    val desplazamiento = rememberScrollState()
+    val fondo = MaterialTheme.colorScheme.surfaceVariant
     ModalBottomSheet(
         onDismissRequest = onCerrar,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surfaceVariant
+        containerColor = fondo
     ) {
+        // Arriba scrollea la oferta; abajo, fijos, el precio, la tranquilidad y "Comprar" (revisión de
+        // Lucas, 29/11): el botón de compra nunca queda tapado ni escondido. Si la oferta no entra
+        // entera, encima del pie aparece un degradé con "Deslizá para ver más".
+        Box(Modifier.weight(1f, fill = false)) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(desplazamiento)
+                    .padding(horizontal = 24.dp)
+                    .padding(bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(IconoCandado, contentDescription = null, tint = c.acento, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(oferta.etiqueta, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, color = c.acento)
+                }
+                Text(oferta.titulo, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = c.texto, lineHeight = 30.sp)
+                Text(oferta.bajada, fontSize = 15.sp, color = c.texto.copy(alpha = 0.85f))
+
+                Spacer(Modifier.height(2.dp))
+                oferta.beneficios.forEach { b ->
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(b.titulo, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = c.acento)
+                        Text(b.detalle, fontSize = 14.sp, color = c.texto.copy(alpha = 0.85f), lineHeight = 19.sp)
+                    }
+                }
+                oferta.porQue?.let { Text(it, fontSize = 12.sp, color = c.texto.copy(alpha = 0.6f)) }
+                if (onRestaurar != null) {
+                    TextButton(onClick = onRestaurar, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                        Text(oferta.restaurar, fontSize = 12.sp, color = c.texto.copy(alpha = 0.6f))
+                    }
+                }
+            }
+            if (desplazamiento.canScrollForward) {
+                Column(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .background(Brush.verticalGradient(listOf(fondo.copy(alpha = 0f), fondo, fondo)))
+                        .padding(top = 28.dp, bottom = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text("⌄", fontSize = 18.sp, color = c.acento, lineHeight = 14.sp)
+                    Text(oferta.masAbajo, fontSize = 12.sp, color = c.texto.copy(alpha = 0.75f))
+                }
+            }
+        }
+
+        // Pie fijo: lo que decide la compra siempre a la vista.
         Column(
             Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(IconoCandado, contentDescription = null, tint = c.acento, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(oferta.etiqueta, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp, color = c.acento)
-            }
-            Text(oferta.titulo, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = c.texto, lineHeight = 30.sp)
-            Text(oferta.bajada, fontSize = 15.sp, color = c.texto.copy(alpha = 0.85f))
-
-            Spacer(Modifier.height(2.dp))
-            oferta.beneficios.forEach { b ->
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(b.titulo, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = c.acento)
-                    Text(b.detalle, fontSize = 14.sp, color = c.texto.copy(alpha = 0.85f), lineHeight = 19.sp)
-                }
-            }
-
-            HorizontalDivider(Modifier.padding(vertical = 4.dp))
-
+            HorizontalDivider(Modifier.padding(bottom = 4.dp))
             val conAncla = precioSinDescuento != null && precio != null
             Row(verticalAlignment = Alignment.Bottom) {
                 if (conAncla) {
@@ -117,7 +156,7 @@ fun HojaVentaPro(
                 }
                 Text(
                     precio ?: oferta.cargandoPrecio,
-                    fontSize = 24.sp, fontWeight = FontWeight.Bold,
+                    fontSize = 22.sp, fontWeight = FontWeight.Bold,
                     color = if (precio != null) c.texto else c.texto.copy(alpha = 0.5f)
                 )
                 if (conAncla && oferta.etiquetaDescuento != null) {
@@ -126,21 +165,13 @@ fun HojaVentaPro(
                 }
             }
             Text(oferta.tranquilidad, fontSize = 13.sp, color = c.texto.copy(alpha = 0.75f))
-
             Button(
                 onClick = onComprar,
                 enabled = precio != null,
                 colors = ButtonDefaults.buttonColors(containerColor = c.acento, contentColor = c.textoSobreAcento),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
             ) { Text(oferta.comprar, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
-
-            oferta.porQue?.let { Text(it, fontSize = 12.sp, color = c.texto.copy(alpha = 0.6f)) }
             TextButton(onClick = onCerrar, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text(oferta.ahoraNo, color = c.texto) }
-            if (onRestaurar != null) {
-                TextButton(onClick = onRestaurar, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                    Text(oferta.restaurar, fontSize = 12.sp, color = c.texto.copy(alpha = 0.6f))
-                }
-            }
         }
     }
 }
