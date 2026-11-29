@@ -238,24 +238,24 @@ fun CreadorSkin(
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     EstiloSkin.entries.forEach { e ->
                                         FilterChip(selected = estilo == e, onClick = {
+                                            val cambio = estilo != e
                                             estilo = e
                                             if (e.etiquetaColor2 == null && objetivo == Objetivo.COLOR2) objetivo = Objetivo.CUERPO
+                                            // Elegir un estilo lo muestra con los colores que lo lucen, como una idea, con
+                                            // "Deshacer" (Lucas, 29/11): Estilo es la primera pestaña, casi nunca hay colores elegidos.
+                                            if (cambio) MuestrasEstilo.muestra(e)?.let { m ->
+                                                val borde = ColorArgb.mezclar(m.cuerpo, 0xFF000000L, 0.45f)
+                                                aplicarConDeshacer("los colores de ejemplo de ${e.titulo}", m.cuerpo, m.tinta, borde, m.color2)
+                                            }
                                         }, label = { Text(e.titulo) },
                                             trailingIcon = if (!proComprado && ReglasPro.esPro(e)) { { Candado() } } else null)
                                     }
                                 }
-                                // Qué hace el estilo elegido (revisión de Lucas, 29/11): a veces el efecto no se
-                                // aprecia hasta cambiar los colores. La muestra se aplica con "Deshacer", nunca sola.
+                                // Qué hace el estilo elegido (revisión de Lucas, 29/11).
                                 Text(
                                     "${estilo.titulo}: ${MuestrasEstilo.explicacion(estilo)}",
                                     fontSize = 13.sp, color = Ivory.copy(alpha = 0.85f)
                                 )
-                                MuestrasEstilo.muestra(estilo)?.let { m ->
-                                    OutlinedButton(onClick = {
-                                        val borde = ColorArgb.mezclar(m.cuerpo, 0xFF000000L, 0.45f)
-                                        aplicarConDeshacer("los colores de ejemplo de ${estilo.titulo}", m.cuerpo, m.tinta, borde, m.color2)
-                                    }) { Text("Ver con colores de ejemplo") }
-                                }
                                 if (estilo == EstiloSkin.IMAGEN) {
                                     OutlinedButton(onClick = {
                                         selectorImagenesCara.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))

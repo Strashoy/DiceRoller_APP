@@ -1,9 +1,9 @@
 package com.rolesencia.diceroller.domain.apariencia
 
 /**
- * Qué hace cada estilo y con qué colores se luce (revisión de Lucas, 29/11). En el creador, debajo de
- * los estilos, se explica el elegido y el botón "Ver con colores de ejemplo" aplica su [Muestra], con
- * "Deshacer". Los colores no cambian solos al tocar un estilo, para no pisar el color ya armado.
+ * Qué hace cada estilo y con qué colores se luce (revisión de Lucas, 29/11). En el creador, elegir un
+ * estilo aplica su [Muestra] como una idea, con "Deshacer", y debajo se explica qué hace. Estilo es la
+ * primera pestaña: casi nunca hay colores elegidos todavía (decisión de Lucas).
  *
  * Las muestras salen de skins que ya funcionan en la app (Riesgo, Esperanza, Mythos, Matriz…).
  */
