@@ -37,7 +37,7 @@ private fun Tarjeta(titulo: String, contenido: @Composable () -> Unit) {
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(titulo, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = DoradoLegendario)
             contenido()
         }
@@ -88,7 +88,7 @@ fun ApartadoPredeterminado(
             Text(if (elegirValores) "Valores elegidos (tocá un dado para cambiarlo)" else "Valores sorteados al azar", fontSize = 13.sp)
         }
         if (elegirValores) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 pool.forEach { dado ->
                     val valor = valoresElegidos[dado.id] ?: dado.tipo.maximo
                     Box(
@@ -118,7 +118,7 @@ private fun TarjetaMetricas(m: MetricasTirada?) {
     }
     val s = m.sesion
     Column(
-        Modifier.fillMaxWidth().background(Ivory.copy(alpha = 0.06f), RoundedCornerShape(8.dp)).padding(10.dp),
+        Modifier.fillMaxWidth().background(Ivory.copy(alpha = 0.06f), RoundedCornerShape(8.dp)).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Text("Medición de la última tirada", fontWeight = FontWeight.Bold, fontSize = 13.sp)

@@ -132,7 +132,7 @@ fun SelectorSkin(
             Modifier
                 .clickable(enabled = habilitado) { abierto = true }
                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
-                .padding(horizontal = 8.dp, vertical = 6.dp),
+                .padding(horizontal = 8.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -189,8 +189,8 @@ fun SelectorSkin(
                                 )
                                 if (skin.esPersonalizada) {
                                     Spacer(Modifier.width(4.dp))
-                                    Text("✎", modifier = Modifier.clickable { abierto = false; onEditar(skin) }.padding(6.dp))
-                                    Text("✕", color = Color(0xFFFF5252), modifier = Modifier.clickable { onBorrar(skin) }.padding(6.dp))
+                                    Text("✎", modifier = Modifier.clickable { abierto = false; onEditar(skin) }.padding(8.dp))
+                                    Text("✕", color = Color(0xFFFF5252), modifier = Modifier.clickable { onBorrar(skin) }.padding(8.dp))
                                 }
                             }
                         },

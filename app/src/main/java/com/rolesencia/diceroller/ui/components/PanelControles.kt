@@ -46,7 +46,7 @@ fun ControlesParametros(
     onConservar: (Conservar) -> Unit,
     habilitado: Boolean
 ) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (usaModificador) {
             Paso("Modificador", conSignoUi(parametros.modificador), conSaltoDeCinco = true, habilitado, onModificador)
         }
@@ -124,7 +124,7 @@ private fun Paso(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             // 4 botones de 48 + el valor + 4 espacios de 6 = 268 dp: entra en una hoja de 272 (teléfono de 320).
-            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
         ) {
             if (conSaltoDeCinco) BotonPaso("−5", "$etiqueta: restar 5", habilitado) { onDelta(-5) }
             BotonPaso("−1", "$etiqueta: restar 1", habilitado) { onDelta(-1) }

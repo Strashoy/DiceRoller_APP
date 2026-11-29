@@ -150,7 +150,7 @@ fun FilaAtajos(
                                     .defaultMinSize(minWidth = 20.dp, minHeight = 20.dp)
                                     .alpha(if (resaltarHistorial && habilitado) latido else 1f)
                                     .background(acento, CircleShape)
-                                    .padding(horizontal = 5.dp),
+                                    .padding(horizontal = 4.dp),
                                 contentAlignment = Alignment.Center
                             ) { Text(contador, color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
                         }

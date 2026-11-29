@@ -109,7 +109,7 @@ fun HojaVentaPro(
                     .verticalScroll(desplazamiento)
                     .padding(horizontal = 24.dp)
                     .padding(bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(IconoCandado, contentDescription = null, tint = c.acento, modifier = Modifier.size(18.dp))
@@ -139,7 +139,7 @@ fun HojaVentaPro(
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .background(Brush.verticalGradient(listOf(fondo.copy(alpha = 0f), fondo, fondo)))
-                        .padding(top = 28.dp, bottom = 6.dp),
+                        .padding(top = 24.dp, bottom = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text("⌄", fontSize = 18.sp, color = c.acento, lineHeight = 14.sp)
@@ -154,7 +154,7 @@ fun HojaVentaPro(
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             HorizontalDivider(Modifier.padding(bottom = 4.dp))
             val conAncla = precioSinDescuento != null && precio != null

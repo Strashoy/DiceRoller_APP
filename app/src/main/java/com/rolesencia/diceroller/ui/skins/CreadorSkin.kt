@@ -209,7 +209,7 @@ fun CreadorSkin(
                         "Contraste de los números: ${"%.1f".format(contraste)} · " +
                             if (contraste >= 4.5) "se leen bien" else if (contraste >= 3) "justo" else "poco legible",
                         color = if (contraste >= 4.5) Color(0xFF35CE8D) else Color(0xFFFFB020),
-                        fontSize = 13.sp
+                        fontSize = 14.sp
                     )
                 }
 
@@ -235,7 +235,7 @@ fun CreadorSkin(
                     ) {
                         when (pestanas[pagina]) {
                             Pestana.ESTILO -> {
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     EstiloSkin.entries.forEach { e ->
                                         FilterChip(selected = estilo == e, onClick = {
                                             val cambio = estilo != e
@@ -254,7 +254,7 @@ fun CreadorSkin(
                                 // Qué hace el estilo elegido (revisión de Lucas, 29/11).
                                 Text(
                                     "${estilo.titulo}: ${MuestrasEstilo.explicacion(estilo)}",
-                                    fontSize = 13.sp, color = Ivory.copy(alpha = 0.85f)
+                                    fontSize = 14.sp, color = Ivory.copy(alpha = 0.85f)
                                 )
                                 if (estilo == EstiloSkin.IMAGEN) {
                                     OutlinedButton(onClick = {
@@ -263,7 +263,7 @@ fun CreadorSkin(
                                 }
                             }
 
-                            Pestana.TIPOGRAFIA -> FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Pestana.TIPOGRAFIA -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Tipografia.entries.forEach { t ->
                                     FilterChip(
                                         selected = tipografia == t, onClick = { tipografia = t },
@@ -274,7 +274,7 @@ fun CreadorSkin(
                             }
 
                             Pestana.COLOR -> {
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Objetivo.entries.forEach { o ->
                                         if (o == Objetivo.COLOR2 && estilo.etiquetaColor2 == null) return@forEach
                                         FilterChip(
@@ -284,7 +284,7 @@ fun CreadorSkin(
                                     }
                                 }
                                 EditorColor(colorObjetivo) { asignar(it) }
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     ColoresPropios.prearmados.forEach { c ->
                                         Circulo(c, seleccionado = c == colorObjetivo) { asignar(c) }
                                     }
@@ -303,17 +303,17 @@ fun CreadorSkin(
                                 )
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Switch(tintaAuto, { tintaAuto = it })
-                                    Text("  Números automáticos (negro o blanco)", fontSize = 13.sp)
+                                    Text("  Números automáticos (negro o blanco)", fontSize = 14.sp)
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Switch(bordeAuto, { bordeAuto = it })
-                                    Text("  Aristas automáticas (cuerpo oscurecido)", fontSize = 13.sp)
+                                    Text("  Aristas automáticas (cuerpo oscurecido)", fontSize = 14.sp)
                                 }
                             }
 
                             Pestana.IDEAS -> {
-                                Text("Parten del color del cuerpo y cambian cuerpo, números y aristas. Si no te gusta, «Deshacer» abajo.", fontSize = 13.sp)
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("Cambian cuerpo, números y aristas. Si no te gusta, «Deshacer».", fontSize = 14.sp)
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     IdeaSkin.entries.forEach { idea ->
                                         AssistChip(
                                             onClick = {
@@ -324,15 +324,10 @@ fun CreadorSkin(
                                         )
                                     }
                                 }
-                                Text(IdeaSkin.entries.joinToString(" · ") { "${it.titulo}: ${it.explicacion}" }, fontSize = 11.sp, color = Ivory.copy(alpha = 0.6f))
                             }
 
                             Pestana.IMAGEN -> {
-                                Text(
-                                    "Elegí una foto o ilustración (un personaje, un paisaje, tu dado favorito) y tocá sus colores " +
-                                        "para aplicarlos a lo que estés editando, o usá la paleta completa.",
-                                    fontSize = 13.sp
-                                )
+                                Text("Elegí una foto y tocá sus colores, o usá la paleta entera.", fontSize = 14.sp)
                                 OutlinedButton(onClick = {
                                     selectorImagen.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                                 }) { Text("Elegir imagen") }
@@ -344,8 +339,8 @@ fun CreadorSkin(
 
                             Pestana.OPCIONES -> {
                                 Text(
-                                    "Estas opciones son de la mesa, no de la skin: se aplican al instante, sin guardar.",
-                                    fontSize = 13.sp, color = Ivory.copy(alpha = 0.7f)
+                                    "Son de la mesa, no de la skin: se aplican al instante.",
+                                    fontSize = 14.sp, color = Ivory.copy(alpha = 0.7f)
                                 )
                                 OpcionMesa("Agregar como especial", "Riesgo, Miedo, Estrés… (aristas rojas)", especial, onToggleEspecial)
                                 OpcionMesa("Skins del sistema de juego", "Riesgo · Esperanza y Miedo…", skinsDelSistema, onToggleSkinsDelSistema)
@@ -361,7 +356,7 @@ fun CreadorSkin(
                 ) {
                     antesDeAplicar?.let { (nombre, _) ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Aplicaste «$nombre».", fontSize = 13.sp, color = Ivory.copy(alpha = 0.8f), modifier = Modifier.weight(1f))
+                            Text("Aplicaste «$nombre».", fontSize = 14.sp, color = Ivory.copy(alpha = 0.8f), modifier = Modifier.weight(1f))
                             TextButton(onClick = { deshacer() }) { Text("Deshacer", color = DoradoLegendario, fontWeight = FontWeight.Bold) }
                         }
                     }
@@ -369,8 +364,8 @@ fun CreadorSkin(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Candado()
                             Text(
-                                "  Usa algo Pro: la guardás, pero sin Pro queda con candado en «Mis skins».",
-                                fontSize = 13.sp, color = DoradoLegendario
+                                "  Usa algo Pro: sin Pro queda con candado en «Mis skins».",
+                                fontSize = 14.sp, color = DoradoLegendario
                             )
                         }
                     }
@@ -388,7 +383,7 @@ fun CreadorSkin(
 private fun OpcionMesa(titulo: String, detalle: String, activa: Boolean, onToggle: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(titulo, fontSize = 15.sp)
+            Text(titulo, fontSize = 14.sp)
             Text(detalle, fontSize = 12.sp, color = Ivory.copy(alpha = 0.6f))
         }
         Switch(activa, { onToggle() })
@@ -501,8 +496,8 @@ private fun SliderColor(
 ) {
     Column {
         Row(Modifier.fillMaxWidth()) {
-            Text(nombre, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text(valorTexto, fontSize = 13.sp, color = Ivory.copy(alpha = 0.7f))
+            Text(nombre, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(valorTexto, fontSize = 14.sp, color = Ivory.copy(alpha = 0.7f))
         }
         Slider(
             value = valor,
@@ -537,8 +532,8 @@ private fun PanelPaleta(paleta: ResultadoPaleta, actual: Long, onElegir: (Long) 
             contentScale = ContentScale.Crop,
             modifier = Modifier.size(96.dp).clip(RoundedCornerShape(12.dp))
         )
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 paleta.muestras.forEach { m -> Circulo(m.color, seleccionado = m.color == actual) { onElegir(m.color) } }
             }
             Button(onClick = onUsarTodo) { Text("Usar la paleta completa") }

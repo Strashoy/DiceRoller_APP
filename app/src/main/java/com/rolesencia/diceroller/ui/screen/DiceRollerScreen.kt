@@ -684,7 +684,7 @@ private fun BarraSuperior(
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).alpha(opacidad),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         // Sistema de juego: es lo que define cómo se lee la tirada, por eso va primero y con nombre.
         // Ocupa el espacio libre y usa el nombre corto ("D&D 5e (d20)"); TalkBack lee el completo.
@@ -764,7 +764,7 @@ private fun PildoraSuperior(
     ) {
         Icon(painterResource(icono), contentDescription = null, modifier = Modifier.size(if (texto == null) 22.dp else 18.dp))
         if (texto != null) {
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(8.dp))
             Text(texto, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
         }
     }
@@ -811,7 +811,7 @@ private fun BotonLanzar(
                 )
         ) {
             Column(
-                Modifier.padding(horizontal = 20.dp),
+                Modifier.padding(horizontal = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
@@ -867,7 +867,7 @@ private fun IndicadorDiscord(aviso: AvisoDiscord, enCola: Int, modifier: Modifie
         modifier = modifier.semantics { liveRegion = LiveRegionMode.Polite }
     ) {
         Row(
-            Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+            Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(7.dp)
         ) {
@@ -966,7 +966,7 @@ private fun Marcador(state: DiceRollerUiState, hayTorre: Boolean) {
             // ella el contraste depende de la escena (se midió 1,15:1 para "Fallo" sobre el castillo).
             Surface(shape = RoundedCornerShape(18.dp), color = Color.Black.copy(alpha = 0.62f), contentColor = Ivory) {
                 Column(
-                    Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
+                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     if (c.numero != null) {
@@ -976,6 +976,8 @@ private fun Marcador(state: DiceRollerUiState, hayTorre: Boolean) {
                             fontSize = 40.sp,
                             lineHeight = 42.sp,
                             fontWeight = FontWeight.Black,
+                            // Gate Visual punto 6: cifras de ancho fijo, el total no "baila" al cambiar.
+                            style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"),
                             maxLines = 1
                         )
                     }

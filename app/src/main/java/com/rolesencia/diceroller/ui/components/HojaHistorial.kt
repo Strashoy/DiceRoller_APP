@@ -155,9 +155,9 @@ private fun FilaDeshacer(texto: String, onDeshacer: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(12.dp))
-            .padding(start = 14.dp, end = 4.dp),
+            .padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(texto, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
@@ -179,7 +179,7 @@ private fun PestanaHistorial(
     }
     // Borrar va arriba y fijo: al final de la lista quedaba escondido detrás de todas las tiradas.
     Row(
-        Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp),
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -195,7 +195,7 @@ private fun PestanaHistorial(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = 64.dp)
-                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -251,7 +251,7 @@ private fun ColumnScope.PestanaGuardadas(
         delay(3500)
         recienGuardada = null
     }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
         Text("Guardar la mesa actual: $notacionActual", fontSize = 13.sp, color = Ivory.copy(alpha = 0.75f))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
@@ -288,7 +288,7 @@ private fun ColumnScope.PestanaGuardadas(
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 4.dp)
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(12.dp))
-                .padding(horizontal = 14.dp, vertical = 12.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
                 .semantics { liveRegion = LiveRegionMode.Polite }
         )
     }
@@ -306,7 +306,7 @@ private fun ColumnScope.PestanaGuardadas(
                     .heightIn(min = 64.dp)
                     .background(if (nueva) VerdeExito.copy(alpha = 0.18f) else Color.Transparent)
                     .clickable(enabled = habilitado) { onLanzar(t) }
-                    .padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                    .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
@@ -332,7 +332,7 @@ private fun Vacio(titulo: String, texto: String) {
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 36.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(titulo, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         Text(texto, fontSize = 13.sp, color = Ivory.copy(alpha = 0.7f), textAlign = androidx.compose.ui.text.style.TextAlign.Center)

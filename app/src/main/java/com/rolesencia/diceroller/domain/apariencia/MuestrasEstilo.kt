@@ -14,15 +14,14 @@ object MuestrasEstilo {
 
     fun explicacion(estilo: EstiloSkin): String = when (estilo) {
         EstiloSkin.SOLIDO -> "Un solo color, con luz y sombra. El clásico."
-        EstiloSkin.BICOLOR -> "Las caras alternan entre el cuerpo y el segundo color: las opuestas quedan distintas."
+        EstiloSkin.BICOLOR -> "Las caras alternan entre el cuerpo y el segundo color."
         EstiloSkin.DEGRADADO -> "Pasa del cuerpo, arriba, al color final, abajo. Gira con el dado."
-        EstiloSkin.GEMA -> "Translúcido: se ven las caras de atrás y destella con la luz. Luce con colores intensos."
+        EstiloSkin.GEMA -> "Translúcido: se ven las caras de atrás y destella con la luz."
         EstiloSkin.METALICO -> "Poca luz difusa y un reflejo fuerte que se desliza al rodar."
         EstiloSkin.MARMOL -> "Vetas del segundo color que serpentean por cada cara, fijas al dado."
-        EstiloSkin.PURPURINA -> "Puntos del segundo color que destellan según hacia dónde mira cada cara."
-        EstiloSkin.BRILLO_NOCTURNO -> "Aristas y números brillan con el color de resplandor. Luce sobre cuerpos oscuros."
-        EstiloSkin.IMAGEN -> "Elegí una imagen para todas las caras, o varias: se reparten en orden por las caras " +
-            "(con 20 imágenes, cada cara del d20 tiene la suya). Los números van encima con contorno."
+        EstiloSkin.PURPURINA -> "Puntos del segundo color que destellan con la luz."
+        EstiloSkin.BRILLO_NOCTURNO -> "Aristas y números brillan con el color de resplandor."
+        EstiloSkin.IMAGEN -> "Tus imágenes en las caras: una para todas o una por cara, en orden."
     }
 
     /** null = el estilo no se luce con colores (imagen por cara). */

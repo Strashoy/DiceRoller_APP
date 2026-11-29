@@ -211,7 +211,7 @@ private fun GrupoTipo(
         contentAlignment = Alignment.Center
     ) {
         Column(
-            Modifier.padding(horizontal = 4.dp, vertical = 3.dp),
+            Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (conResultado) {
@@ -255,7 +255,7 @@ private fun FichaValor(resultado: ResultadoDado, destacado: Boolean) {
             .border(borde, RoundedCornerShape(10.dp))
             // Anillo oscuro por dentro del acento: el resaltado se lee aun sobre dados claros
             // (un acento crema sobre un dado marfil, por ejemplo).
-            .then(if (destacado) Modifier.padding(3.dp).border(1.dp, Color.Black.copy(alpha = 0.55f), RoundedCornerShape(7.dp)) else Modifier),
+            .then(if (destacado) Modifier.padding(4.dp).border(1.dp, Color.Black.copy(alpha = 0.55f), RoundedCornerShape(7.dp)) else Modifier),
         contentAlignment = Alignment.Center
     ) {
         if (dado.tipo == TipoDado.LEGENDARIO) {
