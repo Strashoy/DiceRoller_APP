@@ -1,5 +1,6 @@
 package com.rolesencia.diceroller.ui.skins
 
+import com.rolesencia.diceroller.domain.apariencia.MuestrasEstilo
 import androidx.compose.material3.TextButton
 import com.rolesencia.pro.ui.Candado
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -84,7 +85,9 @@ import kotlinx.coroutines.launch
 private enum class Objetivo(val titulo: String) { CUERPO("Cuerpo"), TINTA("Números"), BORDE("Aristas"), COLOR2("Color 2") }
 
 /** Cómo estaban los colores antes de aplicar una idea o una paleta, para poder deshacer. */
-private data class ColoresAntes(val cuerpo: Long, val tinta: Long, val borde: Long, val tintaAuto: Boolean, val bordeAuto: Boolean)
+private data class ColoresAntes(
+    val cuerpo: Long, val tinta: Long, val borde: Long, val tintaAuto: Boolean, val bordeAuto: Boolean, val color2: Long
+)
 
 /** Pestañas del creador (29/11): cada herramienta en su página; el dado queda siempre a la vista. */
 private enum class Pestana(val titulo: String) {
@@ -151,14 +154,16 @@ fun CreadorSkin(
     // aristas de golpe, y el color armado en la pestaña Color se perdía. Se guarda cómo estaba y el pie
     // ofrece volver. Editar un color a mano después confirma lo aplicado.
     var antesDeAplicar by remember { mutableStateOf<Pair<String, ColoresAntes>?>(null) }
-    fun aplicarConDeshacer(nombre: String, nuevoCuerpo: Long, nuevaTinta: Long, nuevoBorde: Long) {
-        antesDeAplicar = nombre to ColoresAntes(cuerpo, tintaManual, bordeManual, tintaAuto, bordeAuto)
+    fun aplicarConDeshacer(nombre: String, nuevoCuerpo: Long, nuevaTinta: Long, nuevoBorde: Long, nuevoColor2: Long? = null) {
+        antesDeAplicar = nombre to ColoresAntes(cuerpo, tintaManual, bordeManual, tintaAuto, bordeAuto, color2)
         cuerpo = nuevoCuerpo; tintaManual = nuevaTinta; bordeManual = nuevoBorde
         tintaAuto = false; bordeAuto = false
+        if (nuevoColor2 != null) color2 = nuevoColor2
     }
     fun deshacer() {
         val (_, a) = antesDeAplicar ?: return
         cuerpo = a.cuerpo; tintaManual = a.tinta; bordeManual = a.borde; tintaAuto = a.tintaAuto; bordeAuto = a.bordeAuto
+        color2 = a.color2
         antesDeAplicar = null
     }
 
@@ -239,12 +244,19 @@ fun CreadorSkin(
                                             trailingIcon = if (!proComprado && ReglasPro.esPro(e)) { { Candado() } } else null)
                                     }
                                 }
+                                // Qué hace el estilo elegido (revisión de Lucas, 29/11): a veces el efecto no se
+                                // aprecia hasta cambiar los colores. La muestra se aplica con "Deshacer", nunca sola.
+                                Text(
+                                    "${estilo.titulo}: ${MuestrasEstilo.explicacion(estilo)}",
+                                    fontSize = 13.sp, color = Ivory.copy(alpha = 0.85f)
+                                )
+                                MuestrasEstilo.muestra(estilo)?.let { m ->
+                                    OutlinedButton(onClick = {
+                                        val borde = ColorArgb.mezclar(m.cuerpo, 0xFF000000L, 0.45f)
+                                        aplicarConDeshacer("los colores de ejemplo de ${estilo.titulo}", m.cuerpo, m.tinta, borde, m.color2)
+                                    }) { Text("Ver con colores de ejemplo") }
+                                }
                                 if (estilo == EstiloSkin.IMAGEN) {
-                                    Text(
-                                        "Elegí una imagen para todas las caras, o varias: se reparten en orden por las caras " +
-                                            "(con 20 imágenes, cada cara del d20 tiene la suya). Los números van encima con contorno.",
-                                        fontSize = 13.sp
-                                    )
                                     OutlinedButton(onClick = {
                                         selectorImagenesCara.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                                     }) { Text(if (imagenes.isEmpty()) "Elegir imágenes" else "Cambiar imágenes (${imagenes.size})") }
