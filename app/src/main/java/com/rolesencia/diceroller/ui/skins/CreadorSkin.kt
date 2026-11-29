@@ -62,6 +62,7 @@ import androidx.compose.ui.text.font.FontFamily
 import com.rolesencia.diceroller.domain.apariencia.SkinDado
 import com.rolesencia.diceroller.domain.apariencia.coloresDesdeImagen
 import com.rolesencia.diceroller.domain.dados.RolDado
+import com.rolesencia.diceroller.domain.pro.ReglasPro
 import com.rolesencia.diceroller.domain.dados.TipoDado
 import com.rolesencia.diceroller.ui.mesa3d.IconoDado3D
 import com.rolesencia.diceroller.ui.theme.DoradoLegendario
@@ -85,7 +86,9 @@ fun CreadorSkin(
     base: SkinDado,
     cantidadPersonalizadas: Int,
     onGuardar: (SkinDado) -> Unit,
-    onCerrar: () -> Unit
+    onCerrar: () -> Unit,
+    /** Con Pro no hay candados. Sin Pro, lo Pro lleva candado pero se puede elegir y guardar (28/11). */
+    proComprado: Boolean = false
 ) {
     val partida = inicial ?: base
     var nombre by remember { mutableStateOf(inicial?.nombre ?: "Mi skin ${cantidadPersonalizadas + 1}") }
@@ -164,7 +167,8 @@ fun CreadorSkin(
                         FilterChip(selected = estilo == e, onClick = {
                             estilo = e
                             if (e.etiquetaColor2 == null && objetivo == Objetivo.COLOR2) objetivo = Objetivo.CUERPO
-                        }, label = { Text(e.titulo) })
+                        }, label = { Text(e.titulo) },
+                            trailingIcon = if (!proComprado && ReglasPro.esPro(e)) { { Candado() } } else null)
                     }
                 }
                 if (estilo == EstiloSkin.IMAGEN) {
@@ -183,7 +187,8 @@ fun CreadorSkin(
                     Tipografia.entries.forEach { t ->
                         FilterChip(
                             selected = tipografia == t, onClick = { tipografia = t },
-                            label = { Text(t.titulo, fontFamily = FontFamily(Fuentes.de(t))) }
+                            label = { Text(t.titulo, fontFamily = FontFamily(Fuentes.de(t))) },
+                            trailingIcon = if (!proComprado && ReglasPro.esPro(t)) { { Candado() } } else null
                         )
                     }
                 }
@@ -243,6 +248,15 @@ fun CreadorSkin(
                     tintaAuto = false; bordeAuto = false
                 } }
 
+                if (!proComprado && ReglasPro.usaAlgoPro(borrador)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Candado()
+                        Text(
+                            "  Usa algo Pro: la guardás, pero sin Pro queda con candado en «Mis skins».",
+                            fontSize = 13.sp, color = DoradoLegendario
+                        )
+                    }
+                }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
                     OutlinedButton(onClick = onCerrar) { Text("Cancelar") }
                     Button(onClick = { onGuardar(borrador) }) { Text("Guardar skin") }

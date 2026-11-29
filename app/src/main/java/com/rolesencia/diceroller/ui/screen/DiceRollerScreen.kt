@@ -107,6 +107,9 @@ import com.rolesencia.diceroller.tirada.torre.ModelosTorre
 import com.rolesencia.diceroller.ui.components.CarruselDados
 import com.rolesencia.diceroller.ui.components.HojaAjustes
 import com.rolesencia.diceroller.ui.components.HojaHistorial
+import com.rolesencia.diceroller.ui.components.HojaPro
+import com.rolesencia.diceroller.ui.components.ObjetivoPro
+import com.rolesencia.diceroller.ui.skins.Candado
 import com.rolesencia.diceroller.domain.historial.IndicioHistorial
 import com.rolesencia.diceroller.domain.historial.Avisos
 import com.rolesencia.diceroller.domain.historial.NombreGuardada
@@ -158,6 +161,8 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
     var mostrarCreador by remember { mutableStateOf(false) }
     var skinEnEdicion by remember { mutableStateOf<SkinDado?>(null) }
     var abrirSolapa by remember { mutableIntStateOf(0) }
+    // Lo que se tocó con candado: abre la hoja Pro. El ViewModel decide (devuelve false si no se puede usar).
+    var objetivoPro by remember { mutableStateOf<ObjetivoPro?>(null) }
     // La mesa ocupada (rodando, pre-simulando o sacando la foto) bloquea toda la interfaz salvo tocar la mesa.
     val ocupado = state.mesaOcupada
     // Sólo los dados rodando: el rótulo "Rodando…" y los valores del carrusel no deben depender de la foto.
@@ -241,6 +246,16 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
     // Un aviso con "Deshacer" no puede quedar tocable en medio de un rodaje: el toque se perdería.
     LaunchedEffect(ocupado) { if (ocupado) avisos.currentSnackbarData?.dismiss() }
 
+    // Después de "Probar en una tirada": el aviso sale cuando los dados terminan de rodar. La skin
+    // probada queda en el estado hasta la próxima tirada o cambio de mesa, así que se avisa una vez.
+    LaunchedEffect(rodando, state.skinEnPrueba) {
+        val probada = state.skinEnPrueba
+        if (!rodando && probada != null) {
+            avisos.currentSnackbarData?.dismiss()
+            avisos.showSnackbar("Así se ve con ${probada.nombre}. Para quedártelo, Pro.", duration = SnackbarDuration.Long)
+        }
+    }
+
     // Ambiente donde se lanza: define los colores "Por tipo" y el acento de los resaltados.
     val ambiente = PaletasAmbiente.clave(state.modeloTorre, state.materialMesa == MaterialMesa.MADERA)
     CatalogoSkins.ambienteActivo = ambiente
@@ -294,7 +309,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                 ocupado = ocupado,
                 opacidad = opacidadControles,
                 onSistema = { hoja = Hoja.SISTEMA },
-                onLanzamiento = viewModel::seleccionarLanzamiento,
+                onLanzamiento = { id -> if (!viewModel.seleccionarLanzamiento(id) && id != null) objetivoPro = ObjetivoPro.Torre(id) },
                 onAjustes = { hoja = Hoja.AJUSTES }
             )
             Marcador(state, hayTorre = torre != null)
@@ -423,7 +438,8 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
             skinsDelSistema = state.skinsDelSistema,
             onAgregar = viewModel::agregarDado,
             onQuitar = viewModel::quitarUnoDeTipo,
-            onElegirSkin = viewModel::seleccionarSkin,
+            onElegirSkin = { skin -> if (!viewModel.seleccionarSkin(skin)) objetivoPro = ObjetivoPro.Skin(skin) },
+            skinBloqueada = { !state.estadoPro.puedeUsar(it, state.sistema.id) },
             onToggleEspecial = viewModel::toggleEspecialSiguiente,
             onToggleSkinsDelSistema = viewModel::toggleSkinsDelSistema,
             onCrearSkin = { skinEnEdicion = null; mostrarCreador = true },
@@ -446,7 +462,8 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                 base = state.skinActual,
                 cantidadPersonalizadas = state.skinsPersonalizadas.size,
                 onGuardar = { viewModel.guardarSkin(it); mostrarCreador = false },
-                onCerrar = { mostrarCreador = false }
+                onCerrar = { mostrarCreador = false },
+                proComprado = state.estadoPro.comprado
             )
         }
     }
@@ -524,6 +541,21 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
             onCerrar = cerrar
         )
     }
+
+    // Hoja Pro: solo al tocar algo con candado. "Probar" solo para skins y con dados en la mesa (opción A, 29/11).
+    objetivoPro?.let { objetivo ->
+        val cerrarPro = { objetivoPro = null }
+        HojaPro(
+            objetivo = objetivo,
+            precio = null,           // dd-3: formattedPrice de Play Billing
+            onComprar = {},          // dd-3: lanzar la compra de pro_unlock
+            onProbar = (objetivo as? ObjetivoPro.Skin)?.takeIf { state.pool.isNotEmpty() }?.let { s ->
+                { cerrarPro(); viewModel.probarEnUnaTirada(s.skin) }
+            },
+            onRestaurar = null,      // dd-3: consultar compras
+            onCerrar = cerrarPro
+        )
+    }
 }
 
 private enum class Hoja { NINGUNA, SISTEMA, PARAMETROS, AJUSTES, HISTORIAL }
@@ -571,8 +603,10 @@ private fun BarraSuperior(
                     onClick = { onLanzamiento(null); menuLanzamiento = false }
                 )
                 ModelosTorre.ids.forEach { id ->
+                    val conCandado = !state.estadoPro.puedeUsarTorre(id)
                     DropdownMenuItem(
-                        text = { Text("Torre: ${ModelosTorre.nombre(id)}") },
+                        text = { Text("Torre: ${ModelosTorre.nombre(id)}", color = if (conCandado) Ivory.copy(alpha = 0.6f) else Color.Unspecified) },
+                        trailingIcon = if (conCandado) { { Candado() } } else null,
                         onClick = { onLanzamiento(id); menuLanzamiento = false }
                     )
                 }

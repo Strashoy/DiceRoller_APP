@@ -90,6 +90,8 @@ fun SolapaDados(
     onEditarSkin: (SkinDado) -> Unit,
     onBorrarSkin: (SkinDado) -> Unit,
     modifier: Modifier = Modifier,
+    /** Skins con candado (sin Pro): ver [SelectorSkin]. */
+    skinBloqueada: (SkinDado) -> Boolean = { false },
     /** Cada vez que cambia (y es > 0) la solapa se abre. Lo usa el botón "Dados" de la barra inferior. */
     solicitudApertura: Int = 0,
     /** Controles para zurdos: el botón "Dados" está a la izquierda y la solapa sale de ese mismo lado. */
@@ -228,7 +230,8 @@ fun SolapaDados(
                     onToggleSkinsDelSistema = onToggleSkinsDelSistema,
                     onCrear = onCrearSkin,
                     onEditar = onEditarSkin,
-                    onBorrar = onBorrarSkin
+                    onBorrar = onBorrarSkin,
+                    bloqueada = skinBloqueada
                 )
             }
             }

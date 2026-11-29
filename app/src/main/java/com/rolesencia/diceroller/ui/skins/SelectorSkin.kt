@@ -18,6 +18,10 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.res.painterResource
+import com.rolesencia.diceroller.R
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -93,6 +97,31 @@ fun MuestraSkin(skin: SkinDado, tamano: Dp = 26.dp) {
     }
 }
 
+/** Muestra de la lista con un candado chico en la esquina cuando la skin necesita Pro. */
+@Composable
+private fun MuestraConCandado(skin: SkinDado, conCandado: Boolean) {
+    Box {
+        MuestraSkin(skin, 24.dp)
+        if (conCandado) Candado(Modifier.align(Alignment.BottomEnd).offset(x = 4.dp, y = 4.dp))
+    }
+}
+
+/** Candado chico sobre un círculo oscuro: se lee encima de cualquier color de muestra o de chip. */
+@Composable
+fun Candado(modifier: Modifier = Modifier) {
+    Box(
+        modifier.size(14.dp).background(Color(0xE6000000), CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            painterResource(R.drawable.ic_candado),
+            contentDescription = "Pro",
+            tint = DoradoLegendario,
+            modifier = Modifier.size(9.dp)
+        )
+    }
+}
+
 /**
  * Desplegable de la solapa: elige la skin de los dados (repinta también los que ya están en la mesa).
  * Incluye las opciones de marcar los próximos dados como especiales, usar las skins del sistema y crear una skin.
@@ -109,7 +138,9 @@ fun SelectorSkin(
     onToggleSkinsDelSistema: () -> Unit,
     onCrear: () -> Unit,
     onEditar: (SkinDado) -> Unit,
-    onBorrar: (SkinDado) -> Unit
+    onBorrar: (SkinDado) -> Unit,
+    /** true = sin Pro no se puede usar: lleva candado y tocarla abre la hoja Pro (lo decide la pantalla). */
+    bloqueada: (SkinDado) -> Boolean = { false }
 ) {
     var abierto by remember { mutableStateOf(false) }
     Box {
@@ -182,13 +213,15 @@ fun SelectorSkin(
                     modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 2.dp)
                 )
                 skins.forEach { skin ->
+                    val conCandado = bloqueada(skin)
                     DropdownMenuItem(
-                        leadingIcon = { MuestraSkin(skin, 24.dp) },
+                        leadingIcon = { MuestraConCandado(skin, conCandado) },
                         text = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
                                     skin.nombre,
                                     fontWeight = if (skin.id == skinActual.id) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (conCandado) Ivory.copy(alpha = 0.6f) else Color.Unspecified,
                                     modifier = Modifier.width(120.dp)
                                 )
                                 if (skin.esPersonalizada) {
