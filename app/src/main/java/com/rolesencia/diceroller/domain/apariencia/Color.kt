@@ -85,6 +85,46 @@ object ColorArgb {
         return desdeRgb(((r + m) * 255).roundToInt(), ((g + m) * 255).roundToInt(), ((b + m) * 255).roundToInt())
     }
 
+    /**
+     * Tono (0–360), saturación y brillo (0–1). Es el modelo del editor de color (29/11): con brillo al
+     * máximo se ve el color puro, y la saturación funciona también sobre el blanco. En HSL, con la luz
+     * cerca de negro o de blanco, la saturación no cambiaba nada visible.
+     */
+    data class Hsv(val h: Float, val s: Float, val v: Float)
+
+    fun aHsv(c: Long): Hsv {
+        val r = rojo(c) / 255f
+        val g = verde(c) / 255f
+        val b = azul(c) / 255f
+        val mx = max(r, max(g, b))
+        val mn = min(r, min(g, b))
+        val d = mx - mn
+        val s = if (mx == 0f) 0f else d / mx
+        if (d == 0f) return Hsv(0f, s, mx)
+        val h = when (mx) {
+            r -> ((g - b) / d + (if (g < b) 6f else 0f))
+            g -> ((b - r) / d + 2f)
+            else -> ((r - g) / d + 4f)
+        } * 60f
+        return Hsv(h, s, mx)
+    }
+
+    fun desdeHsv(h: Float, s: Float, v: Float): Long {
+        val hh = ((h % 360f) + 360f) % 360f
+        val c = v * s
+        val x = c * (1f - abs((hh / 60f) % 2f - 1f))
+        val m = v - c
+        val (r, g, b) = when {
+            hh < 60f -> Triple(c, x, 0f)
+            hh < 120f -> Triple(x, c, 0f)
+            hh < 180f -> Triple(0f, c, x)
+            hh < 240f -> Triple(0f, x, c)
+            hh < 300f -> Triple(x, 0f, c)
+            else -> Triple(c, 0f, x)
+        }
+        return desdeRgb(((r + m) * 255).roundToInt(), ((g + m) * 255).roundToInt(), ((b + m) * 255).roundToInt())
+    }
+
     fun hex(c: Long): String = "#%06X".format(c and 0xFFFFFF)
 
     fun desdeHex(texto: String): Long? = texto.trim().removePrefix("#").takeIf { it.length == 6 }

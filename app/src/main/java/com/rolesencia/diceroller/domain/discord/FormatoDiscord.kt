@@ -22,7 +22,9 @@ data class MensajeTirada(
     /** Suma, cantidad de éxitos o valor clave, si el sistema lo da. */
     val total: Int? = null,
     /** Nombre de la tirada guardada con la que se lanzó ("Espada larga"), si la hubo. */
-    val etiqueta: String? = null
+    val etiqueta: String? = null,
+    /** "Probar en una tirada" (29/11): la skin Pro con la que se probó. La tirada sale sellada. */
+    val skinProbada: String? = null
 )
 
 /**
@@ -43,6 +45,7 @@ object FormatoDiscord {
     private const val MAX_PIE = 2048
 
     private const val DADO = "🎲"   // 🎲
+    private const val CANDADO = "🔒"   // 🔒
 
     /** Nombre con el que se adjunta la foto de la tirada; la tarjeta la muestra con `attachment://`. */
     const val ARCHIVO_IMAGEN = "tirada.jpg"
@@ -68,6 +71,10 @@ object FormatoDiscord {
             append(" — ").append(mensaje.notacion)
             // Con un solo dado y sin modificador el valor ya es la cabecera: no se repite.
             if (mensaje.valores.isNotBlank() && mensaje.valores != mensaje.titulo) append(" → ").append(mensaje.valores)
+            // Sello de prueba: que el grupo sepa que es Pro y que se está probando (vidriera, no uso gratis).
+            mensaje.skinProbada?.trim()?.takeIf { it.isNotEmpty() }?.let {
+                append('\n').append(CANDADO).append(" Probando *").append(escaparMarkdown(it)).append("* · Dado Dice Pro")
+            }
         }
         val descripcion = mensaje.detalle.ifBlank { mensaje.valores }
         val adjunto = if (!conImagen) null else if (animada) FRAGMENTO_ANIMACION else FRAGMENTO_IMAGEN

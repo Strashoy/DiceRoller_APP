@@ -1,5 +1,9 @@
 package com.rolesencia.diceroller.ui.screen
 
+import com.rolesencia.diceroller.ui.components.BarraProbador
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.activity.compose.BackHandler
 import com.rolesencia.diceroller.BuildConfig
 import com.rolesencia.diceroller.ui.theme.LocalAmbiente
 import com.rolesencia.diceroller.ui.theme.LocalAcento
@@ -163,11 +167,27 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
     var abrirSolapa by remember { mutableIntStateOf(0) }
     // Lo que se tocó con candado: abre la hoja Pro. El ViewModel decide (devuelve false si no se puede usar).
     var objetivoPro by remember { mutableStateOf<ObjetivoPro?>(null) }
+    // Opción A (29/11): tocar un candado abre el probador (la mesa con lo bloqueado); "Ver Pro" abre la hoja de venta.
+    var ventaAbierta by remember { mutableStateOf(false) }
+    var cerrarSolapa by remember { mutableIntStateOf(0) }
+    // La vista previa del probador sigue a objetivoPro. Salir por cualquier camino ("Volver", Atrás,
+    // comprar, tirar la prueba, rotar) la borra; nunca se aplicó, así que no hay nada que revertir.
+    LaunchedEffect(objetivoPro) {
+        when (val o = objetivoPro) {
+            is ObjetivoPro.Skin -> viewModel.previsualizarSkin(o.skin)
+            is ObjetivoPro.Torre -> viewModel.previsualizarTorre(o.id)
+            null -> { viewModel.cerrarVistaPrevia(); ventaAbierta = false }
+        }
+    }
     // La mesa ocupada (rodando, pre-simulando o sacando la foto) bloquea toda la interfaz salvo tocar la mesa.
     val ocupado = state.mesaOcupada
     // Sólo los dados rodando: el rótulo "Rodando…" y los valores del carrusel no deben depender de la foto.
     val rodando = state.estaRodando || state.preparando
-    val torre = remember(state.modeloTorre, state.mesa) { state.modeloTorre?.let { ModelosTorre.construir(it, state.mesa) } }
+    // Con la hoja Pro abierta la mesa dibuja la vista previa (29/11); la mesa real no cambia.
+    val vistaPrevia = state.vistaPrevia
+    val mesaVisible = vistaPrevia?.mesa ?: state.mesa
+    val modeloVisible = if (vistaPrevia != null) vistaPrevia.modeloTorre else state.modeloTorre
+    val torre = remember(modeloVisible, mesaVisible) { modeloVisible?.let { ModelosTorre.construir(it, mesaVisible) } }
     val vista = LocalView.current
 
     DisposableEffect(state.pantallaEncendida) {
@@ -189,7 +209,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
 
     // Agitar el teléfono = lanzar, sólo con la mesa a la vista y algo para tirar.
     AgitarParaLanzar(
-        activo = state.agitarHabilitado && !ocupado && hoja == Hoja.NINGUNA && state.pool.isNotEmpty()
+        activo = state.agitarHabilitado && !ocupado && hoja == Hoja.NINGUNA && objetivoPro == null && state.pool.isNotEmpty()
     ) { fuerza ->
         vista.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
         viewModel.lanzar(Gesto(Random.nextFloat() * 2f - 1f, -1f, fuerza))
@@ -252,12 +272,17 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
         val probada = state.skinEnPrueba
         if (!rodando && probada != null) {
             avisos.currentSnackbarData?.dismiss()
-            avisos.showSnackbar("Así se ve con ${probada.nombre}. Para quedártelo, Pro.", duration = SnackbarDuration.Long)
+            val r = avisos.showSnackbar(
+                "Así se ve con ${probada.nombre}. Para quedártelo, Pro.", actionLabel = "Ver Pro",
+                duration = SnackbarDuration.Long
+            )
+            // Después de la tirada de prueba, la venta a un toque: abre el probador con la hoja ya arriba.
+            if (r == SnackbarResult.ActionPerformed) { objetivoPro = ObjetivoPro.Skin(probada); ventaAbierta = true }
         }
     }
 
     // Ambiente donde se lanza: define los colores "Por tipo" y el acento de los resaltados.
-    val ambiente = PaletasAmbiente.clave(state.modeloTorre, state.materialMesa == MaterialMesa.MADERA)
+    val ambiente = PaletasAmbiente.clave(modeloVisible, state.materialMesa == MaterialMesa.MADERA)
     CatalogoSkins.ambienteActivo = ambiente
     CompositionLocalProvider(
         LocalAmbiente provides ambiente,
@@ -265,13 +290,14 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
     ) {
     Box(Modifier.fillMaxSize().background(DarkBlueFantasia)) {
         MesaDados3D(
-            mesa = state.mesa,
+            mesa = mesaVisible,
             material = state.materialMesa,
             sesion = state.sesion,
-            dadosQuietos = state.dadosEnMesa,
+            dadosQuietos = vistaPrevia?.dados ?: state.dadosEnMesa,
             destacados = state.veredicto?.dadosDestacados.orEmpty(),
             preparando = state.preparando,
-            puedeLanzar = !ocupado && state.pool.isNotEmpty(),
+            // En el probador la mesa solo se mira: lanzar tiraría con lo real, no con lo que se ve.
+            puedeLanzar = !ocupado && objetivoPro == null && state.pool.isNotEmpty(),
             onCuadro = viewModel::onCuadro,
             onSesionTerminada = viewModel::onSesionTerminada,
             onGesto = viewModel::lanzar,
@@ -279,7 +305,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
             onAlturaEntrada = viewModel::actualizarAlturaEntrada,
             onMantenerDado = { id ->
                 val quitado = state.pool.firstOrNull { it.id == id }
-                if (quitado != null && !ocupado) {
+                if (quitado != null && !ocupado && objetivoPro == null) {
                     viewModel.quitarDado(id)
                     avisarQuitado(quitado)
                 }
@@ -438,7 +464,9 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
             skinsDelSistema = state.skinsDelSistema,
             onAgregar = viewModel::agregarDado,
             onQuitar = viewModel::quitarUnoDeTipo,
-            onElegirSkin = { skin -> if (!viewModel.seleccionarSkin(skin)) objetivoPro = ObjetivoPro.Skin(skin) },
+            onElegirSkin = { skin ->
+                if (!viewModel.seleccionarSkin(skin)) { objetivoPro = ObjetivoPro.Skin(skin); cerrarSolapa++ }
+            },
             skinBloqueada = { !state.estadoPro.puedeUsar(it, state.sistema.id) },
             onToggleEspecial = viewModel::toggleEspecialSiguiente,
             onToggleSkinsDelSistema = viewModel::toggleSkinsDelSistema,
@@ -446,6 +474,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
             onEditarSkin = { skinEnEdicion = it; mostrarCreador = true },
             onBorrarSkin = viewModel::borrarSkin,
             solicitudApertura = abrirSolapa,
+            solicitudCierre = cerrarSolapa,
             aLaIzquierda = state.manoIzquierda
         )
 
@@ -455,6 +484,27 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                 .align(Alignment.BottomCenter)
                 .padding(bottom = with(densidad) { altoInferior.toDp() - 8.dp }.coerceAtLeast(0.dp))   // el SnackbarHost ya trae 12 dp de margen: pegado a los atajos, sin tapar la mesa
         )
+
+        // Probador (opción A, 29/11): la mesa muestra lo bloqueado; esta capa tapa los controles y
+        // ningún toque llega a la mesa. El candado ya avisó que es Pro: acá se mira, y la venta se pide.
+        objetivoPro?.let { objetivo ->
+            val skinObjetivo = (objetivo as? ObjetivoPro.Skin)?.skin
+            BackHandler(enabled = !ventaAbierta) { objetivoPro = null }
+            Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } })
+            BarraProbador(
+                objetivo = objetivo,
+                onVerPro = { ventaAbierta = true },
+                onVolver = { objetivoPro = null },
+                // Una tirada de prueba por skin por día (opción C). Al tirar se sale del probador.
+                onTirar = skinObjetivo?.takeIf { state.pool.isNotEmpty() }?.let { skin ->
+                    { objetivoPro = null; viewModel.probarEnUnaTirada(skin) }
+                },
+                tirarAgotado = skinObjetivo != null && !viewModel.puedeProbarHoy(skinObjetivo),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .heightIn(min = with(densidad) { altoInferior.toDp() })
+            )
+        }
 
         if (mostrarCreador) {
             CreadorSkin(
@@ -543,17 +593,15 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
     }
 
     // Hoja Pro: solo al tocar algo con candado. "Probar" solo para skins y con dados en la mesa (opción A, 29/11).
-    objetivoPro?.let { objetivo ->
-        val cerrarPro = { objetivoPro = null }
+    // Hoja de venta: solo desde "Ver Pro" (probador o aviso después de probar). Cerrarla vuelve al probador.
+    val objetivoVenta = objetivoPro
+    if (objetivoVenta != null && ventaAbierta) {
         HojaPro(
-            objetivo = objetivo,
+            objetivo = objetivoVenta,
             precio = null,           // dd-3: formattedPrice de Play Billing
             onComprar = {},          // dd-3: lanzar la compra de pro_unlock
-            onProbar = (objetivo as? ObjetivoPro.Skin)?.takeIf { state.pool.isNotEmpty() }?.let { s ->
-                { cerrarPro(); viewModel.probarEnUnaTirada(s.skin) }
-            },
             onRestaurar = null,      // dd-3: consultar compras
-            onCerrar = cerrarPro
+            onCerrar = { ventaAbierta = false }
         )
     }
 }
@@ -920,7 +968,12 @@ private fun datosTarjeta(veredicto: Veredicto, state: DiceRollerUiState, traduci
         numero = c.numero,
         etiqueta = c.titulo,
         color = (if (c.titulo != null) c.colorTitulo else c.colorNumero).toArgb(),
-        pie = "$notacion · ${traducir.traducir(state.sistema.nombreCorto)}"
+        // Opción D (29/11): la tarjeta de una tirada de prueba lo dice primero (el pie se recorta al final).
+        pie = listOfNotNull(
+            state.skinEnPrueba?.let { "Probando ${it.nombre} · Dado Dice Pro" },
+            notacion,
+            traducir.traducir(state.sistema.nombreCorto)
+        ).joinToString(" · ")
     )
 }
 

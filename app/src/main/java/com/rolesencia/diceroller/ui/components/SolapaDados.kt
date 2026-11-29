@@ -94,6 +94,8 @@ fun SolapaDados(
     skinBloqueada: (SkinDado) -> Boolean = { false },
     /** Cada vez que cambia (y es > 0) la solapa se abre. Lo usa el botón "Dados" de la barra inferior. */
     solicitudApertura: Int = 0,
+    /** Cada vez que cambia (y es > 0) la solapa se cierra. Lo usa la hoja Pro, para que se vea la mesa. */
+    solicitudCierre: Int = 0,
     /** Controles para zurdos: el botón "Dados" está a la izquierda y la solapa sale de ese mismo lado. */
     aLaIzquierda: Boolean = false
 ) {
@@ -127,6 +129,7 @@ fun SolapaDados(
 
     BackHandler(enabled = progreso > 0.01f) { asentar(1000f) }
     LaunchedEffect(solicitudApertura) { if (solicitudApertura > 0) asentar(-1000f) }
+    LaunchedEffect(solicitudCierre) { if (solicitudCierre > 0) asentar(1000f) }
 
     Box(modifier.fillMaxSize()) {
         // Velo: oscurece el resto y cierra al tocarlo.

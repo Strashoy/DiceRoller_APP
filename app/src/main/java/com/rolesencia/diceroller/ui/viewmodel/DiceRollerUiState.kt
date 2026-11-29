@@ -80,6 +80,13 @@ data class DiceRollerUiState(
     val estadoPro: EstadoPro = EstadoPro(),
     /** La última tirada fue "Probar en una tirada" con esta skin (para ofrecer Pro junto al resultado). */
     val skinEnPrueba: SkinDado? = null,
+    /** Tiradas de prueba de hoy (id de skin → día): una por skin por día (29/11). */
+    val pruebasPro: Map<String, Long> = emptyMap(),
+    /**
+     * Lo bloqueado que se ve detrás de la hoja Pro (29/11): **solo se dibuja**. Nunca toca la skin, el
+     * pool ni la torre reales, no se guarda y se borra al cerrar la hoja. Null = la mesa real.
+     */
+    val vistaPrevia: VistaPrevia? = null,
 
     // Ajustes (mismos que el Lanzador Legendario)
     val audioHabilitado: Boolean = true,
@@ -185,3 +192,14 @@ val DiceRollerUiState.avisoDiscord: AvisoDiscord?
             else -> null
         }
     }
+
+/**
+ * Lo que la mesa dibuja mientras la hoja Pro muestra algo bloqueado (29/11). La arma el ViewModel con
+ * las mismas reglas que la mesa real (bandeja de la torre, disposición de los dados), pero vive aparte:
+ * la mesa real no cambia y no hay nada que revertir al cerrar la hoja.
+ */
+data class VistaPrevia(
+    val mesa: ConfigMesa,
+    val modeloTorre: String?,
+    val dados: List<DadoVisual>
+)

@@ -23,6 +23,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.ExperimentalMaterial3Api
+import kotlin.math.roundToInt
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -203,7 +205,7 @@ fun CreadorSkin(
                         )
                     }
                 }
-                EditorHsl(colorObjetivo) { asignar(it) }
+                EditorColor(colorObjetivo) { asignar(it) }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     (CatalogoSkins.clasicos.mapNotNull { it.cuerpo } + listOf(ColorArgb.NEGRO, ColorArgb.BLANCO)).distinct().forEach { c ->
                         Circulo(c, seleccionado = c == colorObjetivo) { asignar(c) }
@@ -282,40 +284,65 @@ private fun Circulo(color: Long, seleccionado: Boolean, onClick: () -> Unit) {
     )
 }
 
-/** Tono, saturación y luz con sus pistas de color, más el código hex. */
+/**
+ * Tono, saturación y brillo (HSV) con nombre, valor y su franja de color **como pista del propio
+ * slider**, más el código hex. Revisión del 29/11: antes los sliders no tenían nombre, la franja era un
+ * dibujo aparte (el pulgar no coincidía con el color) y en HSL la saturación no hacía nada cerca del
+ * negro o del blanco.
+ */
 @Composable
-private fun EditorHsl(color: Long, onCambio: (Long) -> Unit) {
-    val inicial = ColorArgb.aHsl(color)
+private fun EditorColor(color: Long, onCambio: (Long) -> Unit) {
+    val inicial = ColorArgb.aHsv(color)
     var h by remember { mutableFloatStateOf(inicial.h) }
     var s by remember { mutableFloatStateOf(inicial.s) }
-    var l by remember { mutableFloatStateOf(inicial.l) }
+    var v by remember { mutableFloatStateOf(inicial.v) }
     var ultimo by remember { mutableStateOf(color) }
     var textoHex by remember { mutableStateOf(ColorArgb.hex(color)) }
     if (color != ultimo) {
         // El color cambió desde afuera (otra pestaña, una idea, la imagen): se resincroniza.
-        val nuevo = ColorArgb.aHsl(color)
-        h = nuevo.h; s = nuevo.s; l = nuevo.l
+        val nuevo = ColorArgb.aHsv(color)
+        // Un gris no tiene tono: se conserva el último, así subir la saturación vuelve al color que había.
+        if (nuevo.s > 0f) h = nuevo.h
+        s = nuevo.s; v = nuevo.v
         ultimo = color
         textoHex = ColorArgb.hex(color)
     }
     fun emitir() {
-        val c = ColorArgb.desdeHsl(h, s, l)
+        val c = ColorArgb.desdeHsv(h, s, v)
         ultimo = c
         textoHex = ColorArgb.hex(c)
         onCambio(c)
     }
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Pista(Brush.horizontalGradient((0..6).map { Color(ColorArgb.desdeHsl(it * 60f, 1f, 0.5f)) }))
-        Slider(h, { h = it; emitir() }, valueRange = 0f..360f)
-        Pista(Brush.horizontalGradient(listOf(Color(ColorArgb.desdeHsl(h, 0f, l)), Color(ColorArgb.desdeHsl(h, 1f, l)))))
-        Slider(s, { s = it; emitir() })
-        Pista(Brush.horizontalGradient(listOf(Color.Black, Color(ColorArgb.desdeHsl(h, s, 0.5f)), Color.White)))
-        Slider(l, { l = it; emitir() })
+    val actual = Color(ColorArgb.desdeHsv(h, s, v))
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        SliderColor(
+            "Tono", "${h.roundToInt()}°", h, 0f..360f, actual,
+            Brush.horizontalGradient((0..6).map { Color(ColorArgb.desdeHsv(it * 60f, 1f, 1f)) })
+        ) { h = it; emitir() }
+        // Ayuda en el momento (PC-16): por qué mover el tono "no hace nada".
+        if (s < 0.05f || v < 0.05f) Text(
+            if (v < 0.05f) "Con brillo en 0 todo es negro: subí el brillo." else "Con saturación en 0 el tono no se ve: subí la saturación.",
+            fontSize = 12.sp, color = Ivory.copy(alpha = 0.7f)
+        )
+        SliderColor(
+            "Saturación", "${(s * 100).roundToInt()} %", s, 0f..1f, actual,
+            Brush.horizontalGradient(listOf(Color(ColorArgb.desdeHsv(h, 0f, v)), Color(ColorArgb.desdeHsv(h, 1f, v))))
+        ) { s = it; emitir() }
+        SliderColor(
+            "Brillo", "${(v * 100).roundToInt()} %", v, 0f..1f, actual,
+            Brush.horizontalGradient(listOf(Color.Black, Color(ColorArgb.desdeHsv(h, s, 1f))))
+        ) { v = it; emitir() }
         OutlinedTextField(
             value = textoHex,
             onValueChange = { t ->
                 textoHex = t.take(7)
-                ColorArgb.desdeHex(t)?.let { c -> ultimo = c; val n = ColorArgb.aHsl(c); h = n.h; s = n.s; l = n.l; onCambio(c) }
+                ColorArgb.desdeHex(t)?.let { c ->
+                    ultimo = c
+                    val n = ColorArgb.aHsv(c)
+                    if (n.s > 0f) h = n.h
+                    s = n.s; v = n.v
+                    onCambio(c)
+                }
             },
             label = { Text("Código hex") },
             singleLine = true
@@ -323,16 +350,46 @@ private fun EditorHsl(color: Long, onCambio: (Long) -> Unit) {
     }
 }
 
+/** Un slider de color: nombre y valor arriba; la franja de color es la pista y el pulgar muestra el color actual. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Pista(brocha: Brush) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 10.dp)
-            .height(10.dp)
-            .clip(RoundedCornerShape(5.dp))
-            .background(brocha)
-    )
+private fun SliderColor(
+    nombre: String,
+    valorTexto: String,
+    valor: Float,
+    rango: ClosedFloatingPointRange<Float>,
+    colorActual: Color,
+    pista: Brush,
+    onCambio: (Float) -> Unit
+) {
+    Column {
+        Row(Modifier.fillMaxWidth()) {
+            Text(nombre, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(valorTexto, fontSize = 13.sp, color = Ivory.copy(alpha = 0.7f))
+        }
+        Slider(
+            value = valor,
+            onValueChange = onCambio,
+            valueRange = rango,
+            thumb = {
+                Box(
+                    Modifier
+                        .size(22.dp)
+                        .background(colorActual, CircleShape)
+                        .border(3.dp, Color.White, CircleShape)
+                )
+            },
+            track = {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(12.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(pista)
+                )
+            }
+        )
+    }
 }
 
 @Composable

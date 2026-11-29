@@ -38,6 +38,7 @@ import com.rolesencia.diceroller.domain.historial.Notacion
 import com.rolesencia.diceroller.domain.historial.TiradaGuardada
 import com.rolesencia.diceroller.domain.historial.Ventaja
 import com.rolesencia.diceroller.domain.pro.EstadoPro
+import com.rolesencia.diceroller.domain.pro.RegistroPruebas
 import com.rolesencia.diceroller.BuildConfig
 import com.rolesencia.diceroller.domain.reglas.CatalogoSistemas
 import com.rolesencia.diceroller.domain.reglas.Conservar
@@ -122,6 +123,7 @@ class DiceRollerViewModel(
                 val torre = estadoPro.limpiarTorre(prefs.modeloTorre)
                 it.copy(
                     estadoPro = estadoPro,
+                    pruebasPro = prefs.pruebasPro,
                     estaCargando = false,
                     sistema = sistema,
                     pool = pool,
@@ -206,7 +208,8 @@ class DiceRollerViewModel(
                 skinActual = pro.limpiarSkin(cambiado.skinActual, cambiado.sistema.id),
                 pool = pro.limpiarPool(cambiado.pool, cambiado.sistema.id, cambiado.skinActual),
                 modeloTorre = pro.limpiarTorre(cambiado.modeloTorre),
-                skinEnPrueba = null
+                skinEnPrueba = null,
+                vistaPrevia = null
             )
             val ids = nuevo.pool.map { it.id }.toSet()
             val mesa = mesaPara(nuevo.pool.size, nuevo.modeloTorre)
@@ -513,10 +516,51 @@ class DiceRollerViewModel(
      * los dados de la mesa. Es una marca de un solo lanzamiento, como la Tirada oculta: no se guarda.
      * El resultado queda a la vista con la skin probada hasta el próximo cambio de mesa.
      */
-    fun probarEnUnaTirada(skin: SkinDado) {
-        if (ocupado || _uiState.value.pool.isEmpty()) return
+    fun probarEnUnaTirada(skin: SkinDado): Boolean {
+        val s = _uiState.value
+        if (ocupado || s.pool.isEmpty()) return false
+        // Una tirada de prueba por skin por día (29/11, opción C). La vista previa sigue siendo ilimitada.
+        val hoy = hoy()
+        if (!RegistroPruebas.puedeProbar(s.pruebasPro, skin.id, hoy)) return false
+        val registro = RegistroPruebas.registrar(s.pruebasPro, skin.id, hoy)
+        _uiState.update { it.copy(pruebasPro = registro, vistaPrevia = null) }
+        viewModelScope.launch { gestorPreferencias.guardarPruebasPro(registro) }
         pruebaPendiente = skin
         lanzar()
+        return true
+    }
+
+    /** Si hoy todavía se puede probar esta skin (la hoja Pro apaga "Probar" si no). */
+    fun puedeProbarHoy(skin: SkinDado): Boolean = RegistroPruebas.puedeProbar(_uiState.value.pruebasPro, skin.id, hoy())
+
+    private fun hoy(): Long {
+        val ahora = System.currentTimeMillis()
+        return RegistroPruebas.diaLocal(ahora, java.util.TimeZone.getDefault().getOffset(ahora))
+    }
+
+    // --- VISTA PREVIA DETRÁS DE LA HOJA PRO (29/11) ---
+    // Lo bloqueado se dibuja en la mesa, pero nunca se aplica: skin, pool y torre reales no cambian
+    // y no se guarda nada. Cerrar la hoja (o cerrarse la app) no tiene nada que revertir.
+
+    /** Los dados de la mesa, pintados con [skin]. Mientras ruedan no hay vista previa. */
+    fun previsualizarSkin(skin: SkinDado) {
+        val s = _uiState.value
+        if (ocupado) return
+        val base = s.vistaPrevia
+        val dados = (base?.dados ?: s.dadosEnMesa).map { it.copy(dado = it.dado.copy(skin = skin)) }
+        _uiState.update { it.copy(vistaPrevia = VistaPrevia(base?.mesa ?: s.mesa, base?.modeloTorre ?: s.modeloTorre, dados)) }
+    }
+
+    /** La mesa con la torre [id] y los dados en su bandeja, como quedaría al elegirla. */
+    fun previsualizarTorre(id: String) {
+        val s = _uiState.value
+        if (ocupado) return
+        val mesa = mesaPara(s.pool.size, id)
+        _uiState.update { it.copy(vistaPrevia = VistaPrevia(mesa, id, disposicion(s.pool, mesa, id))) }
+    }
+
+    fun cerrarVistaPrevia() {
+        if (_uiState.value.vistaPrevia != null) _uiState.update { it.copy(vistaPrevia = null) }
     }
 
     /** Lo llama Billing al confirmar o revocar la compra (dd-3) y el interruptor de debug. */
@@ -604,7 +648,9 @@ class DiceRollerViewModel(
             sistema = entrada.sistemaNombre,
             nivel = entrada.nivel,
             total = s.veredicto?.total,
-            etiqueta = etiquetaEnCurso
+            etiqueta = etiquetaEnCurso,
+            // Opción D (29/11): la tirada de prueba sale sellada; lo que se comparte hace de vidriera.
+            skinProbada = s.skinEnPrueba?.nombre
         )
         if (!s.discord.conFoto) {
             publicador.publicar(mensaje)
@@ -723,7 +769,7 @@ class DiceRollerViewModel(
         _uiState.update {
             it.copy(
                 estaRodando = true, resultados = emptyList(), veredicto = null, metricas = null, noPublicada = null,
-                skinEnPrueba = prueba
+                skinEnPrueba = prueba, vistaPrevia = null
             )
         }
         // En una prueba ruedan los mismos dados con la skin probada; el pool (y lo que va al historial) no cambia.

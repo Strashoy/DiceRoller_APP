@@ -15,6 +15,8 @@ import com.rolesencia.diceroller.domain.apariencia.Tipografia
  *
  * **Excepción (28/11):** las skins "del sistema" son gratis dentro de su propio sistema, como vidriera
  * de lo Pro. Fuera de él valen como cualquier otra.
+ *
+ * **29/11:** la tipografía Moderna pasa a gratis, junto con la Clásica (decisión de Lucas).
  */
 object ReglasPro {
 
@@ -28,7 +30,9 @@ object ReglasPro {
 
     fun esPro(estilo: EstiloSkin): Boolean = estilo in estilosPro
 
-    fun esPro(tipografia: Tipografia): Boolean = tipografia != Tipografia.CLASICA
+    private val tipografiasGratis = setOf(Tipografia.CLASICA, Tipografia.MODERNA)
+
+    fun esPro(tipografia: Tipografia): Boolean = tipografia !in tipografiasGratis
 
     /** La skin usa algo Pro, sin mirar en qué sistema se usa. */
     fun usaAlgoPro(skin: SkinDado): Boolean =

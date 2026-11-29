@@ -19,6 +19,8 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.res.painterResource
 import com.rolesencia.diceroller.R
@@ -160,9 +162,20 @@ fun SelectorSkin(
         }
 
         DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
-            DropdownMenuItem(
-                text = { Text("✦ Crear skin…", color = DoradoLegendario, fontWeight = FontWeight.Bold) },
-                onClick = { abierto = false; onCrear() }
+            // Un botón que se ve botón (revisión del 29/11): antes era un ítem dorado igual a los títulos.
+            OutlinedButton(
+                onClick = { abierto = false; onCrear() },
+                border = BorderStroke(1.dp, DoradoLegendario),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
+            ) { Text("+  Crear skin", color = DoradoLegendario, fontWeight = FontWeight.Bold) }
+            // Las casillas van en su propia sección, separadas del botón y de la lista de colores.
+            HorizontalDivider(Modifier.padding(top = 4.dp))
+            Text(
+                "Opciones",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = DoradoLegendario,
+                modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 2.dp)
             )
             DropdownMenuItem(
                 text = {

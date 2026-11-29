@@ -28,8 +28,8 @@ class ReglasProTest {
     }
 
     @Test
-    fun solo_la_tipografia_clasica_es_gratis() {
-        assertEquals(listOf(Tipografia.CLASICA), Tipografia.entries.filterNot { ReglasPro.esPro(it) })
+    fun solo_clasica_y_moderna_son_gratis() {
+        assertEquals(listOf(Tipografia.CLASICA, Tipografia.MODERNA), Tipografia.entries.filterNot { ReglasPro.esPro(it) })
     }
 
     @Test

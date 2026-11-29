@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.rolesencia.diceroller.domain.pro.RegistroPruebas
 import com.rolesencia.diceroller.domain.apariencia.CatalogoSkins
 import com.rolesencia.diceroller.domain.apariencia.CategoriaSkin
 import com.rolesencia.diceroller.domain.apariencia.ColorArgb
@@ -59,6 +60,8 @@ data class PreferenciasGuardadas(
     val historialDescubierto: Boolean = false,
     /** Copia local de la compra Pro. Se lee con el resto pero se guarda aparte ([GestorPreferencias.guardarProComprado]). */
     val proComprado: Boolean = false,
+    /** Tiradas de prueba de hoy (id de skin → día). Se guarda aparte ([GestorPreferencias.guardarPruebasPro]). */
+    val pruebasPro: Map<String, Long> = emptyMap(),
     // Se leen junto con el resto pero se guardan aparte (guardarHistorial / guardarTiradas):
     // así cambiar un ajuste no reescribe 50 tiradas.
     val historial: List<EntradaHistorial> = emptyList(),
@@ -91,6 +94,7 @@ class GestorPreferencias(private val context: Context) {
         val HISTORIAL = stringPreferencesKey("historial")
         val TIRADAS = stringPreferencesKey("tiradas_guardadas")
         val PRO_COMPRADO = booleanPreferencesKey("pro_comprado")
+        val PRUEBAS_PRO = stringPreferencesKey("pruebas_pro")
         const val SIN_OBJETIVO = Int.MIN_VALUE
     }
 
@@ -124,6 +128,7 @@ class GestorPreferencias(private val context: Context) {
                 pistasQuitar = p[PISTAS_QUITAR] ?: 0,
                 historialDescubierto = p[HISTORIAL_DESCUBIERTO] ?: false,
                 proComprado = p[PRO_COMPRADO] ?: false,
+                pruebasPro = RegistroPruebas.decodificar(p[PRUEBAS_PRO].orEmpty()),
                 historial = decodificarHistorial(p[HISTORIAL].orEmpty(), decodificarSkins(p[SKINS].orEmpty())),
                 tiradasGuardadas = decodificarTiradas(p[TIRADAS].orEmpty(), decodificarSkins(p[SKINS].orEmpty()))
             )
@@ -161,6 +166,11 @@ class GestorPreferencias(private val context: Context) {
     /** Lo escribe Billing (dd-3) o, en debug, el interruptor "Simular Pro". */
     suspend fun guardarProComprado(comprado: Boolean) {
         context.dataStore.edit { it[PRO_COMPRADO] = comprado }
+    }
+
+    /** Una tirada de prueba por skin por día (29/11): solo se guardan las de hoy. */
+    suspend fun guardarPruebasPro(registro: Map<String, Long>) {
+        context.dataStore.edit { it[PRUEBAS_PRO] = RegistroPruebas.codificar(registro) }
     }
 
     suspend fun guardarTiradas(tiradas: List<TiradaGuardada>) {

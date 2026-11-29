@@ -98,6 +98,13 @@ class DiscordFormatoTest {
         assertTrue(cuerpo, cuerpo.contains("""$dado \\*\\*Espada\\*\\* \\[larga\\]: **Éxito · 19**"""))
     }
 
+    @Test fun la_tirada_de_prueba_sale_sellada() {
+        // Opción D (29/11): una tirada de "Probar en una tirada" avisa que es Pro y que se está probando.
+        val cuerpo = FormatoDiscord.cuerpo(ataque.copy(skinProbada = "Humo *y* acero"))
+        assertTrue(cuerpo, cuerpo.contains("""\n🔒 Probando *Humo \\*y\\* acero* · Dado Dice Pro"""))
+        assertFalse(FormatoDiscord.cuerpo(ataque).contains("Probando"))
+    }
+
     @Test fun nunca_menciona_a_nadie() {
         val cuerpo = FormatoDiscord.cuerpo(ataque.copy(etiqueta = "@everyone"), "@here")
         assertTrue(cuerpo.contains("\"allowed_mentions\":{\"parse\":[]}"))
