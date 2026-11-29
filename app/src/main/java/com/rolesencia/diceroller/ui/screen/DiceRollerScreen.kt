@@ -313,6 +313,8 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
             modifier = Modifier.fillMaxSize(),
             modelo = torre,
             areaUtil = areaUtil,
+            // Probador de skins: la cámara baja a los dados para que la skin se vea de cerca.
+            acercarDados = objetivoPro is ObjetivoPro.Skin,
             // Discord: la foto de los dados tal como cayeron (o la tirada animada). La mesa la arma
             // en un hilo de fondo cuando la cámara termina de bajar, y la entrega lista para enviar.
             pedidoFoto = state.fotoPedida?.let { clave ->
@@ -461,15 +463,12 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
             skinActual = state.skinActual,
             skinsPersonalizadas = state.skinsPersonalizadas,
             especial = state.especialSiguiente,
-            skinsDelSistema = state.skinsDelSistema,
             onAgregar = viewModel::agregarDado,
             onQuitar = viewModel::quitarUnoDeTipo,
             onElegirSkin = { skin ->
                 if (!viewModel.seleccionarSkin(skin)) { objetivoPro = ObjetivoPro.Skin(skin); cerrarSolapa++ }
             },
             skinBloqueada = { !state.estadoPro.puedeUsar(it, state.sistema.id) },
-            onToggleEspecial = viewModel::toggleEspecialSiguiente,
-            onToggleSkinsDelSistema = viewModel::toggleSkinsDelSistema,
             onCrearSkin = { skinEnEdicion = null; mostrarCreador = true },
             onEditarSkin = { skinEnEdicion = it; mostrarCreador = true },
             onBorrarSkin = viewModel::borrarSkin,
@@ -513,7 +512,11 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                 cantidadPersonalizadas = state.skinsPersonalizadas.size,
                 onGuardar = { viewModel.guardarSkin(it); mostrarCreador = false },
                 onCerrar = { mostrarCreador = false },
-                proComprado = state.estadoPro.comprado
+                proComprado = state.estadoPro.comprado,
+                especial = state.especialSiguiente,
+                onToggleEspecial = viewModel::toggleEspecialSiguiente,
+                skinsDelSistema = state.skinsDelSistema,
+                onToggleSkinsDelSistema = viewModel::toggleSkinsDelSistema
             )
         }
     }

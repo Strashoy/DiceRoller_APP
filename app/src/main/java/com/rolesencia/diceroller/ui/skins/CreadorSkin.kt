@@ -1,5 +1,9 @@
 package com.rolesencia.diceroller.ui.skins
 
+import androidx.compose.material3.Tab
+import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.HorizontalPager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -74,6 +78,11 @@ import kotlinx.coroutines.launch
 /** Qué color está editando el selector HSL. */
 private enum class Objetivo(val titulo: String) { CUERPO("Cuerpo"), TINTA("Números"), BORDE("Aristas"), COLOR2("Color 2") }
 
+/** Pestañas del creador (29/11): cada herramienta en su página; el dado queda siempre a la vista. */
+private enum class Pestana(val titulo: String) {
+    ESTILO("Estilo"), TIPOGRAFIA("Tipografía"), COLOR("Color"), IDEAS("Ideas"), IMAGEN("Imagen"), OPCIONES("Opciones")
+}
+
 /**
  * Creador de skins. Herramientas, de la más directa a la más creativa:
  *  1. Editor de color (tono, saturación, luz y código hex) para cuerpo, números y aristas.
@@ -90,7 +99,13 @@ fun CreadorSkin(
     onGuardar: (SkinDado) -> Unit,
     onCerrar: () -> Unit,
     /** Con Pro no hay candados. Sin Pro, lo Pro lleva candado pero se puede elegir y guardar (28/11). */
-    proComprado: Boolean = false
+    proComprado: Boolean = false,
+    // Opciones de la mesa (29/11): antes eran casillas del menú de skins, antes de "Crear skin".
+    // Se aplican al instante, sin "Guardar".
+    especial: Boolean = false,
+    onToggleEspecial: () -> Unit = {},
+    skinsDelSistema: Boolean = true,
+    onToggleSkinsDelSistema: () -> Unit = {}
 ) {
     val partida = inicial ?: base
     var nombre by remember { mutableStateOf(inicial?.nombre ?: "Mi skin ${cantidadPersonalizadas + 1}") }
@@ -137,131 +152,176 @@ fun CreadorSkin(
         if (uri != null) scope.launch { paleta = extraerPaleta(contexto, uri) }
     }
 
+    val pestanas = Pestana.entries
+    val paginas = rememberPagerState { pestanas.size }
+    val contraste = ColorArgb.contraste(cuerpo, tinta)
+
     Dialog(onDismissRequest = onCerrar, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Column(
-                Modifier
-                    .safeDrawingPadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text("Creador de skins", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = DoradoLegendario)
-                OutlinedTextField(nombre, { nombre = it.take(24) }, label = { Text("Nombre") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-
-                // Vista previa en 3D con la misma malla y pintor que la mesa.
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    listOf(TipoDado.D6, TipoDado.D20, TipoDado.D10, TipoDado.D12).forEach {
-                        IconoDado3D(it, RolDado.NORMAL, Modifier.size(72.dp), borrador)
+            Column(Modifier.safeDrawingPadding().fillMaxSize()) {
+                // Arriba, fijo: el nombre y el dado. Al cambiar de pestaña o scrollear, el dado no se va (29/11).
+                Column(
+                    Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("Creador de skins", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = DoradoLegendario)
+                    OutlinedTextField(nombre, { nombre = it.take(24) }, label = { Text("Nombre") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    // Vista previa en 3D con la misma malla y pintor que la mesa.
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        listOf(TipoDado.D6, TipoDado.D20, TipoDado.D10, TipoDado.D12).forEach {
+                            IconoDado3D(it, RolDado.NORMAL, Modifier.size(64.dp), borrador)
+                        }
                     }
-                }
-                val contraste = ColorArgb.contraste(cuerpo, tinta)
-                Text(
-                    "Contraste de los números: ${"%.1f".format(contraste)} · " +
-                        if (contraste >= 4.5) "se leen bien" else if (contraste >= 3) "justo" else "poco legible",
-                    color = if (contraste >= 4.5) Color(0xFF35CE8D) else Color(0xFFFFB020),
-                    fontSize = 13.sp
-                )
-
-                Seccion("1 · Estilo")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    EstiloSkin.entries.forEach { e ->
-                        FilterChip(selected = estilo == e, onClick = {
-                            estilo = e
-                            if (e.etiquetaColor2 == null && objetivo == Objetivo.COLOR2) objetivo = Objetivo.CUERPO
-                        }, label = { Text(e.titulo) },
-                            trailingIcon = if (!proComprado && ReglasPro.esPro(e)) { { Candado() } } else null)
-                    }
-                }
-                if (estilo == EstiloSkin.IMAGEN) {
                     Text(
-                        "Elegí una imagen para todas las caras, o varias: se reparten en orden por las caras " +
-                            "(con 20 imágenes, cada cara del d20 tiene la suya). Los números van encima con contorno.",
+                        "Contraste de los números: ${"%.1f".format(contraste)} · " +
+                            if (contraste >= 4.5) "se leen bien" else if (contraste >= 3) "justo" else "poco legible",
+                        color = if (contraste >= 4.5) Color(0xFF35CE8D) else Color(0xFFFFB020),
                         fontSize = 13.sp
                     )
-                    OutlinedButton(onClick = {
-                        selectorImagenesCara.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                    }) { Text(if (imagenes.isEmpty()) "Elegir imágenes" else "Cambiar imágenes (${imagenes.size})") }
                 }
 
-                Seccion("2 · Tipografía")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Tipografia.entries.forEach { t ->
-                        FilterChip(
-                            selected = tipografia == t, onClick = { tipografia = t },
-                            label = { Text(t.titulo, fontFamily = FontFamily(Fuentes.de(t))) },
-                            trailingIcon = if (!proComprado && ReglasPro.esPro(t)) { { Candado() } } else null
+                // Pestañas a la vista y tocables: deslizar también cambia de página, pero sobre un slider
+                // gana el slider (por eso no alcanza con deslizar: se puede tocar).
+                ScrollableTabRow(selectedTabIndex = paginas.currentPage, edgePadding = 8.dp) {
+                    pestanas.forEachIndexed { i, pestana ->
+                        Tab(
+                            selected = paginas.currentPage == i,
+                            onClick = { scope.launch { paginas.animateScrollToPage(i) } },
+                            text = { Text(pestana.titulo) }
                         )
                     }
                 }
 
-                Seccion("3 · Color")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Objetivo.entries.forEach { o ->
-                        if (o == Objetivo.COLOR2 && estilo.etiquetaColor2 == null) return@forEach
-                        FilterChip(
-                            selected = objetivo == o, onClick = { objetivo = o },
-                            label = { Text(if (o == Objetivo.COLOR2) estilo.etiquetaColor2!! else o.titulo) }
-                        )
+                HorizontalPager(paginas, Modifier.weight(1f).fillMaxWidth(), verticalAlignment = Alignment.Top) { pagina ->
+                    Column(
+                        Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        when (pestanas[pagina]) {
+                            Pestana.ESTILO -> {
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    EstiloSkin.entries.forEach { e ->
+                                        FilterChip(selected = estilo == e, onClick = {
+                                            estilo = e
+                                            if (e.etiquetaColor2 == null && objetivo == Objetivo.COLOR2) objetivo = Objetivo.CUERPO
+                                        }, label = { Text(e.titulo) },
+                                            trailingIcon = if (!proComprado && ReglasPro.esPro(e)) { { Candado() } } else null)
+                                    }
+                                }
+                                if (estilo == EstiloSkin.IMAGEN) {
+                                    Text(
+                                        "Elegí una imagen para todas las caras, o varias: se reparten en orden por las caras " +
+                                            "(con 20 imágenes, cada cara del d20 tiene la suya). Los números van encima con contorno.",
+                                        fontSize = 13.sp
+                                    )
+                                    OutlinedButton(onClick = {
+                                        selectorImagenesCara.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                                    }) { Text(if (imagenes.isEmpty()) "Elegir imágenes" else "Cambiar imágenes (${imagenes.size})") }
+                                }
+                            }
+
+                            Pestana.TIPOGRAFIA -> FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Tipografia.entries.forEach { t ->
+                                    FilterChip(
+                                        selected = tipografia == t, onClick = { tipografia = t },
+                                        label = { Text(t.titulo, fontFamily = FontFamily(Fuentes.de(t))) },
+                                        trailingIcon = if (!proComprado && ReglasPro.esPro(t)) { { Candado() } } else null
+                                    )
+                                }
+                            }
+
+                            Pestana.COLOR -> {
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Objetivo.entries.forEach { o ->
+                                        if (o == Objetivo.COLOR2 && estilo.etiquetaColor2 == null) return@forEach
+                                        FilterChip(
+                                            selected = objetivo == o, onClick = { objetivo = o },
+                                            label = { Text(if (o == Objetivo.COLOR2) estilo.etiquetaColor2!! else o.titulo) }
+                                        )
+                                    }
+                                }
+                                EditorColor(colorObjetivo) { asignar(it) }
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    (CatalogoSkins.clasicos.mapNotNull { it.cuerpo } + listOf(ColorArgb.NEGRO, ColorArgb.BLANCO)).distinct().forEach { c ->
+                                        Circulo(c, seleccionado = c == colorObjetivo) { asignar(c) }
+                                    }
+                                }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Switch(tintaAuto, { tintaAuto = it })
+                                    Text("  Números automáticos (negro o blanco)", fontSize = 13.sp)
+                                }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Switch(bordeAuto, { bordeAuto = it })
+                                    Text("  Aristas automáticas (cuerpo oscurecido)", fontSize = 13.sp)
+                                }
+                            }
+
+                            Pestana.IDEAS -> {
+                                Text("Parten del color del cuerpo y aseguran que los números se lean.", fontSize = 13.sp)
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    IdeaSkin.entries.forEach { idea ->
+                                        AssistChip(
+                                            onClick = {
+                                                val c = idea.aplicar(cuerpo)
+                                                cuerpo = c.cuerpo; tintaManual = c.tinta; bordeManual = c.borde
+                                                tintaAuto = false; bordeAuto = false
+                                            },
+                                            label = { Text(idea.titulo) }
+                                        )
+                                    }
+                                }
+                                Text(IdeaSkin.entries.joinToString(" · ") { "${it.titulo}: ${it.explicacion}" }, fontSize = 11.sp, color = Ivory.copy(alpha = 0.6f))
+                            }
+
+                            Pestana.IMAGEN -> {
+                                Text(
+                                    "Elegí una foto o ilustración (un personaje, un paisaje, tu dado favorito) y tocá sus colores " +
+                                        "para aplicarlos a lo que estés editando, o usá la paleta completa.",
+                                    fontSize = 13.sp
+                                )
+                                OutlinedButton(onClick = {
+                                    selectorImagen.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                                }) { Text("Elegir imagen") }
+                                paleta?.let { p -> PanelPaleta(p, colorObjetivo, onElegir = { asignar(it) }) {
+                                    val c = coloresDesdeImagen(p.dominante, p.muestras.map { it.color })
+                                    cuerpo = c.cuerpo; tintaManual = c.tinta; bordeManual = c.borde
+                                    tintaAuto = false; bordeAuto = false
+                                } }
+                            }
+
+                            Pestana.OPCIONES -> {
+                                Text(
+                                    "Estas opciones son de la mesa, no de la skin: se aplican al instante, sin guardar.",
+                                    fontSize = 13.sp, color = Ivory.copy(alpha = 0.7f)
+                                )
+                                OpcionMesa("Agregar como especial", "Riesgo, Miedo, Estrés… (aristas rojas)", especial, onToggleEspecial)
+                                OpcionMesa("Skins del sistema de juego", "Riesgo · Esperanza y Miedo…", skinsDelSistema, onToggleSkinsDelSistema)
+                            }
+                        }
                     }
-                }
-                EditorColor(colorObjetivo) { asignar(it) }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    (CatalogoSkins.clasicos.mapNotNull { it.cuerpo } + listOf(ColorArgb.NEGRO, ColorArgb.BLANCO)).distinct().forEach { c ->
-                        Circulo(c, seleccionado = c == colorObjetivo) { asignar(c) }
-                    }
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Switch(tintaAuto, { tintaAuto = it })
-                    Text("  Números automáticos (negro o blanco)", fontSize = 13.sp)
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Switch(bordeAuto, { bordeAuto = it })
-                    Text("  Aristas automáticas (cuerpo oscurecido)", fontSize = 13.sp)
                 }
 
-                Seccion("4 · Ideas a partir del cuerpo")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    IdeaSkin.entries.forEach { idea ->
-                        AssistChip(
-                            onClick = {
-                                val c = idea.aplicar(cuerpo)
-                                cuerpo = c.cuerpo; tintaManual = c.tinta; bordeManual = c.borde
-                                tintaAuto = false; bordeAuto = false
-                            },
-                            label = { Text(idea.titulo) }
-                        )
+                // Abajo, fijo: el aviso Pro y los dos botones.
+                Column(
+                    Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (!proComprado && ReglasPro.usaAlgoPro(borrador)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Candado()
+                            Text(
+                                "  Usa algo Pro: la guardás, pero sin Pro queda con candado en «Mis skins».",
+                                fontSize = 13.sp, color = DoradoLegendario
+                            )
+                        }
                     }
-                }
-                Text(IdeaSkin.entries.joinToString(" · ") { "${it.titulo}: ${it.explicacion}" }, fontSize = 11.sp, color = Ivory.copy(alpha = 0.6f))
-
-                Seccion("5 · Colores desde una imagen")
-                Text(
-                    "Elegí una foto o ilustración (un personaje, un paisaje, tu dado favorito) y tocá sus colores " +
-                        "para aplicarlos a lo que estés editando, o usá la paleta completa.",
-                    fontSize = 13.sp
-                )
-                OutlinedButton(onClick = {
-                    selectorImagen.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                }) { Text("Elegir imagen") }
-                paleta?.let { p -> PanelPaleta(p, colorObjetivo, onElegir = { asignar(it) }) {
-                    val c = coloresDesdeImagen(p.dominante, p.muestras.map { it.color })
-                    cuerpo = c.cuerpo; tintaManual = c.tinta; bordeManual = c.borde
-                    tintaAuto = false; bordeAuto = false
-                } }
-
-                if (!proComprado && ReglasPro.usaAlgoPro(borrador)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Candado()
-                        Text(
-                            "  Usa algo Pro: la guardás, pero sin Pro queda con candado en «Mis skins».",
-                            fontSize = 13.sp, color = DoradoLegendario
-                        )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
+                        OutlinedButton(onClick = onCerrar) { Text("Cancelar") }
+                        Button(onClick = { onGuardar(borrador) }) { Text("Guardar skin") }
                     }
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
-                    OutlinedButton(onClick = onCerrar) { Text("Cancelar") }
-                    Button(onClick = { onGuardar(borrador) }) { Text("Guardar skin") }
                 }
             }
         }
@@ -269,8 +329,14 @@ fun CreadorSkin(
 }
 
 @Composable
-private fun Seccion(titulo: String) {
-    Text(titulo, fontWeight = FontWeight.Bold, color = DoradoLegendario, modifier = Modifier.padding(top = 8.dp))
+private fun OpcionMesa(titulo: String, detalle: String, activa: Boolean, onToggle: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(titulo, fontSize = 15.sp)
+            Text(detalle, fontSize = 12.sp, color = Ivory.copy(alpha = 0.6f))
+        }
+        Switch(activa, { onToggle() })
+    }
 }
 
 @Composable

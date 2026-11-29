@@ -96,6 +96,11 @@ fun MesaDados3D(
      */
     areaUtil: PaddingValues = PaddingValues(),
     /**
+     * Acercar la cámara a los dados quietos, como en la vista del resultado. Lo usa el probador de
+     * skins (29/11): una skin se aprecia de cerca, no en la vista general de la mesa.
+     */
+    acercarDados: Boolean = false,
+    /**
      * Con torre: avisa desde qué altura (cm) un dado soltado sobre la boca queda entero por encima
      * del borde superior de la pantalla. Así los dados entran cayendo desde fuera de cuadro.
      */
@@ -160,7 +165,7 @@ fun MesaDados3D(
         dadosQuietos.isNotEmpty() && dadosQuietos.map { it.dado.id }.toSet() == idsResultado
     // Con el resultado en pantalla, un toque alterna entre la vista cenital y la general (torre).
     var verGeneral by remember { mutableStateOf(false) }
-    val cenital = enResultado && !verGeneral
+    val cenital = (enResultado && !verGeneral) || (acercarDados && sesion == null && !preparando && dadosQuietos.isNotEmpty())
     val alternarVista by rememberUpdatedState { if (enResultado) verGeneral = !verGeneral }
     LaunchedEffect(cenital) {
         if (cenital) vistaResultado.animateTo(1f, tween(1100, easing = FastOutSlowInEasing))

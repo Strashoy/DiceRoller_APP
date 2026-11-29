@@ -126,18 +126,15 @@ fun Candado(modifier: Modifier = Modifier) {
 
 /**
  * Desplegable de la solapa: elige la skin de los dados (repinta también los que ya están en la mesa).
- * Incluye las opciones de marcar los próximos dados como especiales, usar las skins del sistema y crear una skin.
+ * Arriba, el botón para crear una skin; las opciones de la mesa están en el creador, pestaña Opciones (29/11).
  */
 @Composable
 fun SelectorSkin(
     skinActual: SkinDado,
     personalizadas: List<SkinDado>,
     especial: Boolean,
-    skinsDelSistema: Boolean,
     habilitado: Boolean,
     onElegir: (SkinDado) -> Unit,
-    onToggleEspecial: () -> Unit,
-    onToggleSkinsDelSistema: () -> Unit,
     onCrear: () -> Unit,
     onEditar: (SkinDado) -> Unit,
     onBorrar: (SkinDado) -> Unit,
@@ -168,39 +165,7 @@ fun SelectorSkin(
                 border = BorderStroke(1.dp, DoradoLegendario),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
             ) { Text("+  Crear skin", color = DoradoLegendario, fontWeight = FontWeight.Bold) }
-            // Las casillas van en su propia sección, separadas del botón y de la lista de colores.
-            HorizontalDivider(Modifier.padding(top = 4.dp))
-            Text(
-                "Opciones",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = DoradoLegendario,
-                modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 2.dp)
-            )
-            DropdownMenuItem(
-                text = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = especial, onCheckedChange = null)
-                        Column {
-                            Text("Agregar como especial")
-                            Text("Riesgo, Miedo, Estrés… (aristas rojas)", fontSize = 11.sp, color = Ivory.copy(alpha = 0.6f))
-                        }
-                    }
-                },
-                onClick = onToggleEspecial
-            )
-            DropdownMenuItem(
-                text = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = skinsDelSistema, onCheckedChange = null)
-                        Column {
-                            Text("Skins del sistema de juego")
-                            Text("Riesgo · Esperanza y Miedo…", fontSize = 11.sp, color = Ivory.copy(alpha = 0.6f))
-                        }
-                    }
-                },
-                onClick = onToggleSkinsDelSistema
-            )
+            // Las opciones de la mesa (especial, skins del sistema) viven en el creador, pestaña Opciones (29/11).
             val grupos = listOf(
                 CategoriaSkin.PERSONALIZADAS to personalizadas,
                 CategoriaSkin.POR_TIPO to listOf(CatalogoSkins.POR_TIPO),
