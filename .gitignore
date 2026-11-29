@@ -14,3 +14,8 @@
 .cxx
 local.properties
 /.idea/vcs.xml
+
+# Salidas de release (AAB firmado y mapping de R8): quedan en la PC, no en el repo
+/app/release/
+# Caché de Kotlin 2.x
+/.kotlin/

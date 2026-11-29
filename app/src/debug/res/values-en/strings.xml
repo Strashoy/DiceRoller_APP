@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Solo en debug: el ícono se distingue de la versión de Play (paquete com.rolesencia.diceroller.debug). -->
+<resources>
+    <string name="app_name">Dado Dice (debug)</string>
+</resources>

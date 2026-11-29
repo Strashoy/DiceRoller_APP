@@ -20,6 +20,12 @@ android {
     }
 
     buildTypes {
+        // Paquete propio para debug (29/11): la versión de Play y la de desarrollo conviven en el mismo
+        // teléfono, cada una con sus datos, y probar por cable no obliga a desinstalar la de Play.
+        // La compra real no funciona en debug (el producto está en el paquete de Play): para eso, "Simular Pro".
+        debug {
+            applicationIdSuffix = ".debug"
+        }
         release {
             optimization {
                 enable = true
