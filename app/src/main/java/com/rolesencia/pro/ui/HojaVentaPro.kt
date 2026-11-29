@@ -1,5 +1,9 @@
 package com.rolesencia.pro.ui
 
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
@@ -35,7 +39,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /** Un beneficio contado como lo que se vive con la app, no como una función. */
-data class BeneficioPro(val titulo: String, val detalle: String)
+data class BeneficioPro(
+    val titulo: String,
+    /** Gate Visual punto 8: 3 beneficios de 6 palabras o menos, con ícono. El detalle es opcional. */
+    val icono: ImageVector? = null,
+    val detalle: String? = null
+)
 
 /**
  * El contenido de la hoja de venta. Cada app arma el suyo; el orden lo pone el kit (investigación del
@@ -97,7 +106,20 @@ fun HojaVentaPro(
     ModalBottomSheet(
         onDismissRequest = onCerrar,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = fondo
+        containerColor = fondo,
+        // Gate Visual punto 8: borde biselado. Una línea de luz del acento en el canto de arriba, como el
+        // bisel de un instrumento. Va en el lugar de la manija (lo único que está en el borde de la hoja).
+        dragHandle = {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    Modifier
+                        .fillMaxWidth(0.88f)
+                        .height(2.dp)
+                        .background(Brush.horizontalGradient(listOf(c.acento.copy(alpha = 0f), c.acento.copy(alpha = 0.6f), c.acento.copy(alpha = 0f))))
+                )
+                BottomSheetDefaults.DragHandle()
+            }
+        }
     ) {
         // Arriba scrollea la oferta; abajo, fijos, el precio, la tranquilidad y "Comprar" (revisión de
         // Lucas, 29/11): el botón de compra nunca queda tapado ni escondido. Si la oferta no entra
@@ -121,9 +143,15 @@ fun HojaVentaPro(
 
                 Spacer(Modifier.height(2.dp))
                 oferta.beneficios.forEach { b ->
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(b.titulo, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = c.acento)
-                        Text(b.detalle, fontSize = 14.sp, color = c.texto.copy(alpha = 0.85f), lineHeight = 19.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        b.icono?.let {
+                            Icon(it, contentDescription = null, tint = c.acento, modifier = Modifier.size(24.dp))
+                            Spacer(Modifier.width(12.dp))
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(b.titulo, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = c.texto)
+                            b.detalle?.let { Text(it, fontSize = 14.sp, color = c.texto.copy(alpha = 0.85f), lineHeight = 19.sp) }
+                        }
                     }
                 }
                 oferta.porQue?.let { Text(it, fontSize = 12.sp, color = c.texto.copy(alpha = 0.6f)) }

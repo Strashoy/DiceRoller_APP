@@ -1,5 +1,10 @@
 package com.rolesencia.diceroller.ui.components
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.Color
 import com.rolesencia.diceroller.domain.apariencia.SkinDado
 import com.rolesencia.diceroller.tirada.torre.ModelosTorre
 import com.rolesencia.pro.ui.BeneficioPro
@@ -45,12 +50,13 @@ val textosProbadorDadoDice = TextosProbador(
 fun ofertaDadoDice(objetivo: ObjetivoPro, porcentajeDescuento: Int? = null) = OfertaPro(
     etiqueta = "DADO DICE PRO",
     titulo = "Tu mesa, a tu manera.",
-    bajada = "Desbloqueá ${objetivo.nombre()} y todo lo Pro.",
+    // Opción A elegida por Lucas (29/11): 3 beneficios de 6 palabras o menos con ícono (Gate Visual punto 8);
+    // las tipografías van en la bajada.
+    bajada = "Desbloqueá ${objetivo.nombre()}, 5 tipografías más y todo lo Pro.",
     beneficios = listOf(
-        BeneficioPro("Cada personaje, sus dados", "Gema, metal, mármol, purpurina o brillo en la oscuridad. Que la paladina y el nigromante no tiren con los mismos."),
-        BeneficioPro("Tus imágenes en cada cara", "El escudo del grupo, la cara del villano, el mapa de la campaña."),
-        BeneficioPro("La tirada importante, con ceremonia", "Soltala por la torre del castillo o la caja de cuero."),
-        BeneficioPro("5 tipografías más", "Desde la técnica hasta la romana, que escribe los números en romanos.")
+        BeneficioPro("Dados de gema, metal y mármol", IconosDadoDice.gema),
+        BeneficioPro("Tus imágenes en cada cara", IconosDadoDice.imagen),
+        BeneficioPro("Torres de castillo y cuero", IconosDadoDice.torre)
     ),
     tranquilidad = "Pago único. Sin suscripción y sin anuncios. Es tuyo para siempre.",
     // Sin prometer contenido futuro: lo que se ve es lo que se compra (Poda Radical).
@@ -58,3 +64,24 @@ fun ofertaDadoDice(objetivo: ObjetivoPro, porcentajeDescuento: Int? = null) = Of
     // El porcentaje lo da la oferta configurada en Play Console (−40 % de lanzamiento, decidido el 26/11).
     etiquetaDescuento = porcentajeDescuento?.let { "−$it % de lanzamiento" }
 )
+
+/** Íconos de los beneficios Pro, dibujados en código (como el candado del kit): gema, imagen y torre. */
+object IconosDadoDice {
+    private fun icono(nombre: String, trazo: String): ImageVector =
+        ImageVector.Builder(nombre, 24.dp, 24.dp, 24f, 24f)
+            .addPath(pathData = addPathNodes(trazo), fill = SolidColor(Color.White))
+            .build()
+
+    /** Gema facetada: la silueta de un diamante. */
+    val gema: ImageVector by lazy { icono("Gema", "M6,3H18L22,9L12,21L2,9ZM8.2,9L12,17.6L15.8,9Z") }
+
+    /** Marco con montañas y sol: una imagen. */
+    val imagen: ImageVector by lazy {
+        icono("Imagen", "M19,3H5C3.9,3 3,3.9 3,5v14c0,1.1 0.9,2 2,2h14c1.1,0 2,-0.9 2,-2V5C21,3.9 20.1,3 19,3zM5,17l3.5,-4.5l2.5,3l3.5,-4.5L19,17H5zM8,9.5C8,8.7 8.7,8 9.5,8S11,8.7 11,9.5S10.3,11 9.5,11S8,10.3 8,9.5z")
+    }
+
+    /** Torre almenada: la misma silueta que el ícono de "Dónde se lanza". */
+    val torre: ImageVector by lazy {
+        icono("Torre", "M4,22V8l2,-1V3h2v2h2V3h4v2h2V3h2v4l2,1v14h-6v-5c0,-1.1 -0.9,-2 -2,-2s-2,0.9 -2,2v5H4z")
+    }
+}
