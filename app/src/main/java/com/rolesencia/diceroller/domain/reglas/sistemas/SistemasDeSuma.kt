@@ -114,12 +114,17 @@ object PoweredByTheApocalypse : SistemaReglas {
 }
 
 /**
- * Cypher System (Numenera, The Strange): 1d20 contra nivel de dificultad × 3.
+ * 1d20 contra nivel de dificultad × 3 (la mecánica de los juegos "compatibles con Cypher").
  * 1 = intrusión del DJ, 17–18 = daño extra, 19 = efecto menor, 20 = efecto mayor.
+ *
+ * **Nombre genérico (Lucas, 29/11):** "Cypher" es marca de Monte Cook Games y su licencia abierta es
+ * un contrato que solo deja usar "Compatible with Cypher". El modo se nombra por su mecánica, como los
+ * de dd-7. El id interno sigue siendo "cypher" para no romper la preferencia guardada.
  */
 object CypherSystem : SistemaReglas {
     override val id = "cypher"
-    override val nombreEs = "Cypher System"
+    override val nombreEs = "d20 × 3 con intrusión"
+    override val nombreCortoEs = "d20 × 3"
     override val descripcionEs = "1d20 ≥ dificultad × 3. 1 natural: intrusión del DJ. 17–18: +daño. " +
         "19: efecto menor. 20: efecto mayor."
     override val usaModificador = true

@@ -27,8 +27,8 @@ import com.rolesencia.diceroller.ui.theme.Ivory
  * - Forged in the Dark: bladesinthedark.com/node/33 (CC BY 3.0).
  * - Fate: fate-srd.com/official-licensing-fate/cc (CC BY 3.0).
  *
- * Cypher System: su licencia (Cypher Open License) es un contrato que se acepta poniendo "Compatible
- * with Cypher"; queda afuera hasta que Lucas decida si se adhiere o si el sistema cambia de nombre.
+ * Sin aviso de Cypher: el modo se nombra por su mecánica ("d20 × 3 con intrusión", Lucas 29/11) en vez
+ * de adherir a la Cypher Open License, que es un contrato y no deja usar la marca.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
