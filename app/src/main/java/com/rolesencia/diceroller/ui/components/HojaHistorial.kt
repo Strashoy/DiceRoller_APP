@@ -56,6 +56,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import com.rolesencia.diceroller.ui.texto.texto
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rolesencia.diceroller.domain.historial.EntradaHistorial
@@ -312,7 +313,8 @@ private fun ColumnScope.PestanaGuardadas(
                 Column(Modifier.weight(1f)) {
                     Text(t.nombre, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     Text(
-                        Notacion.de(t.pool, t.parametros.modificador) + " · " + CatalogoSistemas.porId(t.sistemaId).nombre,
+                        // `nombre` es un Texto: sin .texto() se mostraba su toString() ("Literal(texto=…)").
+                        Notacion.de(t.pool, t.parametros.modificador) + " · " + CatalogoSistemas.porId(t.sistemaId).nombre.texto(),
                         fontSize = 12.sp, color = Ivory.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
                 }

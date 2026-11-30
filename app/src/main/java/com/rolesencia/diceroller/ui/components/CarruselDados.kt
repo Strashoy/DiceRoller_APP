@@ -262,7 +262,7 @@ private fun FichaValor(resultado: ResultadoDado, destacado: Boolean) {
             val simbolo = SimboloLegendario.de(resultado.valor)
             Icon(
                 painterResource(SimbolosLegendarios.recurso(simbolo)),
-                contentDescription = simbolo.name,
+                contentDescription = simbolo.nombre,
                 tint = SimbolosLegendarios.color(simbolo),
                 modifier = Modifier.size(26.dp)
             )

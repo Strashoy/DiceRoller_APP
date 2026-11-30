@@ -10,10 +10,10 @@ import com.rolesencia.diceroller.domain.reglas.Veredicto
 import com.rolesencia.diceroller.domain.reglas.pool
 
 /** Símbolo del d12 legendario (portado de `DadoLogica.kt` del Lanzador Legendario). */
-enum class SimboloLegendario(val rango: IntRange) {
-    HEPTAGRAMA(1..7),
-    YING_YANG(8..9),
-    MEGA(10..12);
+enum class SimboloLegendario(val rango: IntRange, val nombre: String) {
+    HEPTAGRAMA(1..7, "Heptagrama"),
+    YING_YANG(8..9, "Yin Yang"),
+    MEGA(10..12, "Mega");
 
     companion object {
         fun de(valor: Int): SimboloLegendario = entries.first { valor in it.rango }
@@ -51,9 +51,9 @@ object Rolesencia : SistemaReglas {
 
         val textoAtributo = atributo?.let {
             when {
-                enfrentada -> "Atributo: ${it.valor}"
-                it.valor >= dificultad -> "Atributo: ${it.valor} (éxito)"
-                else -> "Atributo: ${it.valor} (fallo)"
+                enfrentada -> "Atributo ${it.valor}"
+                it.valor >= dificultad -> "Atributo ${it.valor}: éxito"
+                else -> "Atributo ${it.valor}: fallo"
             }
         }
 
@@ -85,7 +85,9 @@ object Rolesencia : SistemaReglas {
                 else -> NivelResultado.FALLO_CRITICO to "¡Fallo legendario!"
             }
         }
-        val detalle = listOfNotNull("Legendario: ${legendario.valor} (${simbolo.name})", textoAtributo).joinToString(" · ")
+        // Corto a propósito: con número y titular, el marcador le da un solo renglón al detalle
+        // ("Legendario: 2 (HEPTAGRAMA) · Atributo: 5 (éxito)" se cortaba en 384 dp).
+        val detalle = listOfNotNull("${simbolo.nombre} (${legendario.valor})", textoAtributo).joinToString(" · ")
         return Veredicto(nivel, titulo, detalle, legendario.valor, setOf(legendario.dado.id))
     }
 }

@@ -13,6 +13,7 @@ import com.rolesencia.diceroller.domain.reglas.Veredicto
 import com.rolesencia.diceroller.domain.reglas.pool
 import com.rolesencia.diceroller.domain.texto.Clave
 import com.rolesencia.diceroller.domain.texto.Texto
+import com.rolesencia.diceroller.domain.texto.contar
 
 // Sistemas de "pool": se lanzan varios dados y se cuentan éxitos o se mira el más alto.
 
@@ -99,7 +100,7 @@ class ConteoExitos(
             exitos >= necesarios -> NivelResultado.EXITO to "Éxito"
             else -> NivelResultado.FALLO to "Fallo"
         }
-        return Veredicto(nivel, titulo, "$exitos éxito(s) de $necesarios", exitos, aciertos.map { it.dado.id }.toSet())
+        return Veredicto(nivel, titulo, "${contar(exitos, "éxito", "éxitos")} de $necesarios", exitos, aciertos.map { it.dado.id }.toSet())
     }
 
     override fun dadosExplosivos(ultimaRonda: List<ResultadoDado>, siguienteId: Int): List<DadoEnMesa> {
@@ -136,7 +137,7 @@ class Shadowrun(private val reglaDelSeis: Boolean = false) : SistemaReglas {
             glitch -> NivelResultado.FALLO to "Fallo con glitch"
             else -> NivelResultado.FALLO to "Fallo"
         }
-        return Veredicto(nivel, titulo, "${hits.size} hit(s) de $umbral", hits.size, hits.map { it.dado.id }.toSet())
+        return Veredicto(nivel, titulo, "${contar(hits.size, "hit", "hits")} de $umbral", hits.size, hits.map { it.dado.id }.toSet())
     }
 
     override fun dadosExplosivos(ultimaRonda: List<ResultadoDado>, siguienteId: Int): List<DadoEnMesa> {
@@ -181,7 +182,7 @@ object VampiroV5 : SistemaReglas {
             exitos == 0 -> NivelResultado.FALLO to "Fallo total"
             else -> NivelResultado.FALLO to "Fallo"
         }
-        return Veredicto(nivel, titulo, "$exitos éxito(s) de $dificultad", exitos, aciertos.map { it.dado.id }.toSet())
+        return Veredicto(nivel, titulo, "${contar(exitos, "éxito", "éxitos")} de $dificultad", exitos, aciertos.map { it.dado.id }.toSet())
     }
 }
 
@@ -205,13 +206,13 @@ object YearZero : SistemaReglas {
         val panico = d6.any { it.esEspecial && it.valor == 1 }
         val unosBase = d6.count { !it.esEspecial && it.valor == 1 }
         val (nivel, titulo) = when {
-            seises.size >= 2 -> NivelResultado.EXITO_CRITICO to "Éxito +${seises.size - 1} efecto(s)"
+            seises.size >= 2 -> NivelResultado.EXITO_CRITICO to "Éxito +${contar(seises.size - 1, "efecto", "efectos")}"
             seises.size == 1 -> NivelResultado.EXITO to "Éxito"
             else -> NivelResultado.FALLO to "Fallo"
         }
         val detalle = buildList {
-            add("${seises.size} seis(es)")
-            if (unosBase > 0) add("$unosBase uno(s) al forzar")
+            add(contar(seises.size, "seis", "seises"))
+            if (unosBase > 0) add("${contar(unosBase, "uno", "unos")} al forzar")
             if (panico) add("¡PÁNICO!")
         }.joinToString(" · ")
         return Veredicto(
