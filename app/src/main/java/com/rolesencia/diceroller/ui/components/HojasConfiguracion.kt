@@ -32,6 +32,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -259,6 +260,13 @@ fun HojaAjustes(
             }
 
             Seccion("Acerca de")
+            val uriHandler = LocalUriHandler.current
+            TextButton(
+                onClick = { uriHandler.openUri("https://rolesencia.com/privacidad/dado-dice") },
+                contentPadding = PaddingValues(0.dp)
+            ) {
+                Text("Política de privacidad", color = DoradoLegendario)
+            }
             TextButton(onClick = onLicencias, contentPadding = PaddingValues(0.dp)) {
                 Text("Licencias y créditos", color = DoradoLegendario)
             }
