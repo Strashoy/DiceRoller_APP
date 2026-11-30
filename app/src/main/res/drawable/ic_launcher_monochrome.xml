@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Capa monocroma para los íconos temáticos de Android 13+.
+  El sistema la tiñe con un solo color: los puntos tienen que ser agujeros
+  (evenOdd), no un segundo color.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M41,26 H67 Q76,26 76,35 V61 Q76,70 67,70 H50 L36,80 L39,70 Q32,69 32,61 V35 Q32,26 41,26 Z M40.1,37 a3.9,3.9 0,1 0,7.8,0 a3.9,3.9 0,1 0,-7.8,0 Z M60.1,37 a3.9,3.9 0,1 0,7.8,0 a3.9,3.9 0,1 0,-7.8,0 Z M40.1,48 a3.9,3.9 0,1 0,7.8,0 a3.9,3.9 0,1 0,-7.8,0 Z M60.1,48 a3.9,3.9 0,1 0,7.8,0 a3.9,3.9 0,1 0,-7.8,0 Z M40.1,59 a3.9,3.9 0,1 0,7.8,0 a3.9,3.9 0,1 0,-7.8,0 Z M60.1,59 a3.9,3.9 0,1 0,7.8,0 a3.9,3.9 0,1 0,-7.8,0 Z" />
+</vector>
