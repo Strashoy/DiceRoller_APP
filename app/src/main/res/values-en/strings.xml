@@ -11,4 +11,63 @@
     <string name="fitd_exito_total">Full success</string>
     <string name="fitd_faltan_d6">Missing d6</string>
     <string name="fitd_dado_clave">Key die: %1$d</string>
+
+    <!-- Success pools (English, batch 2) -->
+    <string name="resultado_exito">Success</string>
+    <string name="pool_pifia">Botch!</string>
+    <string name="pool_exito_excepcional">Exceptional success</string>
+    <plurals name="pool_exitos_de">
+        <item quantity="one">%1$d success of %2$d</item>
+        <item quantity="other">%1$d successes of %2$d</item>
+    </plurals>
+
+    <string name="sistema_pool_unos_restan">d10 pool, 1s subtract</string>
+    <string name="sistema_pool_unos_restan_corto">d10 · 1s subtract</string>
+    <string name="sistema_pool_10_explota">d10 pool, 10 explodes</string>
+    <string name="sistema_pool_10_explota_corto">d10 · 10 explodes</string>
+    <string name="sistema_pool_10_doble">d10 pool, 10 counts double</string>
+    <string name="sistema_pool_10_doble_corto">d10 · 10 double</string>
+    <string name="pool_reglas_base">%1$s pool: each die showing %2$d or more is a success.</string>
+    <string name="pool_reglas_doble">%1$d+ count double.</string>
+    <string name="pool_reglas_unos">Each 1 cancels a success; no successes and at least one 1 is a botch.</string>
+    <string name="pool_reglas_explota">%1$d+ are rerolled.</string>
+    <string name="pool_reglas_excepcional">%1$d+ successes: exceptional.</string>
+
+    <string name="sistema_pool_hits">d6 pool, hits on 5–6</string>
+    <string name="sistema_pool_hits_corto">d6 · hits 5–6</string>
+    <string name="sistema_pool_6_explota">d6 pool, 6 explodes</string>
+    <string name="sistema_pool_6_explota_corto">d6 · 6 explodes</string>
+    <string name="hits_reglas">d6 pool: each 5 or 6 is a hit. If more than half are 1s: glitch. Glitch with no hits: critical glitch.</string>
+    <string name="hits_regla_del_seis">Rule of Six: 6s are rerolled.</string>
+    <string name="hits_glitch_critico">Critical glitch!</string>
+    <string name="hits_exito_glitch">Success with glitch</string>
+    <string name="hits_fallo_glitch">Failure with glitch</string>
+    <plurals name="hits_de">
+        <item quantity="one">%1$d hit of %2$d</item>
+        <item quantity="other">%1$d hits of %2$d</item>
+    </plurals>
+
+    <string name="sistema_pool_riesgo">d10 pool with risk dice</string>
+    <string name="sistema_pool_riesgo_corto">d10 · risk</string>
+    <string name="riesgo_reglas">d10 pool: 6+ is a success. Each pair of 10s is worth 4 successes (critical). Special dice are risk dice: a critical with a risk 10 = critical with risk; a failure with a risk 1 = failure with risk.</string>
+    <string name="riesgo_critico">Critical with risk</string>
+    <string name="riesgo_fallo">Failure with risk</string>
+    <string name="riesgo_fallo_total">Total failure</string>
+
+    <string name="sistema_pool_seis">d6 pool, success on 6</string>
+    <string name="sistema_pool_seis_corto">d6 · success on 6</string>
+    <string name="seis_reglas">d6 pool: each 6 is a success; extra 6s buy effects. Special dice = Stress: a 1 on them triggers Panic.</string>
+    <plurals name="seis_exito_efectos">
+        <item quantity="one">Success +%1$d effect</item>
+        <item quantity="other">Success +%1$d effects</item>
+    </plurals>
+    <plurals name="seis_seises">
+        <item quantity="one">%1$d six</item>
+        <item quantity="other">%1$d sixes</item>
+    </plurals>
+    <plurals name="seis_unos_al_forzar">
+        <item quantity="one">%1$d one when pushing</item>
+        <item quantity="other">%1$d ones when pushing</item>
+    </plurals>
+    <string name="seis_panico">PANIC!</string>
 </resources>

@@ -13,7 +13,6 @@ import com.rolesencia.diceroller.domain.reglas.Veredicto
 import com.rolesencia.diceroller.domain.reglas.pool
 import com.rolesencia.diceroller.domain.texto.Clave
 import com.rolesencia.diceroller.domain.texto.Texto
-import com.rolesencia.diceroller.domain.texto.contar
 
 // Sistemas de "pool": se lanzan varios dados y se cuentan éxitos o se mira el más alto.
 
@@ -64,8 +63,8 @@ object ForgedInTheDark : SistemaReglas {
  */
 class ConteoExitos(
     override val id: String,
-    override val nombreEs: String,
-    override val nombreCortoEs: String = nombreEs,
+    override val nombre: Texto,
+    override val nombreCorto: Texto = nombre,
     private val tipo: TipoDado = TipoDado.D10,
     private val umbral: Int,
     private val unosRestan: Boolean = false,
@@ -75,13 +74,17 @@ class ConteoExitos(
     private val dadosIniciales: Int = 5
 ) : SistemaReglas {
 
-    override val descripcionEs: String = buildString {
-        append("Pool de ${tipo.etiqueta}: cada dado con $umbral o más es un éxito.")
-        if (dobleCon != null) append(" Los $dobleCon+ cuentan doble.")
-        if (unosRestan) append(" Cada 1 resta un éxito; sin éxitos y con algún 1 es pifia.")
-        if (explotaCon != null) append(" Los $explotaCon+ se vuelven a lanzar.")
-        if (excepcional != null) append(" $excepcional+ éxitos: excepcional.")
-    }
+    // Tanda 2: la explicación se arma con frases traducibles, en el mismo orden que antes.
+    override val descripcion: Texto = Texto.unido(
+        listOfNotNull(
+            Texto.de(Clave.POOL_REGLAS_BASE, tipo.etiqueta, umbral),
+            dobleCon?.let { Texto.de(Clave.POOL_REGLAS_DOBLE, it) },
+            if (unosRestan) Texto.de(Clave.POOL_REGLAS_UNOS) else null,
+            explotaCon?.let { Texto.de(Clave.POOL_REGLAS_EXPLOTA, it) },
+            excepcional?.let { Texto.de(Clave.POOL_REGLAS_EXCEPCIONAL, it) }
+        ),
+        separador = " "
+    )
     override val campoObjetivo = CampoParametro("Éxitos necesarios", 1..10, 1, etiquetaCorta = "Éxitos")
 
     override fun tiradaSugerida() = pool { agregar(tipo, dadosIniciales) }
@@ -95,12 +98,14 @@ class ConteoExitos(
         val exitos = if (unosRestan) (brutos - unos).coerceAtLeast(0) else brutos
         val necesarios = parametros.objetivo ?: 1
         val (nivel, titulo) = when {
-            unosRestan && brutos == 0 && unos > 0 -> NivelResultado.FALLO_CRITICO to "¡Pifia!"
-            excepcional != null && exitos >= excepcional -> NivelResultado.EXITO_CRITICO to "Éxito excepcional"
-            exitos >= necesarios -> NivelResultado.EXITO to "Éxito"
-            else -> NivelResultado.FALLO to "Fallo"
+            unosRestan && brutos == 0 && unos > 0 -> NivelResultado.FALLO_CRITICO to Clave.POOL_PIFIA
+            excepcional != null && exitos >= excepcional -> NivelResultado.EXITO_CRITICO to Clave.POOL_EXITO_EXCEPCIONAL
+            exitos >= necesarios -> NivelResultado.EXITO to Clave.RESULTADO_EXITO
+            else -> NivelResultado.FALLO to Clave.RESULTADO_FALLO
         }
-        return Veredicto(nivel, titulo, "${contar(exitos, "éxito", "éxitos")} de $necesarios", exitos, aciertos.map { it.dado.id }.toSet())
+        return Veredicto(
+            nivel, Texto.de(titulo), Texto.plural(Clave.POOL_EXITOS_DE, exitos, necesarios), exitos, aciertos.map { it.dado.id }.toSet()
+        )
     }
 
     override fun dadosExplosivos(ultimaRonda: List<ResultadoDado>, siguienteId: Int): List<DadoEnMesa> {
@@ -116,10 +121,11 @@ class ConteoExitos(
  */
 class Shadowrun(private val reglaDelSeis: Boolean = false) : SistemaReglas {
     override val id = if (reglaDelSeis) "shadowrun_edge" else "shadowrun"
-    override val nombreEs = if (reglaDelSeis) "Pool de d6, 6 explota" else "Pool de d6, hits con 5–6"
-    override val nombreCortoEs = if (reglaDelSeis) "d6 · 6 explota" else "d6 · hits 5–6"
-    override val descripcionEs = "Pool de d6: cada 5 o 6 es un hit. Si más de la mitad son 1: glitch. " +
-        "Glitch sin hits: glitch crítico." + if (reglaDelSeis) " Regla del Seis: los 6 se vuelven a lanzar." else ""
+    override val nombre = Texto.de(if (reglaDelSeis) Clave.SISTEMA_POOL_6_EXPLOTA else Clave.SISTEMA_POOL_HITS)
+    override val nombreCorto = Texto.de(if (reglaDelSeis) Clave.SISTEMA_POOL_6_EXPLOTA_CORTO else Clave.SISTEMA_POOL_HITS_CORTO)
+    override val descripcion = Texto.unido(
+        listOfNotNull(Texto.de(Clave.HITS_REGLAS), if (reglaDelSeis) Texto.de(Clave.HITS_REGLA_DEL_SEIS) else null), separador = " "
+    )
     override val campoObjetivo = CampoParametro("Umbral", 1..10, 2)
 
     override fun tiradaSugerida() = pool { agregar(TipoDado.D6, 8) }
@@ -131,13 +137,13 @@ class Shadowrun(private val reglaDelSeis: Boolean = false) : SistemaReglas {
         val umbral = parametros.objetivo ?: 1
         val logrado = hits.size >= umbral
         val (nivel, titulo) = when {
-            glitch && hits.isEmpty() -> NivelResultado.FALLO_CRITICO to "¡Glitch crítico!"
-            logrado && glitch -> NivelResultado.EXITO_PARCIAL to "Éxito con glitch"
-            logrado -> NivelResultado.EXITO to "Éxito"
-            glitch -> NivelResultado.FALLO to "Fallo con glitch"
-            else -> NivelResultado.FALLO to "Fallo"
+            glitch && hits.isEmpty() -> NivelResultado.FALLO_CRITICO to Clave.HITS_GLITCH_CRITICO
+            logrado && glitch -> NivelResultado.EXITO_PARCIAL to Clave.HITS_EXITO_GLITCH
+            logrado -> NivelResultado.EXITO to Clave.RESULTADO_EXITO
+            glitch -> NivelResultado.FALLO to Clave.HITS_FALLO_GLITCH
+            else -> NivelResultado.FALLO to Clave.RESULTADO_FALLO
         }
-        return Veredicto(nivel, titulo, "${contar(hits.size, "hit", "hits")} de $umbral", hits.size, hits.map { it.dado.id }.toSet())
+        return Veredicto(nivel, Texto.de(titulo), Texto.plural(Clave.HITS_DE, hits.size, umbral), hits.size, hits.map { it.dado.id }.toSet())
     }
 
     override fun dadosExplosivos(ultimaRonda: List<ResultadoDado>, siguienteId: Int): List<DadoEnMesa> {
@@ -154,11 +160,9 @@ class Shadowrun(private val reglaDelSeis: Boolean = false) : SistemaReglas {
  */
 object VampiroV5 : SistemaReglas {
     override val id = "v5"
-    override val nombreEs = "Pool de d10 con dados de riesgo"
-    override val nombreCortoEs = "d10 · riesgo"
-    override val descripcionEs = "Pool de d10: 6+ es éxito. Cada par de 10 vale 4 éxitos (crítico). " +
-        "Los dados especiales son de riesgo: crítico con un 10 de riesgo = crítico con riesgo; " +
-        "fallo con un 1 de riesgo = fallo con riesgo."
+    override val nombre = Texto.de(Clave.SISTEMA_POOL_RIESGO)
+    override val nombreCorto = Texto.de(Clave.SISTEMA_POOL_RIESGO_CORTO)
+    override val descripcion = Texto.de(Clave.RIESGO_REGLAS)
     override val campoObjetivo = CampoParametro("Dificultad", 1..10, 3, etiquetaCorta = "Dif.")
 
     override fun tiradaSugerida() = pool {
@@ -175,14 +179,16 @@ object VampiroV5 : SistemaReglas {
         val dificultad = parametros.objetivo ?: 1
         val logrado = exitos >= dificultad
         val (nivel, titulo) = when {
-            logrado && pares > 0 && dieces.any { it.esEspecial } -> NivelResultado.EXITO_CRITICO to "Crítico con riesgo"
-            logrado && pares > 0 -> NivelResultado.EXITO_CRITICO to "¡Crítico!"
-            logrado -> NivelResultado.EXITO to "Éxito"
-            d10.any { it.esEspecial && it.valor == 1 } -> NivelResultado.FALLO_CRITICO to "Fallo con riesgo"
-            exitos == 0 -> NivelResultado.FALLO to "Fallo total"
-            else -> NivelResultado.FALLO to "Fallo"
+            logrado && pares > 0 && dieces.any { it.esEspecial } -> NivelResultado.EXITO_CRITICO to Clave.RIESGO_CRITICO
+            logrado && pares > 0 -> NivelResultado.EXITO_CRITICO to Clave.RESULTADO_CRITICO
+            logrado -> NivelResultado.EXITO to Clave.RESULTADO_EXITO
+            d10.any { it.esEspecial && it.valor == 1 } -> NivelResultado.FALLO_CRITICO to Clave.RIESGO_FALLO
+            exitos == 0 -> NivelResultado.FALLO to Clave.RIESGO_FALLO_TOTAL
+            else -> NivelResultado.FALLO to Clave.RESULTADO_FALLO
         }
-        return Veredicto(nivel, titulo, "${contar(exitos, "éxito", "éxitos")} de $dificultad", exitos, aciertos.map { it.dado.id }.toSet())
+        return Veredicto(
+            nivel, Texto.de(titulo), Texto.plural(Clave.POOL_EXITOS_DE, exitos, dificultad), exitos, aciertos.map { it.dado.id }.toSet()
+        )
     }
 }
 
@@ -193,10 +199,9 @@ object VampiroV5 : SistemaReglas {
  */
 object YearZero : SistemaReglas {
     override val id = "yze"
-    override val nombreEs = "Pool de d6, éxito con 6"
-    override val nombreCortoEs = "d6 · éxito con 6"
-    override val descripcionEs = "Pool de d6: cada 6 es un éxito; los 6 extra compran efectos. " +
-        "Dados especiales = Estrés: un 1 en ellos provoca Pánico."
+    override val nombre = Texto.de(Clave.SISTEMA_POOL_SEIS)
+    override val nombreCorto = Texto.de(Clave.SISTEMA_POOL_SEIS_CORTO)
+    override val descripcion = Texto.de(Clave.SEIS_REGLAS)
 
     override fun tiradaSugerida() = pool { agregar(TipoDado.D6, 5) }
 
@@ -206,15 +211,17 @@ object YearZero : SistemaReglas {
         val panico = d6.any { it.esEspecial && it.valor == 1 }
         val unosBase = d6.count { !it.esEspecial && it.valor == 1 }
         val (nivel, titulo) = when {
-            seises.size >= 2 -> NivelResultado.EXITO_CRITICO to "Éxito +${contar(seises.size - 1, "efecto", "efectos")}"
-            seises.size == 1 -> NivelResultado.EXITO to "Éxito"
-            else -> NivelResultado.FALLO to "Fallo"
+            seises.size >= 2 -> NivelResultado.EXITO_CRITICO to Texto.plural(Clave.SEIS_EXITO_EFECTOS, seises.size - 1)
+            seises.size == 1 -> NivelResultado.EXITO to Texto.de(Clave.RESULTADO_EXITO)
+            else -> NivelResultado.FALLO to Texto.de(Clave.RESULTADO_FALLO)
         }
-        val detalle = buildList {
-            add(contar(seises.size, "seis", "seises"))
-            if (unosBase > 0) add("${contar(unosBase, "uno", "unos")} al forzar")
-            if (panico) add("¡PÁNICO!")
-        }.joinToString(" · ")
+        val detalle = Texto.unido(
+            listOfNotNull(
+                Texto.plural(Clave.SEIS_SEISES, seises.size),
+                if (unosBase > 0) Texto.plural(Clave.SEIS_UNOS_AL_FORZAR, unosBase) else null,
+                if (panico) Texto.de(Clave.SEIS_PANICO) else null
+            )
+        )
         return Veredicto(
             if (panico && nivel == NivelResultado.FALLO) NivelResultado.FALLO_CRITICO else nivel,
             titulo, detalle, seises.size, seises.map { it.dado.id }.toSet()

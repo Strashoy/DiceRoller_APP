@@ -16,9 +16,24 @@ sealed interface Texto {
      */
     data class Literal(val texto: String) : Texto
 
+    /**
+     * Un número con su palabra en singular o plural según el idioma ("1 éxito" / "3 éxitos", "1 success" /
+     * "3 successes"). La clave apunta a un `<plurals>` de `strings.xml`; [cantidad] elige la forma y
+     * [args] llena los `%1$d`, `%2$d`… (el primero suele ser la misma cantidad).
+     */
+    data class Plural(val clave: Clave, val cantidad: Int, val args: List<Any> = listOf(cantidad)) : Texto
+
+    /** Varias partes en una sola línea ("2 seises · 1 uno al forzar"), cada una traducida por separado. */
+    data class Unido(val partes: List<Texto>, val separador: String = " · ") : Texto
+
     companion object {
         val VACIO: Texto = Literal("")
         fun de(clave: Clave, vararg args: Any): Texto = DeClave(clave, args.toList())
+        /** `plural(Clave.POOL_EXITOS_DE, 3, 5)` → "3 éxitos de 5": la cantidad va primero y elige la forma. */
+        fun plural(clave: Clave, cantidad: Int, vararg mas: Any): Texto = Plural(clave, cantidad, listOf<Any>(cantidad) + mas)
+        /** Une las partes no vacías; con una sola, la devuelve tal cual. */
+        fun unido(partes: List<Texto>, separador: String = " · "): Texto =
+            partes.filter { it != VACIO }.let { if (it.size == 1) it[0] else Unido(it, separador) }
     }
 }
 
@@ -44,4 +59,57 @@ enum class Clave {
     FITD_EXITO_TOTAL,
     FITD_FALTAN_D6,
     FITD_DADO_CLAVE,
+
+    // Pool de éxitos (tanda 2): compartidos
+    RESULTADO_EXITO,
+    POOL_PIFIA,
+    POOL_EXITO_EXCEPCIONAL,
+    /** `<plurals>`: "%1$d éxitos de %2$d". */
+    POOL_EXITOS_DE,
+
+    // Conteo de éxitos en d10 (tres variantes del catálogo)
+    SISTEMA_POOL_UNOS_RESTAN,
+    SISTEMA_POOL_UNOS_RESTAN_CORTO,
+    SISTEMA_POOL_10_EXPLOTA,
+    SISTEMA_POOL_10_EXPLOTA_CORTO,
+    SISTEMA_POOL_10_DOBLE,
+    SISTEMA_POOL_10_DOBLE_CORTO,
+    POOL_REGLAS_BASE,
+    POOL_REGLAS_DOBLE,
+    POOL_REGLAS_UNOS,
+    POOL_REGLAS_EXPLOTA,
+    POOL_REGLAS_EXCEPCIONAL,
+
+    // Pool de d6 con hits
+    SISTEMA_POOL_HITS,
+    SISTEMA_POOL_HITS_CORTO,
+    SISTEMA_POOL_6_EXPLOTA,
+    SISTEMA_POOL_6_EXPLOTA_CORTO,
+    HITS_REGLAS,
+    HITS_REGLA_DEL_SEIS,
+    HITS_GLITCH_CRITICO,
+    HITS_EXITO_GLITCH,
+    HITS_FALLO_GLITCH,
+    /** `<plurals>`: "%1$d hits de %2$d". */
+    HITS_DE,
+
+    // Pool de d10 con dados de riesgo
+    SISTEMA_POOL_RIESGO,
+    SISTEMA_POOL_RIESGO_CORTO,
+    RIESGO_REGLAS,
+    RIESGO_CRITICO,
+    RIESGO_FALLO,
+    RIESGO_FALLO_TOTAL,
+
+    // Pool de d6, éxito con 6
+    SISTEMA_POOL_SEIS,
+    SISTEMA_POOL_SEIS_CORTO,
+    SEIS_REGLAS,
+    /** `<plurals>`: "Éxito +%1$d efectos". */
+    SEIS_EXITO_EFECTOS,
+    /** `<plurals>`: "%1$d seises". */
+    SEIS_SEISES,
+    /** `<plurals>`: "%1$d unos al forzar". */
+    SEIS_UNOS_AL_FORZAR,
+    SEIS_PANICO,
 }

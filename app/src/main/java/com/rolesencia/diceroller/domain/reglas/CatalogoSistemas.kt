@@ -15,20 +15,22 @@ import com.rolesencia.diceroller.domain.reglas.sistemas.Shadowrun
 import com.rolesencia.diceroller.domain.reglas.sistemas.SumaLibre
 import com.rolesencia.diceroller.domain.reglas.sistemas.VampiroV5
 import com.rolesencia.diceroller.domain.reglas.sistemas.YearZero
+import com.rolesencia.diceroller.domain.texto.Clave
+import com.rolesencia.diceroller.domain.texto.Texto
 
 /** Todos los sistemas que ofrece la app, en el orden en que aparecen en el selector. */
 object CatalogoSistemas {
 
     val MUNDO_DE_TINIEBLAS = ConteoExitos(
-        id = "wod", nombreEs = "Pool de d10, los 1 restan", nombreCortoEs = "d10 · 1 restan",
+        id = "wod", nombre = Texto.de(Clave.SISTEMA_POOL_UNOS_RESTAN), nombreCorto = Texto.de(Clave.SISTEMA_POOL_UNOS_RESTAN_CORTO),
         tipo = TipoDado.D10, umbral = 6, unosRestan = true
     )
     val CRONICAS_DE_LA_OSCURIDAD = ConteoExitos(
-        id = "cofd", nombreEs = "Pool de d10, 10 explota", nombreCortoEs = "d10 · 10 explota",
+        id = "cofd", nombre = Texto.de(Clave.SISTEMA_POOL_10_EXPLOTA), nombreCorto = Texto.de(Clave.SISTEMA_POOL_10_EXPLOTA_CORTO),
         tipo = TipoDado.D10, umbral = 8, explotaCon = 10, excepcional = 5
     )
     val EXALTED = ConteoExitos(
-        id = "exalted", nombreEs = "Pool de d10, 10 doble", nombreCortoEs = "d10 · 10 doble",
+        id = "exalted", nombre = Texto.de(Clave.SISTEMA_POOL_10_DOBLE), nombreCorto = Texto.de(Clave.SISTEMA_POOL_10_DOBLE_CORTO),
         tipo = TipoDado.D10, umbral = 7, dobleCon = 10, dadosIniciales = 7
     )
 

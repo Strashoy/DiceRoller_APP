@@ -13,4 +13,72 @@
     <string name="fitd_exito_total">Éxito total</string>
     <string name="fitd_faltan_d6">Faltan d6</string>
     <string name="fitd_dado_clave">Dado clave: %1$d</string>
+
+    <!-- Pool de éxitos (tanda 2 del inglés): compartidos -->
+    <string name="resultado_exito">Éxito</string>
+    <string name="pool_pifia">¡Pifia!</string>
+    <string name="pool_exito_excepcional">Éxito excepcional</string>
+    <plurals name="pool_exitos_de">
+        <item quantity="one">%1$d éxito de %2$d</item>
+        <item quantity="many">%1$d éxitos de %2$d</item>
+        <item quantity="other">%1$d éxitos de %2$d</item>
+    </plurals>
+
+    <!-- Conteo de éxitos en d10 -->
+    <string name="sistema_pool_unos_restan">Pool de d10, los 1 restan</string>
+    <string name="sistema_pool_unos_restan_corto">d10 · 1 restan</string>
+    <string name="sistema_pool_10_explota">Pool de d10, 10 explota</string>
+    <string name="sistema_pool_10_explota_corto">d10 · 10 explota</string>
+    <string name="sistema_pool_10_doble">Pool de d10, 10 doble</string>
+    <string name="sistema_pool_10_doble_corto">d10 · 10 doble</string>
+    <string name="pool_reglas_base">Pool de %1$s: cada dado con %2$d o más es un éxito.</string>
+    <string name="pool_reglas_doble">Los %1$d+ cuentan doble.</string>
+    <string name="pool_reglas_unos">Cada 1 resta un éxito; sin éxitos y con algún 1 es pifia.</string>
+    <string name="pool_reglas_explota">Los %1$d+ se vuelven a lanzar.</string>
+    <string name="pool_reglas_excepcional">%1$d+ éxitos: excepcional.</string>
+
+    <!-- Pool de d6 con hits -->
+    <string name="sistema_pool_hits">Pool de d6, hits con 5–6</string>
+    <string name="sistema_pool_hits_corto">d6 · hits 5–6</string>
+    <string name="sistema_pool_6_explota">Pool de d6, 6 explota</string>
+    <string name="sistema_pool_6_explota_corto">d6 · 6 explota</string>
+    <string name="hits_reglas">Pool de d6: cada 5 o 6 es un hit. Si más de la mitad son 1: glitch. Glitch sin hits: glitch crítico.</string>
+    <string name="hits_regla_del_seis">Regla del Seis: los 6 se vuelven a lanzar.</string>
+    <string name="hits_glitch_critico">¡Glitch crítico!</string>
+    <string name="hits_exito_glitch">Éxito con glitch</string>
+    <string name="hits_fallo_glitch">Fallo con glitch</string>
+    <plurals name="hits_de">
+        <item quantity="one">%1$d hit de %2$d</item>
+        <item quantity="many">%1$d hits de %2$d</item>
+        <item quantity="other">%1$d hits de %2$d</item>
+    </plurals>
+
+    <!-- Pool de d10 con dados de riesgo -->
+    <string name="sistema_pool_riesgo">Pool de d10 con dados de riesgo</string>
+    <string name="sistema_pool_riesgo_corto">d10 · riesgo</string>
+    <string name="riesgo_reglas">Pool de d10: 6+ es éxito. Cada par de 10 vale 4 éxitos (crítico). Los dados especiales son de riesgo: crítico con un 10 de riesgo = crítico con riesgo; fallo con un 1 de riesgo = fallo con riesgo.</string>
+    <string name="riesgo_critico">Crítico con riesgo</string>
+    <string name="riesgo_fallo">Fallo con riesgo</string>
+    <string name="riesgo_fallo_total">Fallo total</string>
+
+    <!-- Pool de d6, éxito con 6 -->
+    <string name="sistema_pool_seis">Pool de d6, éxito con 6</string>
+    <string name="sistema_pool_seis_corto">d6 · éxito con 6</string>
+    <string name="seis_reglas">Pool de d6: cada 6 es un éxito; los 6 extra compran efectos. Dados especiales = Estrés: un 1 en ellos provoca Pánico.</string>
+    <plurals name="seis_exito_efectos">
+        <item quantity="one">Éxito +%1$d efecto</item>
+        <item quantity="many">Éxito +%1$d efectos</item>
+        <item quantity="other">Éxito +%1$d efectos</item>
+    </plurals>
+    <plurals name="seis_seises">
+        <item quantity="one">%1$d seis</item>
+        <item quantity="many">%1$d seises</item>
+        <item quantity="other">%1$d seises</item>
+    </plurals>
+    <plurals name="seis_unos_al_forzar">
+        <item quantity="one">%1$d uno al forzar</item>
+        <item quantity="many">%1$d unos al forzar</item>
+        <item quantity="other">%1$d unos al forzar</item>
+    </plurals>
+    <string name="seis_panico">¡PÁNICO!</string>
 </resources>

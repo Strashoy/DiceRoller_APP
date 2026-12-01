@@ -19,8 +19,10 @@ class NombresSinMarcasTest {
 
     @Test
     fun ningun_nombre_visible_usa_una_marca() {
+        // Se revisa el nombre ya traducido, en los dos idiomas (los sistemas migrados no usan nombreEs).
+        val traductores = listOf(TraductorDePrueba("values"), TraductorDePrueba("values-en"))
         CatalogoSistemas.todos.forEach { s ->
-            listOf(s.nombreEs, s.nombreCortoEs).forEach { nombre ->
+            traductores.flatMap { t -> listOf(t.traducir(s.nombre), t.traducir(s.nombreCorto)) }.forEach { nombre ->
                 val minuscula = nombre.lowercase()
                 marcas.forEach { marca -> assertTrue("\"$nombre\" (${s.id}) usa la marca \"$marca\"", marca !in minuscula) }
             }
