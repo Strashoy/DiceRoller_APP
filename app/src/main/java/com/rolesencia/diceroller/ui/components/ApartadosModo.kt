@@ -1,5 +1,7 @@
 package com.rolesencia.diceroller.ui.components
 
+import androidx.compose.ui.res.stringResource
+import com.rolesencia.diceroller.R
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -52,13 +54,13 @@ private fun Pasos(vararg pasos: String) {
 /** Apartado del MODO 1. */
 @Composable
 fun ApartadoFisicaReal(metricas: MetricasTirada?) {
-    Tarjeta("Física real · el número lo decide la simulación") {
+    Tarjeta(stringResource(R.string.ui_m1_titulo)) {
         Pasos(
-            "Al lanzar se crean los cuerpos rígidos con un impulso al azar (o el de tu gesto).",
-            "Cada cuadro avanza la física en sub-pasos fijos de 1/240 s: gravedad, choques, rebotes y fricción.",
-            "Lo que ves es exactamente lo que calcula el motor: no hay animación preparada.",
-            "Garantías: si un dado queda montado se lo empuja; si no se apoya en 8 s, se lo asienta.",
-            "Cuando todos duermen, se LEE la cara superior de cada dado. Ese es el resultado."
+            stringResource(R.string.ui_m1_p1),
+            stringResource(R.string.ui_m1_p2),
+            stringResource(R.string.ui_m1_p3),
+            stringResource(R.string.ui_m1_p4),
+            stringResource(R.string.ui_m1_p5)
         )
         TarjetaMetricas(metricas?.takeIf { it.sesion.modo == ModoDecision.FISICA_REAL })
     }
@@ -76,16 +78,16 @@ fun ApartadoPredeterminado(
     onCiclarValor: (Int) -> Unit,
     metricas: MetricasTirada?
 ) {
-    Tarjeta("Resultado predeterminado · el número se decide antes") {
+    Tarjeta(stringResource(R.string.ui_m2_titulo)) {
         Pasos(
-            "Se decide el número de cada dado: al azar o elegido por vos.",
-            "Se simula TODA la tirada sin dibujarla (pre-simulación). Esto es la demora antes de ver movimiento.",
-            "Se mira qué cara dejó la física y se busca la rotación de simetría del dado que lleva tu número a esa posición.",
-            "Se reproduce la grabación con esa rotación aplicada desde el primer cuadro: mismos choques y sonidos, otro número impreso arriba."
+            stringResource(R.string.ui_m2_p1),
+            stringResource(R.string.ui_m2_p2),
+            stringResource(R.string.ui_m2_p3),
+            stringResource(R.string.ui_m2_p4)
         )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Switch(checked = elegirValores, onCheckedChange = { onToggleElegir() }, enabled = habilitado)
-            Text(if (elegirValores) "Valores elegidos (tocá un dado para cambiarlo)" else "Valores sorteados al azar", fontSize = 13.sp)
+            Text(if (elegirValores) stringResource(R.string.ui_m2_elegidos) else stringResource(R.string.ui_m2_azar), fontSize = 13.sp)
         }
         if (elegirValores) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -113,7 +115,7 @@ fun ApartadoPredeterminado(
 @Composable
 private fun TarjetaMetricas(m: MetricasTirada?) {
     if (m == null) {
-        Text("Lanzá para medir la demora y ver el detalle.", fontSize = 12.sp, color = Ivory.copy(alpha = 0.6f))
+        Text(stringResource(R.string.ui_met_lanza), fontSize = 12.sp, color = Ivory.copy(alpha = 0.6f))
         return
     }
     val s = m.sesion
@@ -121,21 +123,23 @@ private fun TarjetaMetricas(m: MetricasTirada?) {
         Modifier.fillMaxWidth().background(Ivory.copy(alpha = 0.06f), RoundedCornerShape(8.dp)).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Text("Medición de la última tirada", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-        s.preSimulacionMs?.let { Text("Pre-simulación: $it ms de cálculo", fontSize = 13.sp) }
-        Text("Preparación (del toque a la sesión lista): ${m.preparacionMs ?: "—"} ms", fontSize = 13.sp)
-        Text("Del toque al primer cuadro en movimiento: ${m.latenciaPrimerMovimientoMs ?: "—"} ms", fontSize = 13.sp)
-        Text("Tirada completa: ${m.duracionTotalMs} ms · ${"%.2f".format(s.segundosSimulados)} s simulados en ${s.pasos} pasos", fontSize = 13.sp)
-        if (m.rondas > 1) Text("Rondas (dados que explotaron): ${m.rondas}", fontSize = 13.sp)
+        Text(stringResource(R.string.ui_met_titulo), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        s.preSimulacionMs?.let { Text(stringResource(R.string.ui_met_presim, it.toInt()), fontSize = 13.sp) }
+        Text(stringResource(R.string.ui_met_preparacion, m.preparacionMs?.toString() ?: "—"), fontSize = 13.sp)
+        Text(stringResource(R.string.ui_met_latencia, m.latenciaPrimerMovimientoMs?.toString() ?: "—"), fontSize = 13.sp)
+        Text(stringResource(R.string.ui_met_completa, m.duracionTotalMs?.toString() ?: "—", "%.2f".format(s.segundosSimulados), s.pasos.toInt()), fontSize = 13.sp)
+        if (m.rondas > 1) Text(stringResource(R.string.ui_met_rondas, m.rondas), fontSize = 13.sp)
         Text(
-            "Garantías aplicadas: ${s.empujones} empujón(es), " +
-                (if (s.golpecitos > 0) "${s.golpecitos} golpecito(s) a la torre, " else "") +
-                "${s.forzados} asentado(s) a la fuerza",
+            stringResource(
+                R.string.ui_met_garantias, s.empujones,
+                if (s.golpecitos > 0) stringResource(R.string.ui_met_golpecitos, s.golpecitos) else "", s.forzados
+            ),
             fontSize = 13.sp
         )
         Text(
-            "Sonido: ${m.sonido.eventos} choques → ${m.sonido.disparos} reproducciones, " +
-                "${m.sonido.tomasDistintas}/${m.sonido.tomasTotales} tomas distintas",
+            stringResource(
+                R.string.ui_met_sonido, m.sonido.eventos, m.sonido.disparos, m.sonido.tomasDistintas, m.sonido.tomasTotales
+            ),
             fontSize = 13.sp
         )
         s.detalle.forEach { Text("• $it", fontSize = 12.sp, color = Ivory.copy(alpha = 0.8f)) }

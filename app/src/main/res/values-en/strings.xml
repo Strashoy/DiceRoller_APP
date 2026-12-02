@@ -221,4 +221,101 @@
     <string name="ui_desc_dado_salio">, rolled %1$s</string>
     <string name="ui_desc_dado_agregar">. Tap to add</string>
     <string name="ui_desc_dado_quitar">, hold to remove</string>
+
+    <!-- Tanda 4b: apartado Discord -->
+    <string name="ui_dc_enviar">Send rolls to Discord</string>
+    <string name="ui_dc_enviar_detalle">Every result shows up in your table\'s channel</string>
+    <string name="ui_dc_webhook">Channel webhook</string>
+    <string name="ui_cambiar">Change</string>
+    <string name="ui_dc_no_parece">That does not look like a Discord webhook</string>
+    <string name="ui_dc_como_copiar">In Discord: Edit channel → Integrations → Webhooks → Copy URL</string>
+    <string name="ui_pegar">Paste</string>
+    <string name="ui_cancelar">Cancel</string>
+    <string name="ui_dc_quitar_webhook">Remove the webhook</string>
+    <string name="ui_dc_tu_nombre">Your name at the table</string>
+    <string name="ui_dc_ejemplo_nombre">E.g.: Thorin</string>
+    <string name="ui_dc_nombre_ayuda">Your character or your name: this is how your rolls appear in the channel</string>
+    <string name="ui_dc_nombre_invalido">Discord does not accept names with “discord” or “clyde”</string>
+    <string name="ui_dc_foto">Attach a picture of the roll</string>
+    <string name="ui_dc_foto_detalle">The dice just as they landed on your table, with the result on top</string>
+    <string name="ui_dc_gif">Animated roll (GIF)</string>
+    <string name="ui_dc_gif_nunca">Never</string>
+    <string name="ui_dc_gif_criticos">Criticals</string>
+    <string name="ui_dc_gif_siempre">Always</string>
+    <string name="ui_dc_gif_detalle">Instead of the picture, the roll plays inside Discord. It is much heavier than the picture and takes a few seconds to send. “Criticals”: only on criticals and fumbles.</string>
+    <string name="ui_dc_enviar_prueba">Send test</string>
+    <string name="ui_dc_prueba_en_curso">Sending…</string>
+    <string name="ui_dc_prueba_llego">It arrived. Check the channel.</string>
+    <string name="ui_dc_prueba_sin_conexion">No connection. Try again.</string>
+    <string name="ui_dc_prueba_webhook_invalido">Discord does not recognize that webhook. Copy it again.</string>
+    <string name="ui_dc_prueba_rechazada">Discord rejected the message.</string>
+    <string name="ui_dc_pie">Rolls are always saved on the phone. Offline, they wait up to 10 minutes to be posted; after that they are not sent. Hidden rolls (hold ROLL) and rolls with hand-picked values are never posted.</string>
+
+    <!-- Tanda 4b: modos (quién decide el número) -->
+    <string name="ui_m1_titulo">Real physics · the simulation decides the number</string>
+    <string name="ui_m1_p1">When you roll, the rigid bodies are created with a random push (or the one from your gesture).</string>
+    <string name="ui_m1_p2">Each frame advances the physics in fixed 1/240 s sub-steps: gravity, collisions, bounces and friction.</string>
+    <string name="ui_m1_p3">What you see is exactly what the engine computes: there is no canned animation.</string>
+    <string name="ui_m1_p4">Safeguards: a die stuck on another is nudged; if it has not settled in 8 s, it is set down.</string>
+    <string name="ui_m1_p5">When all dice are at rest, the top face of each one is READ. That is the result.</string>
+    <string name="ui_m2_titulo">Preset result · the number is decided first</string>
+    <string name="ui_m2_p1">The number of each die is decided: at random or chosen by you.</string>
+    <string name="ui_m2_p2">The WHOLE roll is simulated without drawing it (pre-simulation). That is the delay before anything moves.</string>
+    <string name="ui_m2_p3">It checks which face the physics left on top and finds the die\'s symmetry rotation that brings your number there.</string>
+    <string name="ui_m2_p4">The recording plays with that rotation applied from the first frame: same hits and sounds, a different number on top.</string>
+    <string name="ui_m2_elegidos">Chosen values (tap a die to change it)</string>
+    <string name="ui_m2_azar">Random values</string>
+    <string name="ui_met_lanza">Roll to measure the delay and see the details.</string>
+    <string name="ui_met_titulo">Last roll measurements</string>
+    <string name="ui_met_presim">Pre-simulation: %1$d ms of computing</string>
+    <string name="ui_met_preparacion">Setup (from tap to session ready): %1$s ms</string>
+    <string name="ui_met_latencia">From tap to first moving frame: %1$s ms</string>
+    <string name="ui_met_completa">Full roll: %1$s ms · %2$s s simulated in %3$d steps</string>
+    <string name="ui_met_rondas">Rounds (exploding dice): %1$d</string>
+    <string name="ui_met_garantias">Safeguards applied: %1$d nudge(s), %2$s%3$d forced to settle</string>
+    <string name="ui_met_golpecitos">%1$d tap(s) on the tower, </string>
+    <string name="ui_met_sonido">Sound: %1$d hits → %2$d plays, %3$d/%4$d distinct takes</string>
+
+    <!-- Tanda 4b: hoja Pro y probador -->
+    <string name="pro_la_torre_x">the %1$s</string>
+    <string name="pro_probador_subtitulo">Preview on your table · Pro</string>
+    <string name="pro_probar">Roll with it</string>
+    <string name="pro_agotado">You already tried it today</string>
+    <string name="pro_ayuda_agotado">Looking is unlimited. Tomorrow you can roll with it again.</string>
+    <string name="pro_volver">Back</string>
+    <string name="pro_etiqueta">DADO DICE PRO</string>
+    <string name="pro_titulo">Your table, your way.</string>
+    <string name="pro_bajada">Unlock %1$s, 5 more fonts and everything Pro.</string>
+    <string name="pro_beneficio_gemas">Gem, metal and marble dice</string>
+    <string name="pro_beneficio_imagenes">Your images on every face</string>
+    <string name="pro_beneficio_torres">Castle and leather towers</string>
+    <string name="pro_tranquilidad">One-time payment. No subscription, no ads. Yours forever.</string>
+    <string name="pro_por_que">Dado Dice is made by Rolesencia, an indie studio from Argentina. No ads, no subscriptions: this purchase is what keeps it going.</string>
+    <string name="pro_descuento">−%1$d%% launch discount</string>
+    <string name="pro_comprar">Buy Pro</string>
+    <string name="pro_ahora_no">Not now</string>
+    <string name="pro_restaurar">Already bought it? Restore</string>
+    <string name="pro_cargando_precio">Loading price…</string>
+    <string name="pro_mas_abajo">Swipe to see more</string>
+    <string name="pro_pago_pendiente">Payment in progress…</string>
+    <string name="pro_ayuda_pendiente">Pro turns on by itself once Google confirms it.</string>
+    <string name="pro_sin_producto">Not available right now</string>
+
+    <!-- Tanda 4b: selector de skins -->
+    <string name="ui_especial">special</string>
+    <string name="ui_crear_skin">+  Create skin</string>
+    <string name="ui_elegi_color">Choose the dice color</string>
+    <string name="cat_por_tipo">One color per die type</string>
+    <string name="cat_clasicos">Classic colors</string>
+    <string name="cat_especiales">Effects</string>
+    <string name="cat_gemas">Gems</string>
+    <string name="cat_metales">Metals</string>
+    <string name="cat_tematicos">Themed</string>
+    <string name="cat_sistema">By game system</string>
+    <string name="cat_personalizadas">My skins</string>
+
+    <!-- Tanda 4b: licencias -->
+    <string name="lic_intro">Dado Dice uses mechanics from games published under open licenses. These are their notices, as those licenses require.</string>
+    <string name="lic_bitd_no_avalado">Blades in the Dark™ is a trademark of One Seven Design. Dado Dice is not endorsed by One Seven Design.</string>
+    <string name="lic_no_afiliado">Dado Dice is not affiliated with or endorsed by any of these publishers. System names are used only to say which rules each mode rolls with.</string>
 </resources>

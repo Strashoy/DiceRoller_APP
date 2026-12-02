@@ -1,5 +1,7 @@
 package com.rolesencia.diceroller.ui.skins
 
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
 import com.rolesencia.pro.ui.Candado
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -140,7 +142,7 @@ fun SelectorSkin(
                 Text(" ▾", color = DoradoLegendario)
             }
             Text(skinActual.nombre, fontSize = 11.sp, color = Ivory, textAlign = TextAlign.Center, maxLines = 2)
-            if (especial) Text("especial", fontSize = 10.sp, color = Color(0xFFFF5252))
+            if (especial) Text(stringResource(R.string.ui_especial), fontSize = 10.sp, color = Color(0xFFFF5252))
         }
 
         DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
@@ -149,7 +151,7 @@ fun SelectorSkin(
                 onClick = { abierto = false; onCrear() },
                 border = BorderStroke(1.dp, DoradoLegendario),
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
-            ) { Text("+  Crear skin", color = DoradoLegendario, fontWeight = FontWeight.Bold) }
+            ) { Text(stringResource(R.string.ui_crear_skin), color = DoradoLegendario, fontWeight = FontWeight.Bold) }
             // Las opciones de la mesa (especial, skins del sistema) viven en el creador, pestaña Opciones (29/11).
             val grupos = listOf(
                 CategoriaSkin.PERSONALIZADAS to personalizadas,
@@ -162,14 +164,14 @@ fun SelectorSkin(
                 CategoriaSkin.SISTEMA to CatalogoSkins.porSistema
             )
             Text(
-                "Elegí el color de los dados",
+                stringResource(R.string.ui_elegi_color),
                 fontSize = 11.sp, color = Ivory.copy(alpha = 0.6f),
                 modifier = Modifier.padding(start = 16.dp, top = 8.dp)
             )
             grupos.filter { it.second.isNotEmpty() }.forEach { (categoria, skins) ->
                 HorizontalDivider()
                 Text(
-                    categoria.titulo,
+                    stringResource(resCategoria(categoria)),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = DoradoLegendario,
@@ -201,4 +203,17 @@ fun SelectorSkin(
             }
         }
     }
+}
+
+/** El título de cada grupo del selector, en el idioma de la app. */
+@StringRes
+fun resCategoria(c: CategoriaSkin): Int = when (c) {
+    CategoriaSkin.POR_TIPO -> R.string.cat_por_tipo
+    CategoriaSkin.CLASICOS -> R.string.cat_clasicos
+    CategoriaSkin.ESPECIALES -> R.string.cat_especiales
+    CategoriaSkin.GEMAS -> R.string.cat_gemas
+    CategoriaSkin.METALES -> R.string.cat_metales
+    CategoriaSkin.TEMATICOS -> R.string.cat_tematicos
+    CategoriaSkin.SISTEMA -> R.string.cat_sistema
+    CategoriaSkin.PERSONALIZADAS -> R.string.cat_personalizadas
 }

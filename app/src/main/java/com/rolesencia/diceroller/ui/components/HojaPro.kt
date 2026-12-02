@@ -1,5 +1,11 @@
 package com.rolesencia.diceroller.ui.components
 
+import android.content.Context
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.rolesencia.diceroller.R
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -23,46 +29,66 @@ sealed interface ObjetivoPro {
     data class Torre(val id: String) : ObjetivoPro
 }
 
+/** El texto con el nombre completo de una torre ("Castillo de piedra" / "Stone castle"). */
+@StringRes
+fun resTorre(id: String): Int = when (id) {
+    "madera" -> R.string.torre_madera
+    "castillo" -> R.string.torre_castillo
+    else -> R.string.torre_cuero
+}
+
 /** Nombre para una frase: "Desbloqueá {la torre Castillo de piedra} y todo lo Pro." */
-fun ObjetivoPro.nombre(): String = when (this) {
+fun ObjetivoPro.nombre(contexto: Context): String = when (this) {
     is ObjetivoPro.Skin -> skin.nombre
-    is ObjetivoPro.Torre -> "la torre " + ModelosTorre.nombre(id)
+    is ObjetivoPro.Torre -> contexto.getString(R.string.pro_la_torre_x, contexto.getString(resTorre(id)))
 }
 
 /** Nombre solo, para el título del probador y el aviso: "Castillo de piedra". */
-fun ObjetivoPro.titulo(): String = when (this) {
+fun ObjetivoPro.titulo(contexto: Context): String = when (this) {
     is ObjetivoPro.Skin -> skin.nombre
-    is ObjetivoPro.Torre -> ModelosTorre.nombre(id)
+    is ObjetivoPro.Torre -> contexto.getString(resTorre(id))
 }
 
 /** "Tirar con ella" sirve para una skin y para una torre ("la" torre). */
-val textosProbadorDadoDice = TextosProbador(
-    subtitulo = "Vista previa en tu mesa · Pro",
-    probar = "Tirar con ella",
-    agotado = "Ya la probaste hoy",
-    ayudaAgotado = "Mirarla es ilimitado. Mañana podés volver a tirar con ella."
+@Composable
+fun textosProbadorDadoDice() = TextosProbador(
+    subtitulo = stringResource(R.string.pro_probador_subtitulo),
+    probar = stringResource(R.string.pro_probar),
+    agotado = stringResource(R.string.pro_agotado),
+    ayudaAgotado = stringResource(R.string.pro_ayuda_agotado),
+    verPro = stringResource(R.string.ui_ver_pro),
+    volver = stringResource(R.string.pro_volver)
 )
 
 /**
  * Hoja de venta de Dado Dice. **Textos: BORRADOR 29/11** (Grimorio,
  * OUTPUTS/2026-11-29-dado-dice-texto-venta-pro.md); la versión final la decide Lucas.
  */
+@Composable
 fun ofertaDadoDice(objetivo: ObjetivoPro, porcentajeDescuento: Int? = null) = OfertaPro(
-    etiqueta = "DADO DICE PRO",
-    titulo = "Tu mesa, a tu manera.",
+    etiqueta = stringResource(R.string.pro_etiqueta),
+    titulo = stringResource(R.string.pro_titulo),
     // Opción A elegida por Lucas (29/11): 3 beneficios de 6 palabras o menos con ícono (Gate Visual punto 8);
     // las tipografías van en la bajada.
-    bajada = "Desbloqueá ${objetivo.nombre()}, 5 tipografías más y todo lo Pro.",
+    bajada = stringResource(R.string.pro_bajada, objetivo.nombre(LocalContext.current)),
     beneficios = listOf(
-        BeneficioPro("Dados de gema, metal y mármol", IconosDadoDice.gema),
-        BeneficioPro("Tus imágenes en cada cara", IconosDadoDice.imagen),
-        BeneficioPro("Torres de castillo y cuero", IconosDadoDice.torre)
+        BeneficioPro(stringResource(R.string.pro_beneficio_gemas), IconosDadoDice.gema),
+        BeneficioPro(stringResource(R.string.pro_beneficio_imagenes), IconosDadoDice.imagen),
+        BeneficioPro(stringResource(R.string.pro_beneficio_torres), IconosDadoDice.torre)
     ),
-    tranquilidad = "Pago único. Sin suscripción y sin anuncios. Es tuyo para siempre.",
+    tranquilidad = stringResource(R.string.pro_tranquilidad),
     // Sin prometer contenido futuro: lo que se ve es lo que se compra (Poda Radical).
-    porQue = "Dado Dice lo hace Rolesencia, un estudio indie de Argentina. Sin anuncios ni suscripciones: esta compra es lo que lo sostiene.",
+    porQue = stringResource(R.string.pro_por_que),
     // El porcentaje lo da la oferta configurada en Play Console (−40 % de lanzamiento, decidido el 26/11).
-    etiquetaDescuento = porcentajeDescuento?.let { "−$it % de lanzamiento" }
+    etiquetaDescuento = porcentajeDescuento?.let { stringResource(R.string.pro_descuento, it) },
+    comprar = stringResource(R.string.pro_comprar),
+    ahoraNo = stringResource(R.string.pro_ahora_no),
+    restaurar = stringResource(R.string.pro_restaurar),
+    cargandoPrecio = stringResource(R.string.pro_cargando_precio),
+    masAbajo = stringResource(R.string.pro_mas_abajo),
+    pagoPendiente = stringResource(R.string.pro_pago_pendiente),
+    ayudaPendiente = stringResource(R.string.pro_ayuda_pendiente),
+    sinProducto = stringResource(R.string.pro_sin_producto)
 )
 
 /** Íconos de los beneficios Pro, dibujados en código (como el candado del kit): gema, imagen y torre. */

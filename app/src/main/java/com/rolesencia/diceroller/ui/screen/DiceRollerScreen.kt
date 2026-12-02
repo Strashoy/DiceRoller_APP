@@ -1,5 +1,6 @@
 package com.rolesencia.diceroller.ui.screen
 
+import com.rolesencia.diceroller.ui.components.resTorre
 import androidx.compose.ui.res.stringResource
 import androidx.annotation.StringRes
 import com.rolesencia.diceroller.ui.components.HojaLicencias
@@ -323,7 +324,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
         if (!rodando && probado != null) {
             avisos.currentSnackbarData?.dismiss()
             val r = avisos.showSnackbar(
-                contextoTextos.getString(R.string.ui_asi_se_ve_con, probado.titulo()), actionLabel = contextoTextos.getString(R.string.ui_ver_pro),
+                contextoTextos.getString(R.string.ui_asi_se_ve_con, probado.titulo(contextoTextos)), actionLabel = contextoTextos.getString(R.string.ui_ver_pro),
                 duration = SnackbarDuration.Long
             )
             // Después de la tirada de prueba, la venta a un toque: abre el probador con la hoja ya arriba.
@@ -540,8 +541,8 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
             BackHandler(enabled = !ventaAbierta) { objetivoPro = null }
             Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } })
             BarraProbador(
-                titulo = objetivo.titulo(),
-                textos = textosProbadorDadoDice,
+                titulo = objetivo.titulo(LocalContext.current),
+                textos = textosProbadorDadoDice(),
                 onVerPro = { ventaAbierta = true },
                 onVolver = { objetivoPro = null },
                 // Una tirada de prueba por skin o torre por día (opción C). Al tirar se sale del probador.
@@ -746,13 +747,7 @@ private fun nombreCortoEscenario(id: String?): Int = when (id) {
 
 /** Nombre completo de una torre en el idioma de la app ("Castillo de piedra" / "Stone castle"). */
 @Composable
-fun nombreTorre(id: String): String = stringResource(
-    when (id) {
-        "madera" -> R.string.torre_madera
-        "castillo" -> R.string.torre_castillo
-        else -> R.string.torre_cuero
-    }
-)
+fun nombreTorre(id: String): String = stringResource(resTorre(id))
 
 /** Botón tipo "píldora" translúcido: se lee sobre la mesa sin taparla. */
 @Composable

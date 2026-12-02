@@ -234,4 +234,101 @@
     <string name="ui_desc_dado_salio">, salió %1$s</string>
     <string name="ui_desc_dado_agregar">. Tocá para agregar</string>
     <string name="ui_desc_dado_quitar">, mantené para quitar</string>
+
+    <!-- Tanda 4b: apartado Discord -->
+    <string name="ui_dc_enviar">Enviar las tiradas a Discord</string>
+    <string name="ui_dc_enviar_detalle">Cada resultado aparece en el canal de la mesa</string>
+    <string name="ui_dc_webhook">Webhook del canal</string>
+    <string name="ui_cambiar">Cambiar</string>
+    <string name="ui_dc_no_parece">No parece un webhook de Discord</string>
+    <string name="ui_dc_como_copiar">En Discord: Editar canal → Integraciones → Webhooks → Copiar URL</string>
+    <string name="ui_pegar">Pegar</string>
+    <string name="ui_cancelar">Cancelar</string>
+    <string name="ui_dc_quitar_webhook">Quitar el webhook</string>
+    <string name="ui_dc_tu_nombre">Tu nombre en la mesa</string>
+    <string name="ui_dc_ejemplo_nombre">Ej.: Thorin</string>
+    <string name="ui_dc_nombre_ayuda">Tu personaje o tu nombre: así figuran tus tiradas en el canal</string>
+    <string name="ui_dc_nombre_invalido">Discord no acepta nombres con «discord» ni «clyde»</string>
+    <string name="ui_dc_foto">Adjuntar la foto de la tirada</string>
+    <string name="ui_dc_foto_detalle">Los dados tal como cayeron en tu mesa, con el resultado encima</string>
+    <string name="ui_dc_gif">Tirada animada (GIF)</string>
+    <string name="ui_dc_gif_nunca">Nunca</string>
+    <string name="ui_dc_gif_criticos">Críticos</string>
+    <string name="ui_dc_gif_siempre">Siempre</string>
+    <string name="ui_dc_gif_detalle">En vez de la foto, se ve rodar la tirada dentro de Discord. Pesa bastante más que la foto y tarda unos segundos en salir. «Críticos»: sólo en los críticos y las pifias.</string>
+    <string name="ui_dc_enviar_prueba">Enviar prueba</string>
+    <string name="ui_dc_prueba_en_curso">Enviando…</string>
+    <string name="ui_dc_prueba_llego">Llegó. Fijate en el canal.</string>
+    <string name="ui_dc_prueba_sin_conexion">No hay conexión. Probá de nuevo.</string>
+    <string name="ui_dc_prueba_webhook_invalido">Discord no reconoce ese webhook. Copialo de nuevo.</string>
+    <string name="ui_dc_prueba_rechazada">Discord rechazó el mensaje.</string>
+    <string name="ui_dc_pie">Las tiradas se guardan siempre en el teléfono. Sin conexión esperan hasta 10 minutos para publicarse; pasado ese tiempo no se envían. Las tiradas ocultas (mantené LANZAR) y las de valores elegidos a mano nunca se publican.</string>
+
+    <!-- Tanda 4b: modos (quién decide el número) -->
+    <string name="ui_m1_titulo">Física real · el número lo decide la simulación</string>
+    <string name="ui_m1_p1">Al lanzar se crean los cuerpos rígidos con un impulso al azar (o el de tu gesto).</string>
+    <string name="ui_m1_p2">Cada cuadro avanza la física en sub-pasos fijos de 1/240 s: gravedad, choques, rebotes y fricción.</string>
+    <string name="ui_m1_p3">Lo que ves es exactamente lo que calcula el motor: no hay animación preparada.</string>
+    <string name="ui_m1_p4">Garantías: si un dado queda montado se lo empuja; si no se apoya en 8 s, se lo asienta.</string>
+    <string name="ui_m1_p5">Cuando todos duermen, se LEE la cara superior de cada dado. Ese es el resultado.</string>
+    <string name="ui_m2_titulo">Resultado predeterminado · el número se decide antes</string>
+    <string name="ui_m2_p1">Se decide el número de cada dado: al azar o elegido por vos.</string>
+    <string name="ui_m2_p2">Se simula TODA la tirada sin dibujarla (pre-simulación). Esto es la demora antes de ver movimiento.</string>
+    <string name="ui_m2_p3">Se mira qué cara dejó la física y se busca la rotación de simetría del dado que lleva tu número a esa posición.</string>
+    <string name="ui_m2_p4">Se reproduce la grabación con esa rotación aplicada desde el primer cuadro: mismos choques y sonidos, otro número impreso arriba.</string>
+    <string name="ui_m2_elegidos">Valores elegidos (tocá un dado para cambiarlo)</string>
+    <string name="ui_m2_azar">Valores sorteados al azar</string>
+    <string name="ui_met_lanza">Lanzá para medir la demora y ver el detalle.</string>
+    <string name="ui_met_titulo">Medición de la última tirada</string>
+    <string name="ui_met_presim">Pre-simulación: %1$d ms de cálculo</string>
+    <string name="ui_met_preparacion">Preparación (del toque a la sesión lista): %1$s ms</string>
+    <string name="ui_met_latencia">Del toque al primer cuadro en movimiento: %1$s ms</string>
+    <string name="ui_met_completa">Tirada completa: %1$s ms · %2$s s simulados en %3$d pasos</string>
+    <string name="ui_met_rondas">Rondas (dados que explotaron): %1$d</string>
+    <string name="ui_met_garantias">Garantías aplicadas: %1$d empujón(es), %2$s%3$d asentado(s) a la fuerza</string>
+    <string name="ui_met_golpecitos">%1$d golpecito(s) a la torre, </string>
+    <string name="ui_met_sonido">Sonido: %1$d choques → %2$d reproducciones, %3$d/%4$d tomas distintas</string>
+
+    <!-- Tanda 4b: hoja Pro y probador -->
+    <string name="pro_la_torre_x">la torre %1$s</string>
+    <string name="pro_probador_subtitulo">Vista previa en tu mesa · Pro</string>
+    <string name="pro_probar">Tirar con ella</string>
+    <string name="pro_agotado">Ya la probaste hoy</string>
+    <string name="pro_ayuda_agotado">Mirarla es ilimitado. Mañana podés volver a tirar con ella.</string>
+    <string name="pro_volver">Volver</string>
+    <string name="pro_etiqueta">DADO DICE PRO</string>
+    <string name="pro_titulo">Tu mesa, a tu manera.</string>
+    <string name="pro_bajada">Desbloqueá %1$s, 5 tipografías más y todo lo Pro.</string>
+    <string name="pro_beneficio_gemas">Dados de gema, metal y mármol</string>
+    <string name="pro_beneficio_imagenes">Tus imágenes en cada cara</string>
+    <string name="pro_beneficio_torres">Torres de castillo y cuero</string>
+    <string name="pro_tranquilidad">Pago único. Sin suscripción y sin anuncios. Es tuyo para siempre.</string>
+    <string name="pro_por_que">Dado Dice lo hace Rolesencia, un estudio indie de Argentina. Sin anuncios ni suscripciones: esta compra es lo que lo sostiene.</string>
+    <string name="pro_descuento">−%1$d %% de lanzamiento</string>
+    <string name="pro_comprar">Comprar Pro</string>
+    <string name="pro_ahora_no">Ahora no</string>
+    <string name="pro_restaurar">¿Ya lo compraste? Restaurar</string>
+    <string name="pro_cargando_precio">Cargando precio…</string>
+    <string name="pro_mas_abajo">Deslizá para ver más</string>
+    <string name="pro_pago_pendiente">Pago en proceso…</string>
+    <string name="pro_ayuda_pendiente">Cuando Google lo confirme, el Pro se activa solo.</string>
+    <string name="pro_sin_producto">No disponible por ahora</string>
+
+    <!-- Tanda 4b: selector de skins -->
+    <string name="ui_especial">especial</string>
+    <string name="ui_crear_skin">+  Crear skin</string>
+    <string name="ui_elegi_color">Elegí el color de los dados</string>
+    <string name="cat_por_tipo">Un color por tipo de dado</string>
+    <string name="cat_clasicos">Colores clásicos</string>
+    <string name="cat_especiales">Efectos</string>
+    <string name="cat_gemas">Gemas</string>
+    <string name="cat_metales">Metales</string>
+    <string name="cat_tematicos">Temáticos</string>
+    <string name="cat_sistema">Por sistema de juego</string>
+    <string name="cat_personalizadas">Mis skins</string>
+
+    <!-- Tanda 4b: licencias -->
+    <string name="lic_intro">Dado Dice usa mecánicas de juegos publicados con licencias abiertas. Estos son sus avisos, tal como los piden esas licencias.</string>
+    <string name="lic_bitd_no_avalado">Blades in the Dark™ is a trademark of One Seven Design. Dado Dice no está avalado por One Seven Design.</string>
+    <string name="lic_no_afiliado">Dado Dice no está afiliado con ninguna de estas editoriales ni avalado por ellas. Los nombres de los sistemas se usan solo para indicar con qué reglas tira cada modo.</string>
 </resources>

@@ -1,5 +1,7 @@
 package com.rolesencia.diceroller.ui.components
 
+import androidx.compose.ui.res.stringResource
+import com.rolesencia.diceroller.R
 import android.content.ClipboardManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -75,8 +77,8 @@ fun ApartadoDiscord(
     }
 
     Interruptor(
-        titulo = "Enviar las tiradas a Discord",
-        detalle = "Cada resultado aparece en el canal de la mesa",
+        titulo = stringResource(R.string.ui_dc_enviar),
+        detalle = stringResource(R.string.ui_dc_enviar_detalle),
         valor = config.habilitado,
         onCambio = { onCambio(config.copy(habilitado = !config.habilitado)) }
     )
@@ -86,23 +88,23 @@ fun ApartadoDiscord(
         if (hayWebhook && !editando) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Webhook del canal", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.ui_dc_webhook), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(WebhookDiscord.enmascarar(config.webhook), fontWeight = FontWeight.SemiBold)
                 }
-                TextButton(onClick = { editando = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Cambiar") }
+                TextButton(onClick = { editando = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.ui_cambiar)) }
             }
         } else {
             OutlinedTextField(
                 value = borrador,
                 onValueChange = { borrador = it.trim() },
-                label = { Text("Webhook del canal") },
+                label = { Text(stringResource(R.string.ui_dc_webhook)) },
                 placeholder = { Text("https://discord.com/api/webhooks/…") },
                 singleLine = true,
                 isError = borrador.isNotEmpty() && !borradorValido,
                 supportingText = {
                     Text(
-                        if (borrador.isNotEmpty() && !borradorValido) "No parece un webhook de Discord"
-                        else "En Discord: Editar canal → Integraciones → Webhooks → Copiar URL"
+                        if (borrador.isNotEmpty() && !borradorValido) stringResource(R.string.ui_dc_no_parece)
+                        else stringResource(R.string.ui_dc_como_copiar)
                     )
                 },
                 keyboardOptions = KeyboardOptions(
@@ -120,17 +122,17 @@ fun ApartadoDiscord(
                         if (WebhookDiscord.esValido(pegado)) guardarWebhook(pegado) else borrador = pegado
                     },
                     modifier = Modifier.heightIn(min = 48.dp)
-                ) { Text("Pegar") }
+                ) { Text(stringResource(R.string.ui_pegar)) }
                 if (borradorValido) {
-                    FilledTonalButton(onClick = { guardarWebhook(borrador) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Guardar") }
+                    FilledTonalButton(onClick = { guardarWebhook(borrador) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.ui_guardar)) }
                 }
                 if (hayWebhook) {
-                    TextButton(onClick = { borrador = ""; editando = false }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Cancelar") }
+                    TextButton(onClick = { borrador = ""; editando = false }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.ui_cancelar)) }
                     // Sacar el secreto del teléfono: el webhook guardado se borra y Discord queda sin destino.
                     TextButton(
                         onClick = { borrador = ""; editando = false; onCambio(config.copy(webhook = "")) },
                         modifier = Modifier.heightIn(min = 48.dp)
-                    ) { Text("Quitar el webhook", color = RojoSobreOscuro) }
+                    ) { Text(stringResource(R.string.ui_dc_quitar_webhook), color = RojoSobreOscuro) }
                 }
             }
         }
@@ -139,14 +141,14 @@ fun ApartadoDiscord(
         OutlinedTextField(
             value = config.jugador,
             onValueChange = { onCambio(config.copy(jugador = it.take(WebhookDiscord.MAX_NOMBRE))) },
-            label = { Text("Tu nombre en la mesa") },
-            placeholder = { Text("Ej.: Thorin") },
+            label = { Text(stringResource(R.string.ui_dc_tu_nombre)) },
+            placeholder = { Text(stringResource(R.string.ui_dc_ejemplo_nombre)) },
             singleLine = true,
             isError = !nombreValido,
             supportingText = {
                 Text(
-                    if (nombreValido) "Tu personaje o tu nombre: así figuran tus tiradas en el canal"
-                    else "Discord no acepta nombres con «discord» ni «clyde»"
+                    if (nombreValido) stringResource(R.string.ui_dc_nombre_ayuda)
+                    else stringResource(R.string.ui_dc_nombre_invalido)
                 )
             },
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
@@ -155,14 +157,14 @@ fun ApartadoDiscord(
         )
 
         Interruptor(
-            titulo = "Adjuntar la foto de la tirada",
-            detalle = "Los dados tal como cayeron en tu mesa, con el resultado encima",
+            titulo = stringResource(R.string.ui_dc_foto),
+            detalle = stringResource(R.string.ui_dc_foto_detalle),
             valor = config.conFoto,
             onCambio = { onCambio(config.copy(conFoto = !config.conFoto)) }
         )
         if (config.conFoto) {
             // La tirada animada: los dados terminando de caer y la cámara bajando al resultado.
-            Text("Tirada animada (GIF)", fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.ui_dc_gif), fontWeight = FontWeight.SemiBold)
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 AnimacionDiscord.entries.forEachIndexed { i, opcion ->
                     SegmentedButton(
@@ -170,13 +172,16 @@ fun ApartadoDiscord(
                         onClick = { onCambio(config.copy(animacion = opcion)) },
                         shape = SegmentedButtonDefaults.itemShape(i, AnimacionDiscord.entries.size),
                         icon = {},
-                        label = { Text(opcion.titulo, maxLines = 1, fontSize = 14.sp) }
+                        label = { Text(stringResource(when (opcion) {
+                            AnimacionDiscord.NUNCA -> R.string.ui_dc_gif_nunca
+                            AnimacionDiscord.CRITICOS -> R.string.ui_dc_gif_criticos
+                            AnimacionDiscord.SIEMPRE -> R.string.ui_dc_gif_siempre
+                        }), maxLines = 1, fontSize = 14.sp) }
                     )
                 }
             }
             Text(
-                "En vez de la foto, se ve rodar la tirada dentro de Discord. Pesa bastante más que la foto y " +
-                    "tarda unos segundos en salir. «Críticos»: sólo en los críticos y las pifias.",
+                stringResource(R.string.ui_dc_gif_detalle),
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -187,10 +192,10 @@ fun ApartadoDiscord(
                 onClick = onProbar,
                 enabled = config.activo && prueba != PruebaDiscord.EN_CURSO,
                 modifier = Modifier.heightIn(min = 48.dp)
-            ) { Text("Enviar prueba") }
+            ) { Text(stringResource(R.string.ui_dc_enviar_prueba)) }
             if (prueba != null) {
                 Text(
-                    prueba.texto,
+                    stringResource(prueba.texto),
                     fontSize = 13.sp,
                     color = when (prueba) {
                         PruebaDiscord.LLEGO -> VerdeExito
@@ -202,9 +207,7 @@ fun ApartadoDiscord(
             }
         }
         Text(
-            "Las tiradas se guardan siempre en el teléfono. Sin conexión esperan hasta 10 minutos para " +
-                "publicarse; pasado ese tiempo no se envían. Las tiradas ocultas (mantené LANZAR) y las de " +
-                "valores elegidos a mano nunca se publican.",
+            stringResource(R.string.ui_dc_pie),
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

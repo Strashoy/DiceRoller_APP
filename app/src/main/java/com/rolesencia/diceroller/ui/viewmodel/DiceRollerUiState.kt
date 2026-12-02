@@ -155,12 +155,12 @@ enum class MotivoNoPublicada {
     VALORES_ELEGIDOS
 }
 
-enum class PruebaDiscord(val texto: String) {
-    EN_CURSO("Enviando…"),
-    LLEGO("Llegó. Fijate en el canal."),
-    SIN_CONEXION("No hay conexión. Probá de nuevo."),
-    WEBHOOK_INVALIDO("Discord no reconoce ese webhook. Copialo de nuevo."),
-    RECHAZADA("Discord rechazó el mensaje.")
+enum class PruebaDiscord(@StringRes val texto: Int) {
+    EN_CURSO(R.string.ui_dc_prueba_en_curso),
+    LLEGO(R.string.ui_dc_prueba_llego),
+    SIN_CONEXION(R.string.ui_dc_prueba_sin_conexion),
+    WEBHOOK_INVALIDO(R.string.ui_dc_prueba_webhook_invalido),
+    RECHAZADA(R.string.ui_dc_prueba_rechazada)
 }
 
 /** Lo que el indicador de la pantalla dice sobre la publicación de la última tirada. */

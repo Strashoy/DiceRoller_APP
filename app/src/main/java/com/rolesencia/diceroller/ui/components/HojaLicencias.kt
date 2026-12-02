@@ -1,5 +1,7 @@
 package com.rolesencia.diceroller.ui.components
 
+import androidx.compose.ui.res.stringResource
+import com.rolesencia.diceroller.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -46,8 +48,8 @@ fun HojaLicencias(onCerrar: () -> Unit) {
                 .padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("Licencias y créditos", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = DoradoLegendario)
-            Parrafo("Dado Dice usa mecánicas de juegos publicados con licencias abiertas. Estos son sus avisos, tal como los piden esas licencias.")
+            Text(stringResource(R.string.ui_licencias), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = DoradoLegendario)
+            Parrafo(stringResource(R.string.lic_intro))
 
             Titulo("Forged in the Dark")
             Parrafo(
@@ -55,7 +57,7 @@ fun HojaLicencias(onCerrar: () -> Unit) {
                     "developed and authored by John Harper, and licensed for our use under the Creative Commons Attribution 3.0 " +
                     "Unported license (http://creativecommons.org/licenses/by/3.0/)."
             )
-            Parrafo("Blades in the Dark™ is a trademark of One Seven Design. Dado Dice no está avalado por One Seven Design.")
+            Parrafo(stringResource(R.string.lic_bitd_no_avalado))
 
             Titulo("Fate")
             Parrafo(
@@ -68,7 +70,7 @@ fun HojaLicencias(onCerrar: () -> Unit) {
             Parrafo("Fate™ is a trademark of Evil Hat Productions, LLC.")
 
             Titulo("Dado Dice")
-            Parrafo("Dado Dice no está afiliado con ninguna de estas editoriales ni avalado por ellas. Los nombres de los sistemas se usan solo para indicar con qué reglas tira cada modo.")
+            Parrafo(stringResource(R.string.lic_no_afiliado))
             Parrafo("Dado Dice · Rolesencia · rolesencia.com")
         }
     }
