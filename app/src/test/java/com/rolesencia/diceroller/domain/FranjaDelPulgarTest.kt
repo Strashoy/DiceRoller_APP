@@ -15,6 +15,7 @@ import com.rolesencia.diceroller.domain.reglas.NivelResultado
 import com.rolesencia.diceroller.domain.reglas.ParametrosTirada
 import com.rolesencia.diceroller.domain.reglas.sistemas.D20ContraCd
 import com.rolesencia.diceroller.domain.reglas.totalFueraDelTitulo
+import com.rolesencia.diceroller.domain.texto.Texto
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -27,8 +28,8 @@ class FranjaDelPulgarTest {
 
     private fun entrada(instante: Long, sistema: String, pool: List<DadoEnMesa>, parametros: ParametrosTirada = ParametrosTirada()) =
         EntradaHistorial(
-            instante, sistema, sistema, Notacion.de(pool, parametros.modificador), "1", NivelResultado.NEUTRO,
-            titulo = "1", detalle = "", pool = pool, parametros = parametros
+            instante, sistema, Notacion.de(pool, parametros.modificador), "1", NivelResultado.NEUTRO,
+            titulo = Texto.Literal("1"), detalle = Texto.VACIO, pool = pool, parametros = parametros
         )
 
     // --- El carrusel ---

@@ -23,6 +23,7 @@ import com.rolesencia.diceroller.domain.dados.RolDado
 import com.rolesencia.diceroller.domain.dados.TipoDado
 import com.rolesencia.diceroller.domain.discord.EnvioDiscord
 import com.rolesencia.diceroller.domain.historial.EntradaHistorial
+import com.rolesencia.diceroller.domain.texto.CodecTexto
 import com.rolesencia.diceroller.domain.historial.MAX_HISTORIAL
 import com.rolesencia.diceroller.domain.historial.TiradaGuardada
 import com.rolesencia.diceroller.domain.reglas.Conservar
@@ -94,7 +95,10 @@ class GestorPreferencias(private val context: Context) {
         val ZURDO = booleanPreferencesKey("mano_izquierda")
         val PISTAS_QUITAR = intPreferencesKey("pistas_quitar")
         val HISTORIAL_DESCUBIERTO = booleanPreferencesKey("historial_descubierto")
-        val HISTORIAL = stringPreferencesKey("historial")
+        /** Formato viejo (textos ya traducidos): se borra al guardar el nuevo. */
+        val HISTORIAL_VIEJO = stringPreferencesKey("historial")
+        /** 02/12: título y detalle sin traducir, para que el historial salga en un solo idioma. */
+        val HISTORIAL = stringPreferencesKey("historial_v2")
         val TIRADAS = stringPreferencesKey("tiradas_guardadas")
         val PRO_COMPRADO = booleanPreferencesKey("pro_comprado")
         val PRUEBAS_PRO = stringPreferencesKey("pruebas_pro")
@@ -165,7 +169,10 @@ class GestorPreferencias(private val context: Context) {
     }
 
     suspend fun guardarHistorial(historial: List<EntradaHistorial>) {
-        context.dataStore.edit { it[HISTORIAL] = codificarHistorial(historial.take(MAX_HISTORIAL)) }
+        context.dataStore.edit {
+            it[HISTORIAL] = codificarHistorial(historial.take(MAX_HISTORIAL))
+            it.remove(HISTORIAL_VIEJO)
+        }
     }
 
     /** Lo escribe Billing (dd-3) o, en debug, el interruptor "Simular Pro". */
@@ -249,13 +256,13 @@ private fun decodificarParametros(texto: String): ParametrosTirada {
 }
 
 /**
- * "instante|sistemaId|sistemaNombre|notación|valores|nivel|título|detalle|pool|parámetros|discord"
- * (el último campo es opcional: las líneas guardadas antes de la integración con Discord no lo traen).
+ * "instante|sistemaId|notación|valores|nivel|título|detalle|pool|parámetros|discord".
+ * Título y detalle van con [CodecTexto] (sin traducir); el nombre del sistema sale del catálogo.
  */
 internal fun codificarHistorial(historial: List<EntradaHistorial>): String = historial.joinToString(SEPARADOR_SKINS) { e ->
     listOf(
-        e.instante.toString(), e.sistemaId, limpio(e.sistemaNombre), limpio(e.notacion), limpio(e.valores),
-        e.nivel.name, limpio(e.titulo), limpio(e.detalle), codificarPool(e.pool), codificarParametros(e.parametros),
+        e.instante.toString(), e.sistemaId, limpio(e.notacion), limpio(e.valores),
+        e.nivel.name, CodecTexto.codificar(e.titulo), CodecTexto.codificar(e.detalle), codificarPool(e.pool), codificarParametros(e.parametros),
         e.discord?.name.orEmpty()
     ).joinToString("|")
 }
@@ -266,12 +273,13 @@ internal fun decodificarHistorial(texto: String, skins: List<SkinDado> = emptyLi
         if (p.size < 10) return@mapNotNull null
         EntradaHistorial(
             instante = p[0].toLongOrNull() ?: return@mapNotNull null,
-            sistemaId = p[1], sistemaNombre = p[2], notacion = p[3], valores = p[4],
-            nivel = runCatching { NivelResultado.valueOf(p[5]) }.getOrNull() ?: NivelResultado.NEUTRO,
-            titulo = p[6], detalle = p[7],
-            pool = decodificarPool(p[8], skins),
-            parametros = decodificarParametros(p[9]),
-            discord = p.getOrNull(10)?.let { runCatching { EnvioDiscord.valueOf(it) }.getOrNull() }
+            sistemaId = p[1], notacion = p[2], valores = p[3],
+            nivel = runCatching { NivelResultado.valueOf(p[4]) }.getOrNull() ?: NivelResultado.NEUTRO,
+            titulo = CodecTexto.decodificar(p[5]) ?: return@mapNotNull null,
+            detalle = CodecTexto.decodificar(p[6]) ?: return@mapNotNull null,
+            pool = decodificarPool(p[7], skins),
+            parametros = decodificarParametros(p[8]),
+            discord = p[9].takeIf { it.isNotEmpty() }?.let { runCatching { EnvioDiscord.valueOf(it) }.getOrNull() }
         )
     }
 

@@ -221,7 +221,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
     val ultimaTirada = state.historial.firstOrNull()
     LaunchedEffect(ultimaTirada?.instante, lector) {
         if (lector != null && ultimaTirada != null && ultimaTirada.instante > abiertaEn) {
-            lector.decir(listOf(ultimaTirada.titulo, ultimaTirada.detalle).filter { it.isNotBlank() }.joinToString(". "))
+            lector.decir(listOf(ultimaTirada.titulo, ultimaTirada.detalle).map { traducir.traducir(it) }.filter { it.isNotBlank() }.joinToString(". "))
         }
     }
 

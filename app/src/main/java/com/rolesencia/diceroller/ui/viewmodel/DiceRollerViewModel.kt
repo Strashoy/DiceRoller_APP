@@ -719,11 +719,11 @@ class DiceRollerViewModel(
         }
         val mensaje = MensajeTirada(
             instante = entrada.instante,
-            titulo = entrada.titulo,
-            detalle = entrada.detalle,
+            titulo = traductor.traducir(entrada.titulo),
+            detalle = traductor.traducir(entrada.detalle),
             notacion = entrada.notacion,
             valores = entrada.valores,
-            sistema = entrada.sistemaNombre,
+            sistema = traductor.traducir(CatalogoSistemas.porId(entrada.sistemaId).nombre),
             nivel = entrada.nivel,
             total = s.veredicto?.total,
             etiqueta = etiquetaEnCurso,
@@ -955,12 +955,11 @@ class DiceRollerViewModel(
             val entrada = EntradaHistorial(
                 instante = System.currentTimeMillis(),
                 sistemaId = it.sistema.id,
-                sistemaNombre = traductor.traducir(it.sistema.nombre),
                 notacion = Notacion.de(it.pool, if (it.sistema.usaModificador) it.parametros.modificador else 0),
                 valores = Notacion.valores(acumulados),
                 nivel = veredicto.nivel,
-                titulo = traductor.traducir(veredicto.titulo),
-                detalle = traductor.traducir(veredicto.detalle),
+                titulo = veredicto.titulo,
+                detalle = veredicto.detalle,
                 pool = it.pool,
                 parametros = it.parametros
             )

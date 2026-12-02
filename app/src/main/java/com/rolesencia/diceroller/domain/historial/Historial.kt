@@ -9,6 +9,7 @@ import com.rolesencia.diceroller.domain.discord.EnvioDiscord
 import com.rolesencia.diceroller.domain.reglas.Conservar
 import com.rolesencia.diceroller.domain.reglas.NivelResultado
 import com.rolesencia.diceroller.domain.reglas.ParametrosTirada
+import com.rolesencia.diceroller.domain.texto.Texto
 
 /**
  * Lo que las apps de dados pagas resuelven igual (Dice by PCalc, D&D Beyond, Roll20, Dice Roller
@@ -20,15 +21,16 @@ import com.rolesencia.diceroller.domain.reglas.ParametrosTirada
 data class EntradaHistorial(
     /** Momento de la tirada (System.currentTimeMillis). */
     val instante: Long,
+    /** El nombre del sistema no se guarda: sale del catálogo, en el idioma de ese momento. */
     val sistemaId: String,
-    val sistemaNombre: String,
     /** "1d20 + 2d8 + 5" */
     val notacion: String,
     /** Valores obtenidos, en orden: "18 · 6 · 5". */
     val valores: String,
     val nivel: NivelResultado,
-    val titulo: String,
-    val detalle: String,
+    /** Sin traducir: se convierte al idioma de la app recién al mostrarlo (ver `CodecTexto`). */
+    val titulo: Texto,
+    val detalle: Texto,
     /** Lo necesario para repetirla: el pool (codificado como en las preferencias) y los parámetros. */
     val pool: List<DadoEnMesa>,
     val parametros: ParametrosTirada,

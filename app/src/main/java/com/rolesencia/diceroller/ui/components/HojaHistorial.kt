@@ -206,11 +206,11 @@ private fun PestanaHistorial(
                 Box(Modifier.size(12.dp).background(colorDe(e.nivel), CircleShape))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(e.titulo, color = colorDe(e.nivel), fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        Text(e.titulo.texto(), color = colorDe(e.nivel), fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                         Text(hace(e.instante), fontSize = 11.sp, color = Ivory.copy(alpha = 0.55f))
                     }
                     Text("${e.notacion}  →  ${e.valores}", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (e.detalle.isNotBlank()) Text(e.detalle, fontSize = 12.sp, color = Ivory.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    e.detalle.texto().takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 12.sp, color = Ivory.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     // Qué pasó con su publicación en Discord (nada, si no se publicó).
                     val discord = when {
                         e.instante in pendientesDiscord -> "Discord · esperando para enviarse" to NaranjaCostoso

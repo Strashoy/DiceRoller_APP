@@ -9,6 +9,12 @@ android {
         version = release(37)
     }
 
+    // Idioma por app (Android 13+): Ajustes → Apps → Dado Dice → Idioma. Lista los values-xx que hay;
+    // el idioma de `values/` lo dice res/resources.properties (español).
+    androidResources {
+        generateLocaleConfig = true
+    }
+
     defaultConfig {
         applicationId = "com.rolesencia.diceroller"
         minSdk = 24
