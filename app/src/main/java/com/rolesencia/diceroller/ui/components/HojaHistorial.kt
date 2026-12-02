@@ -344,8 +344,9 @@ private fun Vacio(titulo: String, texto: String) {
 }
 
 /**
- * "hace 3 min", "ayer"… en el idioma del teléfono; en el primer minuto, "Recientemente" (y no "Hace 0 minutos").
+ * "hace 3 min", "ayer"… en el idioma del teléfono; en el primer minuto, "Ahora" (y no "Hace 0 minutos").
  * Antes decía "Recién": una tester mexicana avisó que fuera del Río de la Plata suena raro (02/12).
+ * "Recientemente" cortaba el título a 320 dp ("Éxito parc…"), por eso es una palabra corta.
  */
 @Composable
 private fun hace(instante: Long): String {
