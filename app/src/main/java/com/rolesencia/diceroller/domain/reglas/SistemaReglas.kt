@@ -58,11 +58,11 @@ data class Veredicto(
 
 /** Un parámetro que la UI debe mostrar para este sistema (con su rango). */
 data class CampoParametro(
-    val etiqueta: String,
+    val etiqueta: Texto,
     val rango: IntRange,
     val porDefecto: Int,
     /** Para los lugares angostos, como el botón "Tirada" ("Dif. 12" en vez de "Dificultad 12"). */
-    val etiquetaCorta: String = etiqueta,
+    val etiquetaCorta: Texto = etiqueta,
     /**
      * Se puede tirar sin fijarlo: el sistema muestra sólo el total. Es el caso de la CD de D&D, que
      * muchas veces conoce sólo el máster; juzgar contra un número que nadie dijo confunde.

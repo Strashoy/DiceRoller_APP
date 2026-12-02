@@ -16,10 +16,12 @@ object Avisos {
     fun quitado(etiquetaDado: String): String = "Quitaste un $etiquetaDado"
 
     /** "Guardada: Espada larga"; si el nombre es largo se corta con "…" para que quepa en una línea. */
-    fun guardada(nombre: String, max: Int = MAX_NOMBRE_CONFIRMADO): String {
+    fun guardada(nombre: String, max: Int = MAX_NOMBRE_CONFIRMADO): String = "Guardada: ${nombreCorto(nombre, max)}"
+
+    /** El nombre tal como entra en el aviso "Guardada: …" (la UI pone la palabra en el idioma de la app). */
+    fun nombreCorto(nombre: String, max: Int = MAX_NOMBRE_CONFIRMADO): String {
         val limpio = nombre.trim()
-        val corto = if (limpio.length > max) limpio.take(max - 1).trimEnd() + "…" else limpio
-        return "Guardada: $corto"
+        return if (limpio.length > max) limpio.take(max - 1).trimEnd() + "…" else limpio
     }
 
     /** Posición de la guardada que se acaba de crear (el nombre se compara sin distinguir mayúsculas). */

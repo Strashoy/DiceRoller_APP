@@ -1,5 +1,7 @@
 package com.rolesencia.diceroller.ui.viewmodel
 
+import androidx.annotation.StringRes
+import com.rolesencia.diceroller.R
 import com.rolesencia.pro.dominio.AvisoTienda
 import com.rolesencia.pro.dominio.EstadoTienda
 import com.rolesencia.diceroller.domain.apariencia.CatalogoSkins
@@ -162,13 +164,13 @@ enum class PruebaDiscord(val texto: String) {
 }
 
 /** Lo que el indicador de la pantalla dice sobre la publicación de la última tirada. */
-enum class AvisoDiscord(val texto: String) {
-    ENVIANDO("Discord · enviando…"),
-    EN_COLA("Discord · en cola, sin conexión"),
-    ENVIADA("Discord · enviada"),
-    NO_ENVIADA("Discord · no se envió"),
-    OCULTA("Tirada oculta · no va a Discord"),
-    VALORES_ELEGIDOS("Valores elegidos · no va a Discord")
+enum class AvisoDiscord(@StringRes val texto: Int) {
+    ENVIANDO(R.string.ui_discord_enviando),
+    EN_COLA(R.string.ui_discord_en_cola),
+    ENVIADA(R.string.ui_discord_enviada),
+    NO_ENVIADA(R.string.ui_discord_no_enviada),
+    OCULTA(R.string.ui_discord_oculta),
+    VALORES_ELEGIDOS(R.string.ui_discord_valores_elegidos)
 }
 
 /**

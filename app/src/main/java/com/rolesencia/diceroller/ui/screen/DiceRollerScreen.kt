@@ -1,5 +1,7 @@
 package com.rolesencia.diceroller.ui.screen
 
+import androidx.compose.ui.res.stringResource
+import androidx.annotation.StringRes
 import com.rolesencia.diceroller.ui.components.HojaLicencias
 import com.rolesencia.pro.dominio.AvisoTienda
 import androidx.compose.ui.platform.LocalContext
@@ -207,6 +209,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
     }
     val torre = remember(modeloVisible, mesaVisible) { modeloVisible?.let { ModelosTorre.construir(it, mesaVisible) } }
     val vista = LocalView.current
+    val contextoTextos = LocalContext.current
 
     DisposableEffect(state.pantallaEncendida) {
         vista.keepScreenOn = state.pantallaEncendida
@@ -243,7 +246,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
         alcance.launch {
             avisos.currentSnackbarData?.dismiss()
             val r = avisos.showSnackbar(
-                Avisos.quitado(quitado.tipo.etiqueta), actionLabel = "Deshacer",
+                contextoTextos.getString(R.string.ui_quitaste_x, quitado.tipo.etiqueta), actionLabel = contextoTextos.getString(R.string.ui_deshacer),
                 duration = SnackbarDuration.Short
             )
             if (r == SnackbarResult.ActionPerformed) viewModel.restaurarDado(quitado)
@@ -255,7 +258,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
         if (state.avisoWebhookInvalido) {
             avisos.currentSnackbarData?.dismiss()
             avisos.showSnackbar(
-                "Discord ya no reconoce el webhook y se apagó el envío. Pegá uno nuevo en Ajustes.",
+                contextoTextos.getString(R.string.ui_webhook_invalido),
                 duration = SnackbarDuration.Long
             )
             // Recién al cerrarse: marcarlo antes reiniciaría este efecto y cortaría el aviso.
@@ -299,11 +302,11 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
             mensajeVenta = null
         }
         val texto = when (aviso) {
-            AvisoTienda.COMPRA_LISTA -> "¡Listo! Ya tenés todo lo Pro."
-            AvisoTienda.PAGO_PENDIENTE -> "El pago está en proceso. Cuando Google lo confirme, el Pro se activa solo."
-            AvisoTienda.ERROR -> "No se pudo completar la compra. No se te cobró nada."
-            AvisoTienda.RESTAURADA -> "Listo: recuperamos tu Pro."
-            AvisoTienda.NADA_PARA_RESTAURAR -> "No encontramos una compra de Pro en esta cuenta de Google."
+            AvisoTienda.COMPRA_LISTA -> contextoTextos.getString(R.string.ui_tienda_compra_lista)
+            AvisoTienda.PAGO_PENDIENTE -> contextoTextos.getString(R.string.ui_tienda_pago_pendiente)
+            AvisoTienda.ERROR -> contextoTextos.getString(R.string.ui_tienda_error)
+            AvisoTienda.RESTAURADA -> contextoTextos.getString(R.string.ui_tienda_restaurada)
+            AvisoTienda.NADA_PARA_RESTAURAR -> contextoTextos.getString(R.string.ui_tienda_nada)
         }
         viewModel.avisoTiendaVisto()
         // Con la hoja de venta abierta, la respuesta va adentro de la hoja.
@@ -320,7 +323,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
         if (!rodando && probado != null) {
             avisos.currentSnackbarData?.dismiss()
             val r = avisos.showSnackbar(
-                "Así se ve con ${probado.titulo()}. Para quedártelo, Pro.", actionLabel = "Ver Pro",
+                contextoTextos.getString(R.string.ui_asi_se_ve_con, probado.titulo()), actionLabel = contextoTextos.getString(R.string.ui_ver_pro),
                 duration = SnackbarDuration.Long
             )
             // Después de la tirada de prueba, la venta a un toque: abre el probador con la hoja ya arriba.
@@ -469,10 +472,10 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                     BotonSecundario(
                         icono = R.drawable.ic_parametros,
                         destacado = if (state.sistema.usaModificador) conSignoTirada(state.parametros.modificador) else null,
-                        texto = if (campo != null && state.parametros.objetivo != null) "${campo.etiquetaCorta} ${state.parametros.objetivo}" else "Tirada",
+                        texto = if (campo != null && state.parametros.objetivo != null) "${campo.etiquetaCorta.texto()} ${state.parametros.objetivo}" else stringResource(R.string.ui_tirada),
                         // (Sin modificador ni objetivo el resumen ya es "Tirada": no se lee "Tirada: Tirada".)
                         descripcion = resumenParametros(state.parametros, state.sistema.usaModificador, campo)
-                            .let { if (it == "Tirada") it else "Tirada: $it" },
+                            ?.let { stringResource(R.string.ui_tirada_resumen, it) } ?: stringResource(R.string.ui_tirada),
                         habilitado = !ocupado,
                         modifier = Modifier.weight(1f).alpha(opacidadControles),
                         onClick = { hoja = Hoja.PARAMETROS }
@@ -481,9 +484,9 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                 val botonDados: @Composable RowScope.() -> Unit = {
                     BotonSecundario(
                         icono = R.drawable.ic_dados,
-                        texto = "Dados",
+                        texto = stringResource(R.string.ui_dados),
                         contador = state.pool.size,
-                        descripcion = "Dados y skins: ${state.pool.size} en la mesa",
+                        descripcion = stringResource(R.string.ui_desc_dados, state.pool.size),
                         habilitado = !ocupado,
                         modifier = Modifier.weight(1f).alpha(opacidadControles),
                         onClick = { abrirSolapa++ }
@@ -695,7 +698,7 @@ private fun BarraSuperior(
             PildoraSuperior(
                 icono = R.drawable.ic_sistema,
                 texto = state.sistema.nombreCorto.texto(),
-                descripcion = "Sistema de juego: " + state.sistema.nombre.texto(),
+                descripcion = stringResource(R.string.ui_desc_sistema, state.sistema.nombre.texto()),
                 habilitado = !ocupado,
                 onClick = onSistema
             )
@@ -703,20 +706,20 @@ private fun BarraSuperior(
         Box(Modifier.widthIn(max = 170.dp)) {
             PildoraSuperior(
                 icono = R.drawable.ic_torre,
-                texto = if (angosta) null else nombreCortoEscenario(state.modeloTorre),
-                descripcion = "Dónde se lanza: " + (state.modeloTorre?.let { ModelosTorre.nombre(it) } ?: "Bandeja"),
+                texto = if (angosta) null else stringResource(nombreCortoEscenario(state.modeloTorre)),
+                descripcion = stringResource(R.string.ui_desc_donde_se_lanza, state.modeloTorre?.let { nombreTorre(it) } ?: stringResource(R.string.ui_bandeja)),
                 habilitado = !ocupado,
                 onClick = { menuLanzamiento = true }
             )
             DropdownMenu(expanded = menuLanzamiento, onDismissRequest = { menuLanzamiento = false }) {
                 DropdownMenuItem(
-                    text = { Text("Bandeja") },
+                    text = { Text(stringResource(R.string.ui_bandeja)) },
                     onClick = { onLanzamiento(null); menuLanzamiento = false }
                 )
                 ModelosTorre.ids.forEach { id ->
                     val conCandado = !state.estadoPro.puedeUsarTorre(id)
                     DropdownMenuItem(
-                        text = { Text("Torre: ${ModelosTorre.nombre(id)}", color = if (conCandado) Ivory.copy(alpha = 0.6f) else Color.Unspecified) },
+                        text = { Text(stringResource(R.string.ui_torre_x, nombreTorre(id)), color = if (conCandado) Ivory.copy(alpha = 0.6f) else Color.Unspecified) },
                         trailingIcon = if (conCandado) { { Candado() } } else null,
                         onClick = { onLanzamiento(id); menuLanzamiento = false }
                     )
@@ -725,7 +728,7 @@ private fun BarraSuperior(
         }
         // El historial ya no está acá: vive en la fila de atajos, al alcance del pulgar.
         IconButton(onClick = onAjustes, enabled = !ocupado) {
-            Icon(painterResource(R.drawable.ic_ajustes), contentDescription = "Ajustes", tint = if (ocupado) Ivory.copy(alpha = 0.4f) else Ivory)
+            Icon(painterResource(R.drawable.ic_ajustes), contentDescription = stringResource(R.string.ui_ajustes), tint = if (ocupado) Ivory.copy(alpha = 0.4f) else Ivory)
         }
     }
 }
@@ -733,13 +736,23 @@ private fun BarraSuperior(
 /** Cuántas veces se muestra la pista de cómo quitar un dado. */
 private const val PISTAS_QUITAR = 2
 
-private fun nombreCortoEscenario(id: String?): String = when (id) {
-    null -> "Bandeja"
-    "madera" -> "Madera"
-    "castillo" -> "Castillo"
-    "cuero" -> "Cuero"
-    else -> ModelosTorre.nombre(id)
+@StringRes
+private fun nombreCortoEscenario(id: String?): Int = when (id) {
+    null -> R.string.ui_bandeja
+    "madera" -> R.string.torre_madera_corto
+    "castillo" -> R.string.torre_castillo_corto
+    else -> R.string.torre_cuero_corto
 }
+
+/** Nombre completo de una torre en el idioma de la app ("Castillo de piedra" / "Stone castle"). */
+@Composable
+fun nombreTorre(id: String): String = stringResource(
+    when (id) {
+        "madera" -> R.string.torre_madera
+        "castillo" -> R.string.torre_castillo
+        else -> R.string.torre_cuero
+    }
+)
 
 /** Botón tipo "píldora" translúcido: se lee sobre la mesa sin taparla. */
 @Composable
@@ -793,6 +806,8 @@ private fun BotonLanzar(
     var menu by remember { mutableStateOf(false) }
     val fondo = if (habilitado) MaterialTheme.colorScheme.primary else Ivory.copy(alpha = 0.12f)
     val tinta = if (habilitado) MaterialTheme.colorScheme.onPrimary else Ivory.copy(alpha = 0.45f)
+    val etiquetaLanzar = stringResource(R.string.ui_lanzar)
+    val etiquetaElegir = stringResource(R.string.ui_elegir_ventaja)
     Box {
         Surface(
             shape = RoundedCornerShape(32.dp),
@@ -804,8 +819,8 @@ private fun BotonLanzar(
                 .clip(RoundedCornerShape(32.dp))
                 .combinedClickable(
                     enabled = habilitado,
-                    onClickLabel = "Lanzar",
-                    onLongClickLabel = "Elegir ventaja o desventaja",
+                    onClickLabel = etiquetaLanzar,
+                    onLongClickLabel = etiquetaElegir,
                     onLongClick = {
                         vista.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                         menu = true
@@ -818,10 +833,10 @@ private fun BotonLanzar(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                Text(if (ocupado) "Rodando…" else "LANZAR", fontSize = 20.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                Text(if (ocupado) stringResource(R.string.ui_rodando) else stringResource(R.string.ui_lanzar_mayus), fontSize = 20.sp, fontWeight = FontWeight.Black, maxLines = 1)
                 val marca = when (conservar) {
-                    Conservar.MAYOR -> "con ventaja"
-                    Conservar.MENOR -> "con desventaja"
+                    Conservar.MAYOR -> stringResource(R.string.ui_con_ventaja)
+                    Conservar.MENOR -> stringResource(R.string.ui_con_desventaja)
                     Conservar.TODOS -> null
                 }
                 if (marca != null && !ocupado) Text(marca, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
@@ -829,9 +844,9 @@ private fun BotonLanzar(
         }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             listOf(
-                Conservar.MAYOR to "Con ventaja (el mayor)",
-                Conservar.MENOR to "Con desventaja (el menor)",
-                Conservar.TODOS to "Normal"
+                Conservar.MAYOR to stringResource(R.string.ui_con_ventaja_mayor),
+                Conservar.MENOR to stringResource(R.string.ui_con_desventaja_menor),
+                Conservar.TODOS to stringResource(R.string.ui_normal)
             ).forEach { (modo, texto) ->
                 DropdownMenuItem(
                     text = { Text(if (modo == conservar) "✓ $texto" else texto) },
@@ -842,7 +857,7 @@ private fun BotonLanzar(
             if (discordActivo) {
                 HorizontalDivider()
                 DropdownMenuItem(
-                    text = { Text("Tirada oculta (no va a Discord)") },
+                    text = { Text(stringResource(R.string.ui_tirada_oculta)) },
                     onClick = { menu = false; onLanzarOculta() }
                 )
             }
@@ -862,7 +877,7 @@ private fun IndicadorDiscord(aviso: AvisoDiscord, enCola: Int, modifier: Modifie
         else -> NaranjaCostoso
     }
     // Si hay más tiradas esperando además de la que está en pantalla, se dice cuántas.
-    val texto = if (aviso == AvisoDiscord.EN_COLA && enCola > 1) "${aviso.texto} · $enCola tiradas" else aviso.texto
+    val texto = stringResource(aviso.texto).let { if (aviso == AvisoDiscord.EN_COLA && enCola > 1) stringResource(R.string.ui_discord_en_cola_n, it, enCola) else it }
     Surface(
         shape = RoundedCornerShape(50),
         color = Color.Black.copy(alpha = 0.6f),
@@ -935,18 +950,18 @@ private fun conSignoTirada(n: Int) = if (n >= 0) "+$n" else "−${-n}"
 private fun Marcador(state: DiceRollerUiState, hayTorre: Boolean) {
     val traducir = rememberTraductor()
     val contenido = when {
-        state.preparando -> ContenidoMarcador(titulo = "Pre-simulando la tirada…")
-        state.estaRodando -> ContenidoMarcador(titulo = "Rodando…", detalle = "Tocá la mesa para ver el resultado ya")
+        state.preparando -> ContenidoMarcador(titulo = stringResource(R.string.ui_presimulando))
+        state.estaRodando -> ContenidoMarcador(titulo = stringResource(R.string.ui_rodando), detalle = stringResource(R.string.ui_toca_la_mesa))
         state.veredicto != null -> contenidoDe(state.veredicto, traducir)
-        state.pool.isEmpty() -> ContenidoMarcador(titulo = "Mesa vacía", detalle = "Tocá un dado de abajo para agregarlo")
+        state.pool.isEmpty() -> ContenidoMarcador(titulo = stringResource(R.string.ui_mesa_vacia), detalle = stringResource(R.string.ui_mesa_vacia_pista))
         // Las primeras veces, la pista de uso; después, la tirada en notación ("1d20 + 5").
         state.historial.size < 3 && hayTorre -> ContenidoMarcador(
-            titulo = "Listo para lanzar",
-            detalle = "Tocá un dado para sumarlo, mantenelo para quitarlo · LANZAR los suelta por la torre"
+            titulo = stringResource(R.string.ui_listo_para_lanzar),
+            detalle = stringResource(R.string.ui_pista_torre)
         )
         state.historial.size < 3 -> ContenidoMarcador(
-            titulo = "Listo para lanzar",
-            detalle = "Tocá un dado para sumarlo · deslizá sobre la mesa o tocá LANZAR"
+            titulo = stringResource(R.string.ui_listo_para_lanzar),
+            detalle = stringResource(R.string.ui_pista_bandeja)
         )
         else -> ContenidoMarcador(
             titulo = Notacion.de(state.pool, if (state.sistema.usaModificador) state.parametros.modificador else 0),

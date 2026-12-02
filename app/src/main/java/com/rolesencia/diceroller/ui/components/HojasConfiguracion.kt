@@ -1,5 +1,8 @@
 package com.rolesencia.diceroller.ui.components
 
+import androidx.compose.ui.res.stringResource
+import com.rolesencia.diceroller.R
+import com.rolesencia.diceroller.ui.texto.texto
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.Arrangement
@@ -94,7 +97,7 @@ fun HojaParametros(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surfaceVariant
     ) {
-        TituloHoja("Tirada")
+        TituloHoja(stringResource(R.string.ui_tirada))
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -111,27 +114,32 @@ fun HojaParametros(
                 habilitado = habilitado
             )
             OutlinedButton(onClick = { onTiradaSugerida(); onCerrar() }, enabled = habilitado) {
-                Text("Volver a la tirada sugerida del sistema")
+                Text(stringResource(R.string.ui_volver_sugerida))
             }
         }
     }
 }
 
-/** Resumen de una línea de los parámetros, para el botón de la barra inferior. */
-fun resumenParametros(parametros: ParametrosTirada, usaModificador: Boolean, campoObjetivo: CampoParametro?): String {
+/** Resumen de una línea de los parámetros, para el botón de la barra inferior; null si no hay nada que decir. */
+@Composable
+fun resumenParametros(parametros: ParametrosTirada, usaModificador: Boolean, campoObjetivo: CampoParametro?): String? {
+    val etiqueta = campoObjetivo?.etiqueta?.texto()
+    val ventaja = stringResource(R.string.ui_con_ventaja)
+    val desventaja = stringResource(R.string.ui_con_desventaja)
+    val sin = etiqueta?.let { stringResource(R.string.ui_sin_x_minuscula, it) }
     val partes = buildList {
         if (usaModificador) add(if (parametros.modificador >= 0) "+${parametros.modificador}" else "${parametros.modificador}")
         if (campoObjetivo != null) {
             val objetivo = parametros.objetivo ?: campoObjetivo.inicial
-            add(if (objetivo != null) "${campoObjetivo.etiqueta} $objetivo" else "sin ${campoObjetivo.etiqueta}")
+            add(if (objetivo != null) "$etiqueta $objetivo" else sin!!)
         }
         when (parametros.conservar) {
-            Conservar.MAYOR -> add("con ventaja")
-            Conservar.MENOR -> add("con desventaja")
+            Conservar.MAYOR -> add(ventaja)
+            Conservar.MENOR -> add(desventaja)
             Conservar.TODOS -> Unit
         }
     }
-    return if (partes.isEmpty()) "Tirada" else partes.joinToString(" · ")
+    return if (partes.isEmpty()) null else partes.joinToString(" · ")
 }
 
 /**
@@ -185,7 +193,7 @@ fun HojaAjustes(
         sheetState = estadoHoja,
         containerColor = MaterialTheme.colorScheme.surfaceVariant
     ) {
-        TituloHoja("Ajustes")
+        TituloHoja(stringResource(R.string.ui_ajustes))
         Column(
             Modifier
                 .fillMaxWidth()
@@ -194,44 +202,44 @@ fun HojaAjustes(
                 .padding(bottom = 32.dp)
         ) {
             if (proSimulado != null) {
-                Seccion("Debug")
-                Interruptor("Simular Pro", "Solo en debug, hasta que esté Billing", proSimulado, onSimularPro)
+                Seccion(stringResource(R.string.ui_debug))
+                Interruptor(stringResource(R.string.ui_simular_pro), stringResource(R.string.ui_simular_pro_detalle), proSimulado, onSimularPro)
             }
 
-            Seccion("Discord")
+            Seccion(stringResource(R.string.ui_discord))
             // A media altura el teclado taparía el campo que se está escribiendo: al enfocarlo, la
             // hoja se abre entera y el campo queda a la vista.
             ApartadoDiscord(discord, pruebaDiscord, onDiscord, onProbarDiscord, alEnfocarCampo = { alcance.launch { estadoHoja.expand() } })
 
             if (!hayTorre) {
-                Seccion("Superficie de la bandeja")
+                Seccion(stringResource(R.string.ui_superficie_bandeja))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     MaterialMesa.entries.forEach { material ->
                         FilterChip(
                             selected = materialMesa == material,
                             onClick = { onMaterialMesa(material) },
-                            label = { Text(material.titulo) }
+                            label = { Text(stringResource(if (material == MaterialMesa.LONA) R.string.ui_material_tapete else R.string.ui_material_madera)) }
                         )
                     }
                 }
             }
 
-            Seccion("Lanzar")
-            Interruptor("Agitar para lanzar", "Sacudí el teléfono como un cubilete", agitar, onAgitar)
-            Interruptor("Controles para zurdos", "«Tirada» y «Dados» cambian de lado", zurdo, onZurdo)
+            Seccion(stringResource(R.string.ui_seccion_lanzar))
+            Interruptor(stringResource(R.string.ui_agitar), stringResource(R.string.ui_agitar_detalle), agitar, onAgitar)
+            Interruptor(stringResource(R.string.ui_zurdos), stringResource(R.string.ui_zurdos_detalle), zurdo, onZurdo)
 
-            Seccion("Sonido, vibración y voz")
-            Interruptor("Sonido de los dados", "Foley grabado: cada choque suena distinto", audio, onAudio)
-            Interruptor("Vibración", "Proporcional a la fuerza de cada golpe", vibracion, onVibracion)
-            Interruptor("Leer el resultado en voz alta", "Para tirar sin mirar la pantalla", voz, onVoz)
+            Seccion(stringResource(R.string.ui_seccion_sonido))
+            Interruptor(stringResource(R.string.ui_sonido), stringResource(R.string.ui_sonido_detalle), audio, onAudio)
+            Interruptor(stringResource(R.string.ui_vibracion), stringResource(R.string.ui_vibracion_detalle), vibracion, onVibracion)
+            Interruptor(stringResource(R.string.ui_voz), stringResource(R.string.ui_voz_detalle), voz, onVoz)
 
-            Seccion("Pantalla")
-            Interruptor("Pantalla completa", "Oculta las barras del sistema; deslizá desde el borde para verlas", pantallaCompleta, onPantallaCompleta)
-            Interruptor("Mantener encendida", "Que no se apague en medio de la partida", pantallaEncendida, onPantallaEncendida)
+            Seccion(stringResource(R.string.ui_seccion_pantalla))
+            Interruptor(stringResource(R.string.ui_pantalla_completa), stringResource(R.string.ui_pantalla_completa_detalle), pantallaCompleta, onPantallaCompleta)
+            Interruptor(stringResource(R.string.ui_mantener_encendida), stringResource(R.string.ui_mantener_encendida_detalle), pantallaEncendida, onPantallaEncendida)
 
             // Lo técnico va al final: se toca una vez, si se toca. Antes abría la hoja y empujaba
             // zurdos, agitar y sonido fuera de la vista.
-            Seccion("Avanzado · quién decide el número")
+            Seccion(stringResource(R.string.ui_seccion_avanzado))
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 ModoDecision.entries.forEachIndexed { i, m ->
                     SegmentedButton(
@@ -241,7 +249,7 @@ fun HojaAjustes(
                         shape = SegmentedButtonDefaults.itemShape(i, ModoDecision.entries.size),
                         // Sin el tilde: con él, "Resultado predeterminado" se cortaba en "Resultado".
                         icon = {},
-                        label = { Text(m.titulo, maxLines = 2, fontSize = 13.sp, lineHeight = 15.sp, textAlign = TextAlign.Center) }
+                        label = { Text(stringResource(if (m == ModoDecision.FISICA_REAL) R.string.ui_modo_fisica_real else R.string.ui_modo_predeterminado), maxLines = 2, fontSize = 13.sp, lineHeight = 15.sp, textAlign = TextAlign.Center) }
                     )
                 }
             }
@@ -259,16 +267,16 @@ fun HojaAjustes(
                 )
             }
 
-            Seccion("Acerca de")
+            Seccion(stringResource(R.string.ui_acerca_de))
             val uriHandler = LocalUriHandler.current
             TextButton(
                 onClick = { uriHandler.openUri("https://rolesencia.com/privacidad/dado-dice") },
                 contentPadding = PaddingValues(0.dp)
             ) {
-                Text("Política de privacidad", color = DoradoLegendario)
+                Text(stringResource(R.string.ui_politica_privacidad), color = DoradoLegendario)
             }
             TextButton(onClick = onLicencias, contentPadding = PaddingValues(0.dp)) {
-                Text("Licencias y créditos", color = DoradoLegendario)
+                Text(stringResource(R.string.ui_licencias), color = DoradoLegendario)
             }
         }
     }

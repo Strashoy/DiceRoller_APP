@@ -1,5 +1,7 @@
 package com.rolesencia.diceroller.domain.reglas.sistemas
 
+import com.rolesencia.diceroller.domain.texto.Clave
+import com.rolesencia.diceroller.domain.texto.Texto
 import com.rolesencia.diceroller.domain.dados.ResultadoDado
 import com.rolesencia.diceroller.domain.dados.RolDado
 import com.rolesencia.diceroller.domain.dados.TipoDado
@@ -58,7 +60,7 @@ object D20ContraCd : SistemaReglas {
     override val descripcionEs = "1d20 + modificador ≥ dificultad es éxito. 20 natural: crítico. 1 natural: pifia. " +
         "Con 2d20 elegí Mayor/Menor para ventaja o desventaja."
     override val usaModificador = true
-    override val campoObjetivo = CampoParametro("Dificultad", 1..30, 15, etiquetaCorta = "Dif.", opcional = true)
+    override val campoObjetivo = CampoParametro(Texto.de(Clave.CAMPO_DIFICULTAD), 1..30, 15, etiquetaCorta = Texto.de(Clave.CAMPO_DIFICULTAD_CORTO), opcional = true)
 
     override fun tiradaSugerida() = pool { agregar(TipoDado.D20) }
 
@@ -131,7 +133,7 @@ object CypherSystem : SistemaReglas {
     override val descripcionEs = "1d20 ≥ dificultad × 3. 1 natural: intrusión del DJ. 17–18: +daño. " +
         "19: efecto menor. 20: efecto mayor."
     override val usaModificador = true
-    override val campoObjetivo = CampoParametro("Dificultad", 0..10, 4, etiquetaCorta = "Dif.")
+    override val campoObjetivo = CampoParametro(Texto.de(Clave.CAMPO_DIFICULTAD), 0..10, 4, etiquetaCorta = Texto.de(Clave.CAMPO_DIFICULTAD_CORTO))
 
     override fun tiradaSugerida() = pool { agregar(TipoDado.D20) }
 
@@ -167,7 +169,7 @@ object FateCore : SistemaReglas {
     override val descripcionEs = "4 dados Fate (−, 0, +) + habilidad contra oposición. Empate: éxito con coste " +
         "menor. 3 o más de diferencia: éxito con estilo."
     override val usaModificador = true
-    override val campoObjetivo = CampoParametro("Oposición", -2..8, 2, etiquetaCorta = "Op.")
+    override val campoObjetivo = CampoParametro(Texto.de(Clave.CAMPO_OPOSICION), -2..8, 2, etiquetaCorta = Texto.de(Clave.CAMPO_OPOSICION_CORTO))
 
     private val escalera = mapOf(
         8 to "Legendario", 7 to "Épico", 6 to "Fantástico", 5 to "Excelente", 4 to "Grande",
@@ -210,7 +212,7 @@ object Daggerheart : SistemaReglas {
     override val descripcionEs = "2d12: Esperanza (normal) y Miedo (especial) + modificador ≥ dificultad. " +
         "Si sale mayor el de Miedo, el DJ gana Miedo. Dobles: ¡crítico!"
     override val usaModificador = true
-    override val campoObjetivo = CampoParametro("Dificultad", 5..30, 12, etiquetaCorta = "Dif.")
+    override val campoObjetivo = CampoParametro(Texto.de(Clave.CAMPO_DIFICULTAD), 5..30, 12, etiquetaCorta = Texto.de(Clave.CAMPO_DIFICULTAD_CORTO))
 
     override fun tiradaSugerida() = pool {
         agregar(TipoDado.D12)

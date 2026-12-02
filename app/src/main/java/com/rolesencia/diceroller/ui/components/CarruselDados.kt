@@ -1,5 +1,8 @@
 package com.rolesencia.diceroller.ui.components
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import com.rolesencia.diceroller.R
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -152,7 +155,15 @@ private fun GrupoTipo(
     onQuitar: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val nombre = if (tipo == TipoDado.LEGENDARIO) "Legendario" else tipo.etiqueta
+    val nombre = if (tipo == TipoDado.LEGENDARIO) stringResource(R.string.ui_dado_legendario) else tipo.etiqueta
+    val etiquetaQuitar = stringResource(R.string.ui_quitar_un_x, nombre)
+    val etiquetaAgregar = stringResource(R.string.ui_agregar_un_x, nombre)
+    val descripcion = buildString {
+        append(pluralStringResource(R.plurals.ui_desc_dado_n, cantidad, cantidad, nombre))
+        if (resultados.isNotEmpty()) append(stringResource(R.string.ui_desc_dado_salio, resultados.joinToString(", ") { textoValor(tipo, it.valor) }))
+        append(stringResource(R.string.ui_desc_dado_agregar))
+        if (cantidad > 0) append(stringResource(R.string.ui_desc_dado_quitar))
+    }
     val conResultado = resultados.isNotEmpty()
     val acento = LocalAcento.current
     // La columna toma el ancho de la ficha (que crece con varios resultados) y la franja del "−" lo llena.
@@ -165,7 +176,7 @@ private fun GrupoTipo(
         Modifier
             .height(ALTO_QUITAR)
             .fillMaxWidth()
-            .then(if (cantidad > 0 && habilitado) Modifier.clickable(onClickLabel = "quitar un $nombre", onClick = onQuitar) else Modifier),
+            .then(if (cantidad > 0 && habilitado) Modifier.clickable(onClickLabel = etiquetaQuitar, onClick = onQuitar) else Modifier),
         contentAlignment = Alignment.Center
     ) {
         if (cantidad > 0 && habilitado) Box(
@@ -193,19 +204,13 @@ private fun GrupoTipo(
                 )
             }
             .semantics {
-                contentDescription = buildString {
-                    append(nombre)
-                    append(if (cantidad == 1) ", 1 en la mesa" else ", $cantidad en la mesa")
-                    if (conResultado) append(", salió ${resultados.joinToString(", ") { textoValor(tipo, it.valor) }}")
-                    append(". Tocá para agregar")
-                    if (cantidad > 0) append(", mantené para quitar")
-                }
+                contentDescription = descripcion
             }
             .combinedClickable(
                 enabled = habilitado,
-                onClickLabel = "agregar un $nombre",
+                onClickLabel = etiquetaAgregar,
                 onClick = onAgregar,
-                onLongClickLabel = if (cantidad > 0) "quitar un $nombre" else null,
+                onLongClickLabel = if (cantidad > 0) etiquetaQuitar else null,
                 onLongClick = if (cantidad > 0) onQuitar else null
             ),
         contentAlignment = Alignment.Center

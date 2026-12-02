@@ -101,8 +101,12 @@ class FranjaDelPulgarTest {
 
     @Test fun las_etiquetas_cortas_entran_en_el_boton_tirada() {
         // 50 dp de texto a 12 sp: "Éxitos 10" es lo más largo que entra.
-        CatalogoSistemas.todos.mapNotNull { it.campoObjetivo }.forEach {
-            assertTrue("${it.etiquetaCorta} ${it.rango.last}", "${it.etiquetaCorta} ${it.rango.last}".length <= 9)
+        // En los dos idiomas: "Successes 10" no entraba, por eso el corto en inglés es "Succ.".
+        listOf(TraductorDePrueba("values"), TraductorDePrueba("values-en")).forEach { t ->
+            CatalogoSistemas.todos.mapNotNull { it.campoObjetivo }.forEach {
+                val texto = "${t.traducir(it.etiquetaCorta)} ${it.rango.last}"
+                assertTrue(texto, texto.length <= 9)
+            }
         }
     }
 

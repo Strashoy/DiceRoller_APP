@@ -1,5 +1,6 @@
 package com.rolesencia.diceroller.ui.components
 
+import androidx.compose.ui.res.stringResource
 import android.widget.Toast
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.draw.drawWithContent
@@ -137,12 +138,13 @@ fun FilaAtajos(
                 initialValue = 1f, targetValue = 0.35f,
                 animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "latido"
             )
+            val descHistorial = if (contador != null) stringResource(R.string.ui_desc_historial_n, contador) else stringResource(R.string.ui_desc_historial)
             AssistChip(
                 onClick = onHistorial,
                 enabled = habilitado,
                 label = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Historial", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.ui_historial), fontWeight = FontWeight.SemiBold)
                         if (contador != null) {
                             Box(
                                 Modifier
@@ -161,7 +163,7 @@ fun FilaAtajos(
                 border = if (resaltarHistorial) AssistChipDefaults.assistChipBorder(habilitado, borderColor = acento, borderWidth = 2.dp)
                 else AssistChipDefaults.assistChipBorder(habilitado, borderColor = Ivory.copy(alpha = 0.25f)),
                 modifier = Modifier.semantics {
-                    contentDescription = "Historial y tiradas guardadas" + (if (contador != null) ", $contador tiradas" else "")
+                    contentDescription = descHistorial
                 }
             )
         }
@@ -170,6 +172,7 @@ fun FilaAtajos(
             ChipGuardada(tirada.nombre, habilitado, acento, onClick = { onLanzarGuardada(tirada) })
         }
         items(recientes, key = { "r:" + it.instante }) { entrada ->
+            val descRepetir = stringResource(R.string.ui_repetir_x, entrada.notacion)
             AssistChip(
                 onClick = { onRepetir(entrada) },
                 enabled = habilitado,
@@ -177,10 +180,11 @@ fun FilaAtajos(
                 leadingIcon = { Text("↻", color = Ivory.copy(alpha = if (habilitado) 0.9f else 0.45f)) },
                 colors = colores,
                 border = AssistChipDefaults.assistChipBorder(habilitado, borderColor = Ivory.copy(alpha = 0.25f)),
-                modifier = Modifier.widthIn(max = 168.dp).semantics { contentDescription = "Repetir ${entrada.notacion}" }
+                modifier = Modifier.widthIn(max = 168.dp).semantics { contentDescription = descRepetir }
             )
         }
     }
+        val descGuardar = stringResource(R.string.ui_guardar_esta_tirada)
         // ★ Guardar: siempre visible, 48 dp de zona táctil, borde del acento como las guardadas.
         Surface(
             onClick = onGuardar,
@@ -192,7 +196,7 @@ fun FilaAtajos(
                 // 8 dp de aire a la izquierda: el atajo que se corta al deslizar no queda pegado a la ★.
                 .padding(start = 8.dp, end = 16.dp)
                 .size(ALTO_ATAJOS)
-                .semantics { contentDescription = "Guardar esta tirada" }
+                .semantics { contentDescription = descGuardar }
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Text("★", color = if (habilitado) acento else Ivory.copy(alpha = 0.45f), fontSize = 20.sp)
@@ -215,6 +219,7 @@ private val BORDE_DEGRADADO = 24.dp
 @Composable
 private fun ChipGuardada(nombre: String, habilitado: Boolean, acento: Color, onClick: () -> Unit) {
     val contexto = LocalContext.current
+    val descLanzar = stringResource(R.string.ui_lanzar_x, nombre)
     val tinta = if (habilitado) Ivory else Ivory.copy(alpha = 0.45f)
     Surface(
         shape = RoundedCornerShape(8.dp),
@@ -224,7 +229,7 @@ private fun ChipGuardada(nombre: String, habilitado: Boolean, acento: Color, onC
             .widthIn(max = 232.dp)
             .minimumInteractiveComponentSize()   // 48 dp de zona táctil, como los demás chips
             .height(32.dp)
-            .semantics { contentDescription = "Lanzar $nombre" }
+            .semantics { contentDescription = descLanzar }
             .combinedClickable(
                 enabled = habilitado,
                 onClick = onClick,

@@ -112,4 +112,16 @@ enum class Clave {
     /** `<plurals>`: "%1$d unos al forzar". */
     SEIS_UNOS_AL_FORZAR,
     SEIS_PANICO,
+
+    // Etiquetas de los campos de cada sistema (tanda 4)
+    CAMPO_DIFICULTAD,
+    CAMPO_DIFICULTAD_CORTO,
+    CAMPO_HABILIDAD,
+    CAMPO_HABILIDAD_CORTO,
+    CAMPO_OPOSICION,
+    CAMPO_OPOSICION_CORTO,
+    CAMPO_EXITOS_NECESARIOS,
+    CAMPO_EXITOS_NECESARIOS_CORTO,
+    CAMPO_UMBRAL,
+    CAMPO_UMBRAL_CORTO,
 }

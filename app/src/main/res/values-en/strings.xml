@@ -73,4 +73,152 @@
 
     <!-- Historial: hora de una tirada del último minuto -->
     <string name="historial_hace_un_momento">Just now</string>
+
+    <!-- Tanda 4: historial y guardadas -->
+    <string name="ui_historial">History</string>
+    <string name="ui_guardadas_n">Saved · %1$d</string>
+    <string name="ui_borraste_historial">History cleared (%1$d)</string>
+    <string name="ui_borraste_x">Deleted “%1$s”</string>
+    <string name="ui_deshacer">Undo</string>
+    <string name="ui_historial_vacio_titulo">No rolls yet</string>
+    <string name="ui_historial_vacio_texto">Every roll is kept here with its result, so you can repeat it with one tap.</string>
+    <plurals name="ui_tiradas_n">
+        <item quantity="one">%1$d roll</item>
+        <item quantity="other">%1$d rolls</item>
+    </plurals>
+    <string name="ui_borrar_historial">Clear history</string>
+    <string name="ui_discord_esperando">Discord · waiting to send</string>
+    <string name="ui_discord_enviada">Discord · sent</string>
+    <string name="ui_discord_no_enviada">Discord · not sent</string>
+    <string name="ui_otra_vez">Again</string>
+    <string name="ui_guardar_mesa_actual">Save the current table: %1$s</string>
+    <string name="ui_ejemplo_nombre_guardada">E.g.: Longsword</string>
+    <string name="ui_guardar">Save</string>
+    <string name="ui_guardada_x">Saved: %1$s</string>
+    <string name="ui_guardadas_vacio_titulo">No saved rolls</string>
+    <string name="ui_guardadas_vacio_texto">Save the ones you always repeat: your sword attack, a damage roll, initiative.</string>
+    <string name="ui_lanzar">Roll</string>
+    <string name="ui_borrar_x">Delete %1$s</string>
+    <string name="ui_lanzar_x">Roll %1$s</string>
+    <string name="ui_repetir_x">Repeat %1$s</string>
+    <string name="ui_guardar_esta_tirada">Save this roll</string>
+    <string name="ui_desc_historial">History and saved rolls</string>
+    <string name="ui_desc_historial_n">History and saved rolls, %1$s rolls</string>
+
+    <!-- Tanda 4: panel de la tirada -->
+    <string name="ui_modificador">Modifier</string>
+    <string name="ui_sin_x">No %1$s</string>
+    <string name="ui_sin_objetivo_explicacion">With no %1$s the scoreboard shows only the total. Tap + or − to set it.</string>
+    <string name="ui_normal">Normal</string>
+    <string name="ui_ventaja">Advantage</string>
+    <string name="ui_desventaja">Disadvantage</string>
+    <string name="ui_ventaja_explicacion">Advantage keeps the higher die; disadvantage, the lower.</string>
+    <string name="ui_paso_restar">%1$s: minus %2$d</string>
+    <string name="ui_paso_sumar">%1$s: plus %2$d</string>
+
+    <!-- Tanda 4: etiquetas de los campos de cada sistema -->
+    <string name="campo_dificultad">Difficulty</string>
+    <string name="campo_dificultad_corto">Diff.</string>
+    <string name="campo_habilidad">Skill</string>
+    <string name="campo_habilidad_corto">Skill</string>
+    <string name="campo_oposicion">Opposition</string>
+    <string name="campo_oposicion_corto">Opp.</string>
+    <string name="campo_exitos_necesarios">Successes needed</string>
+    <string name="campo_exitos_necesarios_corto">Succ.</string>
+    <string name="campo_umbral">Threshold</string>
+    <string name="campo_umbral_corto">Thr.</string>
+
+    <!-- Tanda 4: pantalla principal -->
+    <string name="ui_quitaste_x">Removed a %1$s</string>
+    <string name="ui_webhook_invalido">Discord no longer accepts the webhook, so sending was turned off. Paste a new one in Settings.</string>
+    <string name="ui_tienda_compra_lista">Done! You now have everything Pro.</string>
+    <string name="ui_tienda_pago_pendiente">Your payment is being processed. Pro turns on by itself once Google confirms it.</string>
+    <string name="ui_tienda_error">The purchase could not be completed. You were not charged.</string>
+    <string name="ui_tienda_restaurada">Done: your Pro is back.</string>
+    <string name="ui_tienda_nada">We found no Pro purchase on this Google account.</string>
+    <string name="ui_asi_se_ve_con">This is how it looks with %1$s. To keep it, go Pro.</string>
+    <string name="ui_ver_pro">See Pro</string>
+    <string name="ui_tirada">Roll</string>
+    <string name="ui_tirada_resumen">Roll: %1$s</string>
+    <string name="ui_objetivo_valor">%1$s %2$d</string>
+    <string name="ui_sin_x_minuscula">no %1$s</string>
+    <string name="ui_con_ventaja">with advantage</string>
+    <string name="ui_con_desventaja">with disadvantage</string>
+    <string name="ui_dados">Dice</string>
+    <string name="ui_desc_dados">Dice and skins: %1$d on the table</string>
+    <string name="ui_desc_sistema">Game system: %1$s</string>
+    <string name="ui_desc_donde_se_lanza">Where you roll: %1$s</string>
+    <string name="ui_bandeja">Tray</string>
+    <string name="ui_torre_x">Tower: %1$s</string>
+    <string name="ui_ajustes">Settings</string>
+    <string name="torre_madera">Wooden tower</string>
+    <string name="torre_castillo">Stone castle</string>
+    <string name="torre_cuero">Leather box</string>
+    <string name="torre_madera_corto">Wood</string>
+    <string name="torre_castillo_corto">Castle</string>
+    <string name="torre_cuero_corto">Leather</string>
+    <string name="ui_elegir_ventaja">Choose advantage or disadvantage</string>
+    <string name="ui_rodando">Rolling…</string>
+    <string name="ui_lanzar_mayus">ROLL</string>
+    <string name="ui_con_ventaja_mayor">With advantage (higher)</string>
+    <string name="ui_con_desventaja_menor">With disadvantage (lower)</string>
+    <string name="ui_tirada_oculta">Hidden roll (not sent to Discord)</string>
+    <string name="ui_discord_enviando">Discord · sending…</string>
+    <string name="ui_discord_en_cola">Discord · queued, offline</string>
+    <string name="ui_discord_oculta">Hidden roll · not sent to Discord</string>
+    <string name="ui_discord_valores_elegidos">Chosen values · not sent to Discord</string>
+    <string name="ui_discord_en_cola_n">%1$s · %2$d rolls</string>
+    <string name="ui_presimulando">Pre-simulating the roll…</string>
+    <string name="ui_toca_la_mesa">Tap the table to see the result now</string>
+    <string name="ui_mesa_vacia">Empty table</string>
+    <string name="ui_mesa_vacia_pista">Tap a die below to add it</string>
+    <string name="ui_listo_para_lanzar">Ready to roll</string>
+    <string name="ui_pista_torre">Tap a die to add it, hold to remove it · ROLL drops them down the tower</string>
+    <string name="ui_pista_bandeja">Tap a die to add it · swipe on the table or tap ROLL</string>
+    <string name="ui_probando_x">Trying %1$s · Dado Dice Pro</string>
+
+    <!-- Tanda 4: hojas de Tirada y Ajustes -->
+    <string name="ui_volver_sugerida">Back to the system\'s suggested roll</string>
+    <string name="ui_debug">Debug</string>
+    <string name="ui_simular_pro">Simulate Pro</string>
+    <string name="ui_simular_pro_detalle">Debug only, until Billing is ready</string>
+    <string name="ui_discord">Discord</string>
+    <string name="ui_superficie_bandeja">Tray surface</string>
+    <string name="ui_material_tapete">Felt</string>
+    <string name="ui_material_madera">Wood</string>
+    <string name="ui_seccion_lanzar">Rolling</string>
+    <string name="ui_agitar">Shake to roll</string>
+    <string name="ui_agitar_detalle">Shake the phone like a dice cup</string>
+    <string name="ui_zurdos">Left-handed controls</string>
+    <string name="ui_zurdos_detalle">“Roll” and “Dice” switch sides</string>
+    <string name="ui_seccion_sonido">Sound, vibration and voice</string>
+    <string name="ui_sonido">Dice sound</string>
+    <string name="ui_sonido_detalle">Recorded foley: every hit sounds different</string>
+    <string name="ui_vibracion">Vibration</string>
+    <string name="ui_vibracion_detalle">Matches the strength of each hit</string>
+    <string name="ui_voz">Read the result aloud</string>
+    <string name="ui_voz_detalle">Roll without looking at the screen</string>
+    <string name="ui_seccion_pantalla">Screen</string>
+    <string name="ui_pantalla_completa">Full screen</string>
+    <string name="ui_pantalla_completa_detalle">Hides the system bars; swipe from the edge to see them</string>
+    <string name="ui_mantener_encendida">Keep screen on</string>
+    <string name="ui_mantener_encendida_detalle">So it does not turn off mid-game</string>
+    <string name="ui_seccion_avanzado">Advanced · who decides the number</string>
+    <string name="ui_modo_fisica_real">Real physics</string>
+    <string name="ui_modo_predeterminado">Preset result</string>
+    <string name="ui_acerca_de">About</string>
+    <string name="ui_politica_privacidad">Privacy policy</string>
+    <string name="ui_licencias">Licenses and credits</string>
+
+    <!-- Tanda 4: carrusel de dados (TalkBack) -->
+    <string name="ui_dado_legendario">Legendary</string>
+    <string name="ui_quitar_un_x">remove a %1$s</string>
+    <string name="ui_agregar_un_x">add a %1$s</string>
+    <plurals name="ui_desc_dado_n">
+        <item quantity="one">%2$s, %1$d on the table</item>
+        <item quantity="other">%2$s, %1$d on the table</item>
+    </plurals>
+    <string name="ui_desc_dado_salio">, rolled %1$s</string>
+    <string name="ui_desc_dado_agregar">. Tap to add</string>
+    <string name="ui_desc_dado_quitar">, hold to remove</string>
 </resources>

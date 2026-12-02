@@ -1,5 +1,7 @@
 package com.rolesencia.diceroller.domain.reglas.sistemas
 
+import com.rolesencia.diceroller.domain.texto.Clave
+import com.rolesencia.diceroller.domain.texto.Texto
 import com.rolesencia.diceroller.domain.dados.ResultadoDado
 import com.rolesencia.diceroller.domain.dados.TipoDado
 import com.rolesencia.diceroller.domain.reglas.CampoParametro
@@ -35,7 +37,7 @@ object Rolesencia : SistemaReglas {
     override val nombreCortoEs = "Dado Legendario"
     override val descripcionEs = "d12 Legendario: 10–12 Éxito Legendario, 8–9 Éxito Parcial, 1–7 decide la " +
         "capacidad (caras del dado de Atributo ≥ dificultad). Atributo ≥ dificultad: éxito. Dificultad 3: enfrentada."
-    override val campoObjetivo = CampoParametro("Dificultad", 3..10, 4, etiquetaCorta = "Dif.")
+    override val campoObjetivo = CampoParametro(Texto.de(Clave.CAMPO_DIFICULTAD), 3..10, 4, etiquetaCorta = Texto.de(Clave.CAMPO_DIFICULTAD_CORTO))
 
     override fun tiradaSugerida() = pool {
         agregar(TipoDado.LEGENDARIO)

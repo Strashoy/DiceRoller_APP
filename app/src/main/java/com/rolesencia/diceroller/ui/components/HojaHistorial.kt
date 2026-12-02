@@ -1,5 +1,6 @@
 package com.rolesencia.diceroller.ui.components
 
+import androidx.compose.ui.res.pluralStringResource
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -116,12 +117,12 @@ fun HojaHistorial(
         // Con el teclado abierto la hoja sube entera y la lista se achica (en vez de quedar tapada).
         Column(Modifier.imePadding()) {
         PrimaryTabRow(selectedTabIndex = pestana, containerColor = MaterialTheme.colorScheme.surfaceVariant) {
-            Tab(pestana == 0, { pestana = 0 }, text = { Text("Historial") })
-            Tab(pestana == 1, { pestana = 1 }, text = { Text("Guardadas · ${guardadas.size}") })
+            Tab(pestana == 0, { pestana = 0 }, text = { Text(stringResource(R.string.ui_historial)) })
+            Tab(pestana == 1, { pestana = 1 }, text = { Text(stringResource(R.string.ui_guardadas_n, guardadas.size)) })
         }
         when (pestana) {
             0 -> {
-                if (historialBorrado.isNotEmpty()) FilaDeshacer("Borraste el historial (${historialBorrado.size})") {
+                if (historialBorrado.isNotEmpty()) FilaDeshacer(stringResource(R.string.ui_borraste_historial, historialBorrado.size)) {
                     onRestaurarHistorial(historialBorrado)
                     historialBorrado = emptyList()
                 }
@@ -133,7 +134,7 @@ fun HojaHistorial(
             }
             else -> {
                 guardadaBorrada?.let { borrada ->
-                    FilaDeshacer("Borraste «${borrada.nombre}»") {
+                    FilaDeshacer(stringResource(R.string.ui_borraste_x, borrada.nombre)) {
                         onRestaurarGuardada(borrada)
                         guardadaBorrada = null
                     }
@@ -164,7 +165,7 @@ private fun FilaDeshacer(texto: String, onDeshacer: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(texto, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        TextButton(onClick = onDeshacer, modifier = Modifier.heightIn(min = 48.dp)) { Text("Deshacer", fontWeight = FontWeight.Bold) }
+        TextButton(onClick = onDeshacer, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.ui_deshacer), fontWeight = FontWeight.Bold) }
     }
 }
 
@@ -177,7 +178,7 @@ private fun PestanaHistorial(
     onBorrar: () -> Unit
 ) {
     if (historial.isEmpty()) {
-        Vacio("Todavía no hay tiradas", "Cada tirada queda acá con su resultado, para repetirla con un toque.")
+        Vacio(stringResource(R.string.ui_historial_vacio_titulo), stringResource(R.string.ui_historial_vacio_texto))
         return
     }
     // Borrar va arriba y fijo: al final de la lista quedaba escondido detrás de todas las tiradas.
@@ -186,10 +187,10 @@ private fun PestanaHistorial(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            if (historial.size == 1) "1 tirada" else "${historial.size} tiradas",
+            pluralStringResource(R.plurals.ui_tiradas_n, historial.size, historial.size),
             fontSize = 13.sp, color = Ivory.copy(alpha = 0.7f), modifier = Modifier.weight(1f)
         )
-        TextButton(onClick = onBorrar) { Text("Borrar historial") }
+        TextButton(onClick = onBorrar) { Text(stringResource(R.string.ui_borrar_historial)) }
     }
     HorizontalDivider(color = Ivory.copy(alpha = 0.08f))
     LazyColumn(Modifier.fillMaxWidth().heightIn(max = 520.dp)) {
@@ -213,14 +214,14 @@ private fun PestanaHistorial(
                     e.detalle.texto().takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 12.sp, color = Ivory.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     // Qué pasó con su publicación en Discord (nada, si no se publicó).
                     val discord = when {
-                        e.instante in pendientesDiscord -> "Discord · esperando para enviarse" to NaranjaCostoso
-                        e.discord == EnvioDiscord.ENVIADA -> "Discord · enviada" to VerdeExito
-                        e.discord == EnvioDiscord.NO_ENVIADA -> "Discord · no se envió" to RojoSobreOscuro
+                        e.instante in pendientesDiscord -> stringResource(R.string.ui_discord_esperando) to NaranjaCostoso
+                        e.discord == EnvioDiscord.ENVIADA -> stringResource(R.string.ui_discord_enviada) to VerdeExito
+                        e.discord == EnvioDiscord.NO_ENVIADA -> stringResource(R.string.ui_discord_no_enviada) to RojoSobreOscuro
                         else -> null
                     }
                     if (discord != null) Text(discord.first, fontSize = 11.sp, color = discord.second, maxLines = 1)
                 }
-                TextButton(onClick = { onRepetir(e) }, enabled = habilitado) { Text("Otra vez") }
+                TextButton(onClick = { onRepetir(e) }, enabled = habilitado) { Text(stringResource(R.string.ui_otra_vez)) }
             }
             HorizontalDivider(color = Ivory.copy(alpha = 0.08f))
         }
@@ -255,12 +256,12 @@ private fun ColumnScope.PestanaGuardadas(
         recienGuardada = null
     }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
-        Text("Guardar la mesa actual: $notacionActual", fontSize = 13.sp, color = Ivory.copy(alpha = 0.75f))
+        Text(stringResource(R.string.ui_guardar_mesa_actual, notacionActual), fontSize = 13.sp, color = Ivory.copy(alpha = 0.75f))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 value = campo,
                 onValueChange = { campo = if (it.text.length > NombreGuardada.MAX) campo else it },
-                placeholder = { Text("Ej.: Espada larga") },
+                placeholder = { Text(stringResource(R.string.ui_ejemplo_nombre_guardada)) },
                 singleLine = true,
                 modifier = Modifier.weight(1f).onFocusChanged {
                     if (it.isFocused) {
@@ -280,12 +281,12 @@ private fun ColumnScope.PestanaGuardadas(
                 },
                 enabled = nombre.isNotBlank(),
                 modifier = Modifier.heightIn(min = 56.dp)
-            ) { Text("Guardar") }
+            ) { Text(stringResource(R.string.ui_guardar)) }
         }
     }
     recienGuardada?.let { nuevo ->
         Text(
-            Avisos.guardada(nuevo), fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            stringResource(R.string.ui_guardada_x, Avisos.nombreCorto(nuevo)), fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
             color = VerdeExito,
             modifier = Modifier
                 .fillMaxWidth()
@@ -296,7 +297,7 @@ private fun ColumnScope.PestanaGuardadas(
         )
     }
     if (guardadas.isEmpty()) {
-        Vacio("Sin tiradas guardadas", "Guardá las que repetís siempre: el ataque de tu espada, una tirada de daño, la de iniciativa.")
+        Vacio(stringResource(R.string.ui_guardadas_vacio_titulo), stringResource(R.string.ui_guardadas_vacio_texto))
         return
     }
     // weight(fill = false): con el teclado abierto la lista toma lo que sobra, no se corta.
@@ -320,10 +321,11 @@ private fun ColumnScope.PestanaGuardadas(
                         fontSize = 12.sp, color = Ivory.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
                 }
-                Text("Lanzar", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp))
+                Text(stringResource(R.string.ui_lanzar), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp))
+                val descBorrar = stringResource(R.string.ui_borrar_x, t.nombre)
                 IconButton(
                     onClick = { onBorrar(t) },
-                    modifier = Modifier.semantics { contentDescription = "Borrar ${t.nombre}" }
+                    modifier = Modifier.semantics { contentDescription = descBorrar }
                 ) { Text("✕", color = Ivory.copy(alpha = 0.6f)) }
             }
             HorizontalDivider(color = Ivory.copy(alpha = 0.08f))

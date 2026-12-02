@@ -1,5 +1,8 @@
 package com.rolesencia.diceroller.ui.components
 
+import androidx.compose.ui.res.stringResource
+import com.rolesencia.diceroller.R
+import com.rolesencia.diceroller.ui.texto.texto
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -48,12 +51,12 @@ fun ControlesParametros(
 ) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (usaModificador) {
-            Paso("Modificador", conSignoUi(parametros.modificador), conSaltoDeCinco = true, habilitado, onModificador)
+            Paso(stringResource(R.string.ui_modificador), conSignoUi(parametros.modificador), conSaltoDeCinco = true, habilitado, onModificador)
         }
         if (campoObjetivo != null) {
             val valor = parametros.objetivo
             Paso(
-                etiqueta = campoObjetivo.etiqueta,
+                etiqueta = campoObjetivo.etiqueta.texto(),
                 valor = valor?.toString() ?: "—",
                 // En rangos cortos (dificultad de 1 a 10) saltar de a 5 no ayuda.
                 conSaltoDeCinco = campoObjetivo.rango.last - campoObjetivo.rango.first > 12,
@@ -65,21 +68,25 @@ fun ControlesParametros(
                             selected = valor == null,
                             onClick = { if (valor != null) onQuitarObjetivo() },
                             enabled = habilitado,
-                            label = { Text("Sin ${campoObjetivo.etiqueta}") }
+                            label = { Text(stringResource(R.string.ui_sin_x, campoObjetivo.etiqueta.texto())) }
                         )
                     }
                 } else null
             )
             if (campoObjetivo.opcional && valor == null) {
                 Text(
-                    "Sin ${campoObjetivo.etiqueta} el marcador muestra sólo el total. Tocá + o − para fijarla.",
+                    stringResource(R.string.ui_sin_objetivo_explicacion, campoObjetivo.etiqueta.texto()),
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            val opciones = listOf(Conservar.TODOS to "Normal", Conservar.MAYOR to "Ventaja", Conservar.MENOR to "Desventaja")
+            val opciones = listOf(
+                Conservar.TODOS to stringResource(R.string.ui_normal),
+                Conservar.MAYOR to stringResource(R.string.ui_ventaja),
+                Conservar.MENOR to stringResource(R.string.ui_desventaja)
+            )
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 opciones.forEachIndexed { i, (modo, texto) ->
                     SegmentedButton(
@@ -95,7 +102,7 @@ fun ControlesParametros(
                 }
             }
             Text(
-                "Ventaja se queda con el dado mayor; desventaja, con el menor.",
+                stringResource(R.string.ui_ventaja_explicacion),
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -126,8 +133,8 @@ private fun Paso(
             // 4 botones de 48 + el valor + 4 espacios de 6 = 268 dp: entra en una hoja de 272 (teléfono de 320).
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
         ) {
-            if (conSaltoDeCinco) BotonPaso("−5", "$etiqueta: restar 5", habilitado) { onDelta(-5) }
-            BotonPaso("−1", "$etiqueta: restar 1", habilitado) { onDelta(-1) }
+            if (conSaltoDeCinco) BotonPaso("−5", stringResource(R.string.ui_paso_restar, etiqueta, 5), habilitado) { onDelta(-5) }
+            BotonPaso("−1", stringResource(R.string.ui_paso_restar, etiqueta, 1), habilitado) { onDelta(-1) }
             Text(
                 valor,
                 fontWeight = FontWeight.Black,
@@ -136,8 +143,8 @@ private fun Paso(
                 maxLines = 1,
                 modifier = Modifier.widthIn(min = 48.dp).padding(horizontal = 2.dp)
             )
-            BotonPaso("+1", "$etiqueta: sumar 1", habilitado) { onDelta(+1) }
-            if (conSaltoDeCinco) BotonPaso("+5", "$etiqueta: sumar 5", habilitado) { onDelta(+5) }
+            BotonPaso("+1", stringResource(R.string.ui_paso_sumar, etiqueta, 1), habilitado) { onDelta(+1) }
+            if (conSaltoDeCinco) BotonPaso("+5", stringResource(R.string.ui_paso_sumar, etiqueta, 5), habilitado) { onDelta(+5) }
         }
     }
 }

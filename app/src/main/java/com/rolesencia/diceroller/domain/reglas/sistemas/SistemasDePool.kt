@@ -85,7 +85,7 @@ class ConteoExitos(
         ),
         separador = " "
     )
-    override val campoObjetivo = CampoParametro("Éxitos necesarios", 1..10, 1, etiquetaCorta = "Éxitos")
+    override val campoObjetivo = CampoParametro(Texto.de(Clave.CAMPO_EXITOS_NECESARIOS), 1..10, 1, etiquetaCorta = Texto.de(Clave.CAMPO_EXITOS_NECESARIOS_CORTO))
 
     override fun tiradaSugerida() = pool { agregar(tipo, dadosIniciales) }
 
@@ -126,7 +126,7 @@ class Shadowrun(private val reglaDelSeis: Boolean = false) : SistemaReglas {
     override val descripcion = Texto.unido(
         listOfNotNull(Texto.de(Clave.HITS_REGLAS), if (reglaDelSeis) Texto.de(Clave.HITS_REGLA_DEL_SEIS) else null), separador = " "
     )
-    override val campoObjetivo = CampoParametro("Umbral", 1..10, 2)
+    override val campoObjetivo = CampoParametro(Texto.de(Clave.CAMPO_UMBRAL), 1..10, 2, etiquetaCorta = Texto.de(Clave.CAMPO_UMBRAL_CORTO))
 
     override fun tiradaSugerida() = pool { agregar(TipoDado.D6, 8) }
 
@@ -163,7 +163,7 @@ object VampiroV5 : SistemaReglas {
     override val nombre = Texto.de(Clave.SISTEMA_POOL_RIESGO)
     override val nombreCorto = Texto.de(Clave.SISTEMA_POOL_RIESGO_CORTO)
     override val descripcion = Texto.de(Clave.RIESGO_REGLAS)
-    override val campoObjetivo = CampoParametro("Dificultad", 1..10, 3, etiquetaCorta = "Dif.")
+    override val campoObjetivo = CampoParametro(Texto.de(Clave.CAMPO_DIFICULTAD), 1..10, 3, etiquetaCorta = Texto.de(Clave.CAMPO_DIFICULTAD_CORTO))
 
     override fun tiradaSugerida() = pool {
         agregar(TipoDado.D10, 4)

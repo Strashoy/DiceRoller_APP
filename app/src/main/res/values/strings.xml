@@ -84,4 +84,154 @@
 
     <!-- Historial: hora de una tirada del último minuto -->
     <string name="historial_hace_un_momento">Ahora</string>
+
+    <!-- Tanda 4: historial y guardadas -->
+    <string name="ui_historial">Historial</string>
+    <string name="ui_guardadas_n">Guardadas · %1$d</string>
+    <string name="ui_borraste_historial">Borraste el historial (%1$d)</string>
+    <string name="ui_borraste_x">Borraste «%1$s»</string>
+    <string name="ui_deshacer">Deshacer</string>
+    <string name="ui_historial_vacio_titulo">Todavía no hay tiradas</string>
+    <string name="ui_historial_vacio_texto">Cada tirada queda acá con su resultado, para repetirla con un toque.</string>
+    <plurals name="ui_tiradas_n">
+        <item quantity="one">%1$d tirada</item>
+        <item quantity="many">%1$d tiradas</item>
+        <item quantity="other">%1$d tiradas</item>
+    </plurals>
+    <string name="ui_borrar_historial">Borrar historial</string>
+    <string name="ui_discord_esperando">Discord · esperando para enviarse</string>
+    <string name="ui_discord_enviada">Discord · enviada</string>
+    <string name="ui_discord_no_enviada">Discord · no se envió</string>
+    <string name="ui_otra_vez">Otra vez</string>
+    <string name="ui_guardar_mesa_actual">Guardar la mesa actual: %1$s</string>
+    <string name="ui_ejemplo_nombre_guardada">Ej.: Espada larga</string>
+    <string name="ui_guardar">Guardar</string>
+    <string name="ui_guardada_x">Guardada: %1$s</string>
+    <string name="ui_guardadas_vacio_titulo">Sin tiradas guardadas</string>
+    <string name="ui_guardadas_vacio_texto">Guardá las que repetís siempre: el ataque de tu espada, una tirada de daño, la de iniciativa.</string>
+    <string name="ui_lanzar">Lanzar</string>
+    <string name="ui_borrar_x">Borrar %1$s</string>
+    <string name="ui_lanzar_x">Lanzar %1$s</string>
+    <string name="ui_repetir_x">Repetir %1$s</string>
+    <string name="ui_guardar_esta_tirada">Guardar esta tirada</string>
+    <string name="ui_desc_historial">Historial y tiradas guardadas</string>
+    <string name="ui_desc_historial_n">Historial y tiradas guardadas, %1$s tiradas</string>
+
+    <!-- Tanda 4: panel de la tirada -->
+    <string name="ui_modificador">Modificador</string>
+    <string name="ui_sin_x">Sin %1$s</string>
+    <string name="ui_sin_objetivo_explicacion">Sin %1$s el marcador muestra sólo el total. Tocá + o − para fijarla.</string>
+    <string name="ui_normal">Normal</string>
+    <string name="ui_ventaja">Ventaja</string>
+    <string name="ui_desventaja">Desventaja</string>
+    <string name="ui_ventaja_explicacion">Ventaja se queda con el dado mayor; desventaja, con el menor.</string>
+    <string name="ui_paso_restar">%1$s: restar %2$d</string>
+    <string name="ui_paso_sumar">%1$s: sumar %2$d</string>
+
+    <!-- Tanda 4: etiquetas de los campos de cada sistema -->
+    <string name="campo_dificultad">Dificultad</string>
+    <string name="campo_dificultad_corto">Dif.</string>
+    <string name="campo_habilidad">Habilidad</string>
+    <string name="campo_habilidad_corto">Hab.</string>
+    <string name="campo_oposicion">Oposición</string>
+    <string name="campo_oposicion_corto">Op.</string>
+    <string name="campo_exitos_necesarios">Éxitos necesarios</string>
+    <string name="campo_exitos_necesarios_corto">Éxitos</string>
+    <string name="campo_umbral">Umbral</string>
+    <string name="campo_umbral_corto">Umbral</string>
+
+    <!-- Tanda 4: pantalla principal -->
+    <string name="ui_quitaste_x">Quitaste un %1$s</string>
+    <string name="ui_webhook_invalido">Discord ya no reconoce el webhook y se apagó el envío. Pegá uno nuevo en Ajustes.</string>
+    <string name="ui_tienda_compra_lista">¡Listo! Ya tenés todo lo Pro.</string>
+    <string name="ui_tienda_pago_pendiente">El pago está en proceso. Cuando Google lo confirme, el Pro se activa solo.</string>
+    <string name="ui_tienda_error">No se pudo completar la compra. No se te cobró nada.</string>
+    <string name="ui_tienda_restaurada">Listo: recuperamos tu Pro.</string>
+    <string name="ui_tienda_nada">No encontramos una compra de Pro en esta cuenta de Google.</string>
+    <string name="ui_asi_se_ve_con">Así se ve con %1$s. Para quedártelo, Pro.</string>
+    <string name="ui_ver_pro">Ver Pro</string>
+    <string name="ui_tirada">Tirada</string>
+    <string name="ui_tirada_resumen">Tirada: %1$s</string>
+    <string name="ui_objetivo_valor">%1$s %2$d</string>
+    <string name="ui_sin_x_minuscula">sin %1$s</string>
+    <string name="ui_con_ventaja">con ventaja</string>
+    <string name="ui_con_desventaja">con desventaja</string>
+    <string name="ui_dados">Dados</string>
+    <string name="ui_desc_dados">Dados y skins: %1$d en la mesa</string>
+    <string name="ui_desc_sistema">Sistema de juego: %1$s</string>
+    <string name="ui_desc_donde_se_lanza">Dónde se lanza: %1$s</string>
+    <string name="ui_bandeja">Bandeja</string>
+    <string name="ui_torre_x">Torre: %1$s</string>
+    <string name="ui_ajustes">Ajustes</string>
+    <string name="torre_madera">Torre de madera</string>
+    <string name="torre_castillo">Castillo de piedra</string>
+    <string name="torre_cuero">Caja de cuero</string>
+    <string name="torre_madera_corto">Madera</string>
+    <string name="torre_castillo_corto">Castillo</string>
+    <string name="torre_cuero_corto">Cuero</string>
+    <string name="ui_elegir_ventaja">Elegir ventaja o desventaja</string>
+    <string name="ui_rodando">Rodando…</string>
+    <string name="ui_lanzar_mayus">LANZAR</string>
+    <string name="ui_con_ventaja_mayor">Con ventaja (el mayor)</string>
+    <string name="ui_con_desventaja_menor">Con desventaja (el menor)</string>
+    <string name="ui_tirada_oculta">Tirada oculta (no va a Discord)</string>
+    <string name="ui_discord_enviando">Discord · enviando…</string>
+    <string name="ui_discord_en_cola">Discord · en cola, sin conexión</string>
+    <string name="ui_discord_oculta">Tirada oculta · no va a Discord</string>
+    <string name="ui_discord_valores_elegidos">Valores elegidos · no va a Discord</string>
+    <string name="ui_discord_en_cola_n">%1$s · %2$d tiradas</string>
+    <string name="ui_presimulando">Pre-simulando la tirada…</string>
+    <string name="ui_toca_la_mesa">Tocá la mesa para ver el resultado ya</string>
+    <string name="ui_mesa_vacia">Mesa vacía</string>
+    <string name="ui_mesa_vacia_pista">Tocá un dado de abajo para agregarlo</string>
+    <string name="ui_listo_para_lanzar">Listo para lanzar</string>
+    <string name="ui_pista_torre">Tocá un dado para sumarlo, mantenelo para quitarlo · LANZAR los suelta por la torre</string>
+    <string name="ui_pista_bandeja">Tocá un dado para sumarlo · deslizá sobre la mesa o tocá LANZAR</string>
+    <string name="ui_probando_x">Probando %1$s · Dado Dice Pro</string>
+
+    <!-- Tanda 4: hojas de Tirada y Ajustes -->
+    <string name="ui_volver_sugerida">Volver a la tirada sugerida del sistema</string>
+    <string name="ui_debug">Debug</string>
+    <string name="ui_simular_pro">Simular Pro</string>
+    <string name="ui_simular_pro_detalle">Solo en debug, hasta que esté Billing</string>
+    <string name="ui_discord">Discord</string>
+    <string name="ui_superficie_bandeja">Superficie de la bandeja</string>
+    <string name="ui_material_tapete">Tapete</string>
+    <string name="ui_material_madera">Madera</string>
+    <string name="ui_seccion_lanzar">Lanzar</string>
+    <string name="ui_agitar">Agitar para lanzar</string>
+    <string name="ui_agitar_detalle">Sacudí el teléfono como un cubilete</string>
+    <string name="ui_zurdos">Controles para zurdos</string>
+    <string name="ui_zurdos_detalle">«Tirada» y «Dados» cambian de lado</string>
+    <string name="ui_seccion_sonido">Sonido, vibración y voz</string>
+    <string name="ui_sonido">Sonido de los dados</string>
+    <string name="ui_sonido_detalle">Foley grabado: cada choque suena distinto</string>
+    <string name="ui_vibracion">Vibración</string>
+    <string name="ui_vibracion_detalle">Proporcional a la fuerza de cada golpe</string>
+    <string name="ui_voz">Leer el resultado en voz alta</string>
+    <string name="ui_voz_detalle">Para tirar sin mirar la pantalla</string>
+    <string name="ui_seccion_pantalla">Pantalla</string>
+    <string name="ui_pantalla_completa">Pantalla completa</string>
+    <string name="ui_pantalla_completa_detalle">Oculta las barras del sistema; deslizá desde el borde para verlas</string>
+    <string name="ui_mantener_encendida">Mantener encendida</string>
+    <string name="ui_mantener_encendida_detalle">Que no se apague en medio de la partida</string>
+    <string name="ui_seccion_avanzado">Avanzado · quién decide el número</string>
+    <string name="ui_modo_fisica_real">Física real</string>
+    <string name="ui_modo_predeterminado">Resultado predeterminado</string>
+    <string name="ui_acerca_de">Acerca de</string>
+    <string name="ui_politica_privacidad">Política de privacidad</string>
+    <string name="ui_licencias">Licencias y créditos</string>
+
+    <!-- Tanda 4: carrusel de dados (TalkBack) -->
+    <string name="ui_dado_legendario">Legendario</string>
+    <string name="ui_quitar_un_x">quitar un %1$s</string>
+    <string name="ui_agregar_un_x">agregar un %1$s</string>
+    <plurals name="ui_desc_dado_n">
+        <item quantity="one">%2$s, %1$d en la mesa</item>
+        <item quantity="many">%2$s, %1$d en la mesa</item>
+        <item quantity="other">%2$s, %1$d en la mesa</item>
+    </plurals>
+    <string name="ui_desc_dado_salio">, salió %1$s</string>
+    <string name="ui_desc_dado_agregar">. Tocá para agregar</string>
+    <string name="ui_desc_dado_quitar">, mantené para quitar</string>
 </resources>

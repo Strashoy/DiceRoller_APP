@@ -1,5 +1,7 @@
 package com.rolesencia.diceroller.domain.reglas.sistemas
 
+import com.rolesencia.diceroller.domain.texto.Clave
+import com.rolesencia.diceroller.domain.texto.Texto
 import com.rolesencia.diceroller.domain.dados.ResultadoDado
 import com.rolesencia.diceroller.domain.dados.TipoDado
 import com.rolesencia.diceroller.domain.reglas.CampoParametro
@@ -23,7 +25,7 @@ object LlamadaDeCthulhu : SistemaReglas {
     override val nombreCortoEs = "Percentil (d100)"
     override val descripcionEs = "d100 ≤ habilidad es éxito. ≤ mitad: difícil. ≤ quinto: extremo. 01: crítico. " +
         "100 (o 96+ con habilidad < 50): pifia. Dados extra de decenas = bonificación/penalización."
-    override val campoObjetivo = CampoParametro("Habilidad", 1..99, 50, etiquetaCorta = "Hab.")
+    override val campoObjetivo = CampoParametro(Texto.de(Clave.CAMPO_HABILIDAD), 1..99, 50, etiquetaCorta = Texto.de(Clave.CAMPO_HABILIDAD_CORTO))
 
     override fun tiradaSugerida() = pool {
         agregar(TipoDado.D100_DECENAS)

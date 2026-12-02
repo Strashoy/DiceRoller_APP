@@ -99,4 +99,14 @@ private fun Clave.res(): Int = when (this) {
     Clave.SEIS_SEISES -> R.plurals.seis_seises
     Clave.SEIS_UNOS_AL_FORZAR -> R.plurals.seis_unos_al_forzar
     Clave.SEIS_PANICO -> R.string.seis_panico
+    Clave.CAMPO_DIFICULTAD -> R.string.campo_dificultad
+    Clave.CAMPO_DIFICULTAD_CORTO -> R.string.campo_dificultad_corto
+    Clave.CAMPO_HABILIDAD -> R.string.campo_habilidad
+    Clave.CAMPO_HABILIDAD_CORTO -> R.string.campo_habilidad_corto
+    Clave.CAMPO_OPOSICION -> R.string.campo_oposicion
+    Clave.CAMPO_OPOSICION_CORTO -> R.string.campo_oposicion_corto
+    Clave.CAMPO_EXITOS_NECESARIOS -> R.string.campo_exitos_necesarios
+    Clave.CAMPO_EXITOS_NECESARIOS_CORTO -> R.string.campo_exitos_necesarios_corto
+    Clave.CAMPO_UMBRAL -> R.string.campo_umbral
+    Clave.CAMPO_UMBRAL_CORTO -> R.string.campo_umbral_corto
 }
