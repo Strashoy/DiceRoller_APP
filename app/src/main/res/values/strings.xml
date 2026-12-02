@@ -202,7 +202,7 @@
     <string name="ui_agitar">Agitar para lanzar</string>
     <string name="ui_agitar_detalle">Sacudí el teléfono como un cubilete</string>
     <string name="ui_zurdos">Controles para zurdos</string>
-    <string name="ui_zurdos_detalle">«Tirada» y «Dados» cambian de lado</string>
+    <string name="ui_zurdos_detalle">«Dados» pasa a la izquierda y «Tirada» a la derecha, al alcance del pulgar izquierdo</string>
     <string name="ui_seccion_sonido">Sonido, vibración y voz</string>
     <string name="ui_sonido">Sonido de los dados</string>
     <string name="ui_sonido_detalle">Foley grabado: cada choque suena distinto</string>
@@ -331,4 +331,11 @@
     <string name="lic_intro">Dado Dice usa mecánicas de juegos publicados con licencias abiertas. Estos son sus avisos, tal como los piden esas licencias.</string>
     <string name="lic_bitd_no_avalado">Blades in the Dark™ is a trademark of One Seven Design. Dado Dice no está avalado por One Seven Design.</string>
     <string name="lic_no_afiliado">Dado Dice no está afiliado con ninguna de estas editoriales ni avalado por ellas. Los nombres de los sistemas se usan solo para indicar con qué reglas tira cada modo.</string>
+
+    <!-- Feedback 02/12: pista de la dificultad -->
+    <string name="ui_pista_fijar_objetivo">Sin %1$s: fijala con el botón Tirada</string>
+    <string name="ui_detalle_con_objetivo">%1$s · %2$s %3$d</string>
+
+    <!-- Feedback 02/12: qué son los atajos ↻ -->
+    <string name="ui_atajos_recientes_explicacion">Los atajos con ↻ de la pantalla principal son tus últimas tiradas distintas de las guardadas: repetilas con un toque.</string>
 </resources>

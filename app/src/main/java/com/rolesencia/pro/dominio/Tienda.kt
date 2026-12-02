@@ -78,8 +78,16 @@ object ReglasTienda {
     fun precioSinDescuento(oferta: OfertaVista, locale: Locale = Locale.getDefault()): String? {
         val completo = oferta.precioCompletoMicros ?: return null
         if (completo <= oferta.precioMicros) return null
-        return formatear(completo, oferta.moneda, locale)
+        return conMoneda(formatear(completo, oferta.moneda, locale), oferta.moneda)
     }
+
+    /**
+     * Si el precio sólo dice "$" (pesos argentinos, mexicanos, dólares…) se antepone el código de la
+     * moneda: "MXN $89.00". Una tester de México no supo de qué moneda era "$89" (02/12). Si ya trae
+     * letras ("US$ 3,99", "R$ 19,90", "€ 3,99" no: el euro no es ambiguo) se deja como viene.
+     */
+    fun conMoneda(precio: String, moneda: String): String =
+        if ('$' in precio && precio.none { it.isLetter() }) "$moneda $precio" else precio
 
     fun formatear(micros: Long, moneda: String, locale: Locale): String {
         val formato = NumberFormat.getCurrencyInstance(locale)
@@ -89,7 +97,7 @@ object ReglasTienda {
 
     /** El estado que ve la pantalla, a partir de la oferta elegida y de lo que se leyó de las compras. */
     fun estado(oferta: OfertaVista?, lectura: LecturaCompras?, consultado: Boolean, locale: Locale = Locale.getDefault()) = EstadoTienda(
-        precio = oferta?.precioFormateado,
+        precio = oferta?.let { conMoneda(it.precioFormateado, it.moneda) },
         precioSinDescuento = oferta?.let { precioSinDescuento(it, locale) },
         porcentajeDescuento = oferta?.porcentajeDescuento?.takeIf { oferta.precioCompletoMicros != null },
         sinProducto = consultado && oferta == null,

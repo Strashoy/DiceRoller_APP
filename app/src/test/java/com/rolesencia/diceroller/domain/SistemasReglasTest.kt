@@ -154,6 +154,15 @@ class SistemasReglasTest {
         assertTrue(menos, menos.startsWith("17 − 3 = 14"))
     }
 
+    /** Sin modificador no se escribe "+ 0" (feedback 02/12: "1 + 1 +0 = 2"). */
+    @Test fun sin_modificador_no_aparece_mas_cero() {
+        val es = TraductorDePrueba("values")
+        val suma = es.traducir(CatalogoSistemas.porId("pbta").evaluar(mesa().r(TipoDado.D6, 1, 1).lista, ParametrosTirada()).detalle)
+        assertEquals("1 + 1 = 2", suma)
+        val d20 = es.traducir(D20ContraCd.evaluar(mesa().r(TipoDado.D20, 17).lista, ParametrosTirada(0, 15)).detalle)
+        assertEquals("17 vs 15", d20)
+    }
+
     @Test fun shadowrun_glitches() {
         val sr = Shadowrun()
         assertEquals(FALLO_CRITICO, sr.evaluar(mesa().r(TipoDado.D6, 1, 1, 1, 2).lista, ParametrosTirada(objetivo = 1)).nivel)

@@ -192,6 +192,12 @@ private fun PestanaHistorial(
         )
         TextButton(onClick = onBorrar) { Text(stringResource(R.string.ui_borrar_historial)) }
     }
+    // Feedback 02/12: una tester creyó que los atajos ↻ venían con el Pro. Se dice qué son.
+    Text(
+        stringResource(R.string.ui_atajos_recientes_explicacion),
+        fontSize = 12.sp, color = Ivory.copy(alpha = 0.6f),
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
+    )
     HorizontalDivider(color = Ivory.copy(alpha = 0.08f))
     LazyColumn(Modifier.fillMaxWidth().heightIn(max = 520.dp)) {
         items(historial, key = { it.instante }) { e ->

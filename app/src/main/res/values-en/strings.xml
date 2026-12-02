@@ -190,7 +190,7 @@
     <string name="ui_agitar">Shake to roll</string>
     <string name="ui_agitar_detalle">Shake the phone like a dice cup</string>
     <string name="ui_zurdos">Left-handed controls</string>
-    <string name="ui_zurdos_detalle">“Roll” and “Dice” switch sides</string>
+    <string name="ui_zurdos_detalle">“Dice” moves to the left and “Roll” to the right, within reach of your left thumb</string>
     <string name="ui_seccion_sonido">Sound, vibration and voice</string>
     <string name="ui_sonido">Dice sound</string>
     <string name="ui_sonido_detalle">Recorded foley: every hit sounds different</string>
@@ -318,4 +318,11 @@
     <string name="lic_intro">Dado Dice uses mechanics from games published under open licenses. These are their notices, as those licenses require.</string>
     <string name="lic_bitd_no_avalado">Blades in the Dark™ is a trademark of One Seven Design. Dado Dice is not endorsed by One Seven Design.</string>
     <string name="lic_no_afiliado">Dado Dice is not affiliated with or endorsed by any of these publishers. System names are used only to say which rules each mode rolls with.</string>
+
+    <!-- Feedback 02/12: pista de la dificultad -->
+    <string name="ui_pista_fijar_objetivo">No %1$s: set it with the Roll button</string>
+    <string name="ui_detalle_con_objetivo">%1$s · %2$s %3$d</string>
+
+    <!-- Feedback 02/12: qué son los atajos ↻ -->
+    <string name="ui_atajos_recientes_explicacion">The ↻ shortcuts on the main screen are your latest rolls that are not saved yet: repeat them with one tap.</string>
 </resources>

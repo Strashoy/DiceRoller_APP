@@ -944,6 +944,9 @@ private fun conSignoTirada(n: Int) = if (n >= 0) "+$n" else "−${-n}"
 @Composable
 private fun Marcador(state: DiceRollerUiState, hayTorre: Boolean) {
     val traducir = rememberTraductor()
+    // Feedback 02/12 ("¿cómo elijo la dificultad?"): el marcador dice dónde se fija y, si está fijada, cuál es.
+    val campo = state.sistema.campoObjetivo
+    val pistaObjetivo = if (campo != null && state.parametros.objetivo == null) stringResource(R.string.ui_pista_fijar_objetivo, campo.etiqueta.texto()) else null
     val contenido = when {
         state.preparando -> ContenidoMarcador(titulo = stringResource(R.string.ui_presimulando))
         state.estaRodando -> ContenidoMarcador(titulo = stringResource(R.string.ui_rodando), detalle = stringResource(R.string.ui_toca_la_mesa))
@@ -952,15 +955,17 @@ private fun Marcador(state: DiceRollerUiState, hayTorre: Boolean) {
         // Las primeras veces, la pista de uso; después, la tirada en notación ("1d20 + 5").
         state.historial.size < 3 && hayTorre -> ContenidoMarcador(
             titulo = stringResource(R.string.ui_listo_para_lanzar),
-            detalle = stringResource(R.string.ui_pista_torre)
+            detalle = pistaObjetivo ?: stringResource(R.string.ui_pista_torre)
         )
         state.historial.size < 3 -> ContenidoMarcador(
             titulo = stringResource(R.string.ui_listo_para_lanzar),
-            detalle = stringResource(R.string.ui_pista_bandeja)
+            detalle = pistaObjetivo ?: stringResource(R.string.ui_pista_bandeja)
         )
         else -> ContenidoMarcador(
             titulo = Notacion.de(state.pool, if (state.sistema.usaModificador) state.parametros.modificador else 0),
-            detalle = state.sistema.nombre.texto()
+            detalle = pistaObjetivo ?: state.parametros.objetivo?.takeIf { campo != null }
+                ?.let { stringResource(R.string.ui_detalle_con_objetivo, state.sistema.nombre.texto(), campo!!.etiqueta.texto(), it) }
+                ?: state.sistema.nombre.texto()
         )
     }
     AnimatedContent(

@@ -1,5 +1,8 @@
 package com.rolesencia.diceroller.ui.mesa3d
 
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.runtime.mutableFloatStateOf
 import com.rolesencia.diceroller.ui.theme.LocalAmbiente
 import com.rolesencia.diceroller.ui.theme.LocalAcento
 import androidx.compose.ui.geometry.Offset
@@ -255,6 +258,7 @@ fun MesaDados3D(
     val rodando by rememberUpdatedState(sesion != null)
     val mantenerDado by rememberUpdatedState(onMantenerDado)
     val vistaAndroid = LocalView.current
+    var arribaEnVentana by remember { mutableFloatStateOf(0f) }
     // Última cámara con la que se dibujó: sirve para saber qué dado hay debajo del dedo.
     val camaraDibujada = remember { arrayOfNulls<Camara>(1) }
 
@@ -272,6 +276,7 @@ fun MesaDados3D(
             Modifier
                 .fillMaxSize()
                 .onSizeChanged { tamano = it }
+                .onGloballyPositioned { arribaEnVentana = it.positionInWindow().y }
                 .drawWithContent {
                     if (fotoEnCurso != null) {
                         capaFoto.record { this@drawWithContent.drawContent() }
@@ -283,6 +288,12 @@ fun MesaDados3D(
                     // y la página no se desplaza mientras se "agita" la mano sobre ella.
                     awaitEachGesture {
                         val inicio = awaitFirstDown(requireUnconsumed = false)
+                        // Feedback 02/12: en pantalla completa, deslizar desde el borde para ver las
+                        // barras del sistema lanzaba los dados. Lo que empieza pegado al borde de la
+                        // ventana es del sistema: la mesa no lo toma.
+                        val yVentana = arribaEnVentana + inicio.position.y
+                        val borde = BORDE_DEL_SISTEMA.toPx()
+                        if (yVentana < borde || yVentana > vistaAndroid.rootView.height - borde) return@awaitEachGesture
                         val rastreador = VelocityTracker()
                         var ultima = inicio.position
                         var ultimoTiempo = inicio.uptimeMillis
@@ -530,3 +541,6 @@ private fun DrawScope.dibujarConTorre(
     lista.sortedByDescending { it.profundidad }.forEach { it.dibujar(this) }
     escena.dibujarVineta(this, vineta)
 }
+
+/** Franja junto al borde de la ventana que queda para el gesto del sistema (mostrar las barras). */
+private val BORDE_DEL_SISTEMA = 32.dp

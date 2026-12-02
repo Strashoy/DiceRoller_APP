@@ -57,7 +57,7 @@ class ReglasTiendaTest {
         assertEquals("lanz", elegida.token)
         val estado = ReglasTienda.estado(elegida, null, consultado = true, locale = Locale.US)
         assertEquals("US$ 2,39", estado.precio)
-        assertEquals("$3.99", estado.precioSinDescuento)
+        assertEquals("USD $3.99", estado.precioSinDescuento)   // "$" solo es ambiguo: lleva el código (02/12)
         assertEquals(40, estado.porcentajeDescuento)
         assertNull(estado.comprado)
     }
@@ -71,5 +71,12 @@ class ReglasTiendaTest {
         assertFalse(estado.sinProducto)
         assertTrue(ReglasTienda.estado(null, null, consultado = true).sinProducto)
         assertFalse(ReglasTienda.estado(null, null, consultado = false).sinProducto)
+    }
+
+    @Test fun el_precio_con_solo_pesos_lleva_el_codigo_de_moneda() {
+        assertEquals("MXN $89.00", ReglasTienda.conMoneda("$89.00", "MXN"))
+        assertEquals("ARS $ 3.990,00", ReglasTienda.conMoneda("$ 3.990,00", "ARS"))
+        assertEquals("US$ 3,99", ReglasTienda.conMoneda("US$ 3,99", "USD"))
+        assertEquals("€3,99", ReglasTienda.conMoneda("€3,99", "EUR"))
     }
 }
