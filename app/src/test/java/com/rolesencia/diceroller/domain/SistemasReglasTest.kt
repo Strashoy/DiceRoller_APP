@@ -102,6 +102,39 @@ class SistemasReglasTest {
         }
     }
 
+    /** Tanda 2: los pools hablan los dos idiomas, con plurales reales y detalles armados por partes. */
+    @Test fun pools_se_leen_en_los_dos_idiomas() {
+        val es = TraductorDePrueba("values")
+        val en = TraductorDePrueba("values-en")
+        val uno = CatalogoSistemas.MUNDO_DE_TINIEBLAS.evaluar(mesa().r(TipoDado.D10, 7, 3).lista, ParametrosTirada(objetivo = 2))
+        assertEquals("1 éxito de 2", es.traducir(uno.detalle))
+        assertEquals("1 success of 2", en.traducir(uno.detalle))
+        val tres = CatalogoSistemas.EXALTED.evaluar(mesa().r(TipoDado.D10, 10, 7, 3).lista, ParametrosTirada())
+        assertEquals("3 éxitos de 1", es.traducir(tres.detalle))
+        assertEquals("3 successes of 1", en.traducir(tres.detalle))
+        assertEquals("Botch!", en.traducir(CatalogoSistemas.MUNDO_DE_TINIEBLAS.evaluar(mesa().r(TipoDado.D10, 1, 3).lista, ParametrosTirada()).titulo))
+
+        val glitch = Shadowrun().evaluar(mesa().r(TipoDado.D6, 1, 1, 6).lista, ParametrosTirada(objetivo = 1))
+        assertEquals("Éxito con glitch", es.traducir(glitch.titulo))
+        assertEquals("1 hit of 1", en.traducir(glitch.detalle))
+
+        val yze = YearZero.evaluar(mesa().r(TipoDado.D6, 6, 6, 6, 1).e(TipoDado.D6, 1).lista, ParametrosTirada())
+        assertEquals("Éxito +2 efectos", es.traducir(yze.titulo))
+        assertEquals("3 seises · 1 uno al forzar · ¡PÁNICO!", es.traducir(yze.detalle))
+        assertEquals("3 sixes · 1 one when pushing · PANIC!", en.traducir(yze.detalle))
+
+        // La explicación se arma con frases sueltas y queda igual que el texto de antes.
+        assertEquals(
+            "Pool de d10: cada dado con 6 o más es un éxito. Cada 1 resta un éxito; sin éxitos y con algún 1 es pifia.",
+            es.traducir(CatalogoSistemas.MUNDO_DE_TINIEBLAS.descripcion)
+        )
+        assertEquals("d10 pool, 10 counts double", en.traducir(CatalogoSistemas.EXALTED.nombre))
+        assertEquals(
+            "d6 pool: each 5 or 6 is a hit. If more than half are 1s: glitch. Glitch with no hits: critical glitch. Rule of Six: 6s are rerolled.",
+            en.traducir(Shadowrun(reglaDelSeis = true).descripcion)
+        )
+    }
+
     @Test fun d20_ventaja_y_naturales() {
         val adv = D20ContraCd.evaluar(mesa().r(TipoDado.D20, 4, 17).lista, ParametrosTirada(2, 15, Conservar.MAYOR))
         assertEquals(19, adv.total)
@@ -121,9 +154,9 @@ class SistemasReglasTest {
     @Test fun v5_criticos_y_hambre() {
         val critico = VampiroV5.evaluar(mesa().r(TipoDado.D10, 10, 10, 3).lista, ParametrosTirada(objetivo = 3))
         assertEquals(4, critico.total)
-        assertEquals(Texto.Literal("¡Crítico!"), critico.titulo)
+        assertEquals(Texto.de(Clave.RESULTADO_CRITICO), critico.titulo)
         val caotico = VampiroV5.evaluar(mesa().r(TipoDado.D10, 10).e(TipoDado.D10, 10).lista, ParametrosTirada(objetivo = 2))
-        assertEquals(Texto.Literal("Crítico con riesgo"), caotico.titulo)
+        assertEquals(Texto.de(Clave.RIESGO_CRITICO), caotico.titulo)
         val bestial = VampiroV5.evaluar(mesa().r(TipoDado.D10, 6, 2).e(TipoDado.D10, 1).lista, ParametrosTirada(objetivo = 3))
         assertEquals(FALLO_CRITICO, bestial.nivel)
     }
