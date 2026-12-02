@@ -11,7 +11,7 @@ import java.io.File
  *
  * @param carpeta `values` (español, idioma base) o `values-en`.
  */
-class TraductorDePrueba(carpeta: String = "values") : Traductor {
+class TraductorDePrueba(private val carpeta: String = "values") : Traductor {
 
     private val textos: Map<String, String> = run {
         // Gradle corre los tests con el módulo `app` como carpeta de trabajo.
