@@ -57,6 +57,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.rolesencia.diceroller.ui.texto.texto
+import androidx.compose.ui.res.stringResource
+import com.rolesencia.diceroller.R
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rolesencia.diceroller.domain.historial.EntradaHistorial
@@ -341,9 +343,13 @@ private fun Vacio(titulo: String, texto: String) {
     }
 }
 
-/** "hace 3 min", "ayer"… en el idioma del teléfono; en el primer minuto, "Recién" (y no "Hace 0 minutos"). */
+/**
+ * "hace 3 min", "ayer"… en el idioma del teléfono; en el primer minuto, "Recientemente" (y no "Hace 0 minutos").
+ * Antes decía "Recién": una tester mexicana avisó que fuera del Río de la Plata suena raro (02/12).
+ */
+@Composable
 private fun hace(instante: Long): String {
     val ahora = System.currentTimeMillis()
-    if (ahora - instante < DateUtils.MINUTE_IN_MILLIS) return "Recién"
+    if (ahora - instante < DateUtils.MINUTE_IN_MILLIS) return stringResource(R.string.historial_hace_un_momento)
     return DateUtils.getRelativeTimeSpanString(instante, ahora, DateUtils.MINUTE_IN_MILLIS).toString()
 }
