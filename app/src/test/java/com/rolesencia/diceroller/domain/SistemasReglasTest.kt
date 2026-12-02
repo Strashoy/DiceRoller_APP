@@ -28,6 +28,7 @@ import com.rolesencia.diceroller.domain.reglas.sistemas.Shadowrun
 import com.rolesencia.diceroller.domain.reglas.sistemas.VampiroV5
 import com.rolesencia.diceroller.domain.reglas.sistemas.YearZero
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Construye resultados: `r(TipoDado.D6, 3, 5)`; los especiales con `e(...)`. */
@@ -142,6 +143,15 @@ class SistemasReglasTest {
         assertEquals(FALLO, D20ContraCd.evaluar(mesa().r(TipoDado.D20, 4, 17).lista, ParametrosTirada(2, 15, Conservar.MENOR)).nivel)
         assertEquals(EXITO_CRITICO, D20ContraCd.evaluar(mesa().r(TipoDado.D20, 20).lista, ParametrosTirada(objetivo = 30)).nivel)
         assertEquals(FALLO_CRITICO, D20ContraCd.evaluar(mesa().r(TipoDado.D20, 1).lista, ParametrosTirada(10, 5)).nivel)
+    }
+
+    /** El modificador va separado por espacios en la cuenta: "17 + 2", no "17 +2". */
+    @Test fun modificador_con_espacios_en_el_detalle() {
+        val es = TraductorDePrueba("values")
+        val mas = es.traducir(D20ContraCd.evaluar(mesa().r(TipoDado.D20, 17).lista, ParametrosTirada(2, 15)).detalle)
+        assertTrue(mas, mas.startsWith("17 + 2 = 19"))
+        val menos = es.traducir(D20ContraCd.evaluar(mesa().r(TipoDado.D20, 17).lista, ParametrosTirada(-3, 15)).detalle)
+        assertTrue(menos, menos.startsWith("17 − 3 = 14"))
     }
 
     @Test fun shadowrun_glitches() {

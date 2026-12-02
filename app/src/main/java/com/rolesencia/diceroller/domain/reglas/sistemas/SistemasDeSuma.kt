@@ -15,6 +15,9 @@ import com.rolesencia.diceroller.domain.reglas.pool
 
 internal fun conSigno(n: Int) = if (n >= 0) "+$n" else "$n"
 
+/** El modificador como paso de una cuenta, con espacios: "15 + 3 = 18", "15 − 2 = 13". */
+internal fun operacion(n: Int) = if (n >= 0) "+ $n" else "− ${-n}"
+
 /** Elige el dado que se conserva según ventaja/desventaja. */
 private fun List<ResultadoDado>.conservar(modo: Conservar): ResultadoDado? = when (modo) {
     Conservar.MAYOR -> maxByOrNull { it.valor }
@@ -65,7 +68,7 @@ object D20ContraCd : SistemaReglas {
         val natural = elegido.valor
         val total = natural + parametros.modificador
         val cd = parametros.objetivo
-        val detalle = "$natural ${conSigno(parametros.modificador)} = $total" + (cd?.let { " vs $it" } ?: "")
+        val detalle = "$natural ${operacion(parametros.modificador)} = $total" + (cd?.let { " vs $it" } ?: "")
         val nivel = when {
             natural == 20 -> NivelResultado.EXITO_CRITICO
             natural == 1 -> NivelResultado.FALLO_CRITICO
@@ -106,7 +109,7 @@ object PoweredByTheApocalypse : SistemaReglas {
         }
         return Veredicto(
             nivel, titulo,
-            detalle = resultados.joinToString(" + ") { "${it.valor}" } + " ${conSigno(parametros.modificador)} = $total",
+            detalle = resultados.joinToString(" + ") { "${it.valor}" } + " ${operacion(parametros.modificador)} = $total",
             total = total,
             dadosDestacados = resultados.map { it.dado.id }.toSet()
         )
@@ -150,7 +153,7 @@ object CypherSystem : SistemaReglas {
             exito -> NivelResultado.EXITO to (if (extra != null) "Éxito · $extra" else "Éxito")
             else -> NivelResultado.FALLO to "Fallo"
         }
-        return Veredicto(nivel, titulo, "$natural ${conSigno(parametros.modificador)} vs $objetivo", natural, setOf(d20.dado.id))
+        return Veredicto(nivel, titulo, "$natural ${operacion(parametros.modificador)} vs $objetivo", natural, setOf(d20.dado.id))
     }
 }
 
@@ -188,7 +191,7 @@ object FateCore : SistemaReglas {
         }
         return Veredicto(
             nivel, titulo,
-            detalle = "${conSigno(dados)} ${conSigno(parametros.modificador)} = ${nombreEscalera(total)} ($total) · " +
+            detalle = "${conSigno(dados)} ${operacion(parametros.modificador)} = ${nombreEscalera(total)} ($total) · " +
                 "${conSigno(shifts)} shifts",
             total = total,
             dadosDestacados = resultados.filter { it.valor != 0 }.map { it.dado.id }.toSet()
@@ -230,7 +233,7 @@ object Daggerheart : SistemaReglas {
         }
         val destacado = if (conEsperanza) esperanza else miedo
         return Veredicto(
-            nivel, titulo, "${esperanza.valor} + ${miedo.valor} ${conSigno(parametros.modificador)} = $total",
+            nivel, titulo, "${esperanza.valor} + ${miedo.valor} ${operacion(parametros.modificador)} = $total",
             total, setOf(destacado.dado.id)
         )
     }
