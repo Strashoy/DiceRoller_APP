@@ -1,5 +1,6 @@
 package com.rolesencia.diceroller.ui.viewmodel
 
+import com.rolesencia.diceroller.ui.texto.notacion
 import com.rolesencia.pro.facturacion.GestorCompraPro
 import com.rolesencia.pro.dominio.EstadoTienda
 import android.app.Activity
@@ -955,7 +956,7 @@ class DiceRollerViewModel(
             val entrada = EntradaHistorial(
                 instante = System.currentTimeMillis(),
                 sistemaId = it.sistema.id,
-                notacion = Notacion.de(it.pool, if (it.sistema.usaModificador) it.parametros.modificador else 0),
+                notacion = traductor.notacion(it.pool, if (it.sistema.usaModificador) it.parametros.modificador else 0),
                 valores = Notacion.valores(acumulados),
                 nivel = veredicto.nivel,
                 titulo = veredicto.titulo,

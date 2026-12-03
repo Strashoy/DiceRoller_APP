@@ -201,14 +201,14 @@ fun SolapaDados(
                                             onQuitar(tipo)
                                         },
                                     contentAlignment = Alignment.Center
-                                ) { Text("−", color = Ivory, fontSize = 15.sp, fontWeight = FontWeight.Bold) }
+                                ) { Text("−", color = Ivory, fontWeight = FontWeight.Bold, style = estiloCentradoEnCirculo(15.sp)) }
                                 Box(
                                     Modifier
                                         .align(Alignment.TopEnd)
                                         .size(20.dp)
                                         .background(LocalAcento.current, CircleShape),
                                     contentAlignment = Alignment.Center
-                                ) { Text("$cantidad", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                                ) { Text("$cantidad", color = Color.Black, fontWeight = FontWeight.Bold, style = estiloCentradoEnCirculo(11.sp)) }
                             }
                         }
                         Text(if (tipo == TipoDado.LEGENDARIO) "Legendario" else tipo.etiqueta, color = Ivory, fontSize = 12.sp)

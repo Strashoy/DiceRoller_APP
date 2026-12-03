@@ -1,5 +1,8 @@
 package com.rolesencia.diceroller.ui.skins
 
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
+import com.rolesencia.diceroller.R
 import com.rolesencia.diceroller.domain.apariencia.MuestrasEstilo
 import androidx.compose.material3.TextButton
 import com.rolesencia.pro.ui.Candado
@@ -82,7 +85,8 @@ import com.rolesencia.diceroller.ui.theme.Ivory
 import kotlinx.coroutines.launch
 
 /** Qué color está editando el selector HSL. */
-private enum class Objetivo(val titulo: String) { CUERPO("Cuerpo"), TINTA("Números"), BORDE("Aristas"), COLOR2("Color 2") }
+/** [titulo] es el recurso del texto; COLOR2 usa el nombre que le da cada estilo (Vetas, Brillos…). */
+private enum class Objetivo(@StringRes val titulo: Int?) { CUERPO(R.string.cr_objetivo_cuerpo), TINTA(R.string.cr_objetivo_numeros), BORDE(R.string.cr_objetivo_aristas), COLOR2(null) }
 
 /** Cómo estaban los colores antes de aplicar una idea o una paleta, para poder deshacer. */
 private data class ColoresAntes(
@@ -90,8 +94,9 @@ private data class ColoresAntes(
 )
 
 /** Pestañas del creador (29/11): cada herramienta en su página; el dado queda siempre a la vista. */
-private enum class Pestana(val titulo: String) {
-    ESTILO("Estilo"), TIPOGRAFIA("Tipografía"), COLOR("Color"), IDEAS("Ideas"), IMAGEN("Imagen"), OPCIONES("Opciones")
+private enum class Pestana(@StringRes val titulo: Int) {
+    ESTILO(R.string.cr_pestana_estilo), TIPOGRAFIA(R.string.cr_pestana_tipografia), COLOR(R.string.cr_pestana_color),
+    IDEAS(R.string.cr_pestana_ideas), IMAGEN(R.string.cr_pestana_imagen), OPCIONES(R.string.cr_pestana_opciones)
 }
 
 /**
@@ -123,7 +128,9 @@ fun CreadorSkin(
     onQuitarColor: (Long) -> Unit = {}
 ) {
     val partida = inicial ?: base
-    var nombre by remember { mutableStateOf(inicial?.nombre ?: "Mi skin ${cantidadPersonalizadas + 1}") }
+    val nombrePorDefecto = stringResource(R.string.cr_mi_skin_n, cantidadPersonalizadas + 1)
+    val nombreVacio = stringResource(R.string.cr_mi_skin)
+    var nombre by remember { mutableStateOf(inicial?.nombre ?: nombrePorDefecto) }
     var cuerpo by remember { mutableStateOf(partida.cuerpoPara(TipoDado.D6)) }
     var tintaManual by remember { mutableStateOf(partida.tinta) }
     var bordeManual by remember { mutableStateOf(partida.bordePara(TipoDado.D6)) }
@@ -143,7 +150,7 @@ fun CreadorSkin(
     val borde = if (bordeAuto) ColorArgb.mezclar(cuerpo, 0xFF000000L, 0.45f) else bordeManual
     val borrador = SkinDado(
         id = idSkin,
-        nombre = nombre.ifBlank { "Mi skin" },
+        nombre = nombre.ifBlank { nombreVacio },
         categoria = CategoriaSkin.PERSONALIZADAS,
         cuerpo = cuerpo, tinta = tinta, borde = if (bordeAuto) null else borde,
         estilo = estilo, color2 = if (estilo.etiquetaColor2 != null) color2 else null,
@@ -197,8 +204,8 @@ fun CreadorSkin(
                     Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("Creador de skins", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = DoradoLegendario)
-                    OutlinedTextField(nombre, { nombre = it.take(24) }, label = { Text("Nombre") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Text(stringResource(R.string.cr_titulo), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = DoradoLegendario)
+                    OutlinedTextField(nombre, { nombre = it.take(24) }, label = { Text(stringResource(R.string.cr_nombre)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     // Vista previa en 3D con la misma malla y pintor que la mesa.
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                         listOf(TipoDado.D6, TipoDado.D20, TipoDado.D10, TipoDado.D12).forEach {
@@ -206,8 +213,10 @@ fun CreadorSkin(
                         }
                     }
                     Text(
-                        "Contraste de los números: ${"%.1f".format(contraste)} · " +
-                            if (contraste >= 4.5) "se leen bien" else if (contraste >= 3) "justo" else "poco legible",
+                        stringResource(
+                            R.string.cr_contraste, "%.1f".format(contraste),
+                            stringResource(if (contraste >= 4.5) R.string.cr_contraste_bien else if (contraste >= 3) R.string.cr_contraste_justo else R.string.cr_contraste_poco)
+                        ),
                         color = if (contraste >= 4.5) Color(0xFF35CE8D) else Color(0xFFFFB020),
                         fontSize = 14.sp
                     )
@@ -220,7 +229,7 @@ fun CreadorSkin(
                         Tab(
                             selected = paginas.currentPage == i,
                             onClick = { scope.launch { paginas.animateScrollToPage(i) } },
-                            text = { Text(pestana.titulo) }
+                            text = { Text(stringResource(pestana.titulo)) }
                         )
                     }
                 }
@@ -237,6 +246,8 @@ fun CreadorSkin(
                             Pestana.ESTILO -> {
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     EstiloSkin.entries.forEach { e ->
+                                        val tituloEstilo = stringResource(e.resTitulo())
+                                        val coloresDeEjemplo = stringResource(R.string.cr_colores_ejemplo, tituloEstilo)
                                         FilterChip(selected = estilo == e, onClick = {
                                             val cambio = estilo != e
                                             estilo = e
@@ -245,21 +256,21 @@ fun CreadorSkin(
                                             // "Deshacer" (Lucas, 29/11): Estilo es la primera pestaña, casi nunca hay colores elegidos.
                                             if (cambio) MuestrasEstilo.muestra(e)?.let { m ->
                                                 val borde = ColorArgb.mezclar(m.cuerpo, 0xFF000000L, 0.45f)
-                                                aplicarConDeshacer("los colores de ejemplo de ${e.titulo}", m.cuerpo, m.tinta, borde, m.color2)
+                                                aplicarConDeshacer(coloresDeEjemplo, m.cuerpo, m.tinta, borde, m.color2)
                                             }
-                                        }, label = { Text(e.titulo) },
+                                        }, label = { Text(tituloEstilo) },
                                             trailingIcon = if (!proComprado && ReglasPro.esPro(e)) { { Candado() } } else null)
                                     }
                                 }
                                 // Qué hace el estilo elegido (revisión de Lucas, 29/11).
                                 Text(
-                                    "${estilo.titulo}: ${MuestrasEstilo.explicacion(estilo)}",
+                                    stringResource(R.string.cr_estilo_explicado, stringResource(estilo.resTitulo()), stringResource(estilo.resExplicacion())),
                                     fontSize = 14.sp, color = Ivory.copy(alpha = 0.85f)
                                 )
                                 if (estilo == EstiloSkin.IMAGEN) {
                                     OutlinedButton(onClick = {
                                         selectorImagenesCara.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                                    }) { Text(if (imagenes.isEmpty()) "Elegir imágenes" else "Cambiar imágenes (${imagenes.size})") }
+                                    }) { Text(if (imagenes.isEmpty()) stringResource(R.string.cr_elegir_imagenes) else stringResource(R.string.cr_cambiar_imagenes, imagenes.size)) }
                                 }
                             }
 
@@ -267,7 +278,7 @@ fun CreadorSkin(
                                 Tipografia.entries.forEach { t ->
                                     FilterChip(
                                         selected = tipografia == t, onClick = { tipografia = t },
-                                        label = { Text(t.titulo, fontFamily = FontFamily(Fuentes.de(t))) },
+                                        label = { Text(stringResource(t.resTitulo()), fontFamily = FontFamily(Fuentes.de(t))) },
                                         trailingIcon = if (!proComprado && ReglasPro.esPro(t)) { { Candado() } } else null
                                     )
                                 }
@@ -279,7 +290,7 @@ fun CreadorSkin(
                                         if (o == Objetivo.COLOR2 && estilo.etiquetaColor2 == null) return@forEach
                                         FilterChip(
                                             selected = objetivo == o, onClick = { objetivo = o },
-                                            label = { Text(if (o == Objetivo.COLOR2) estilo.etiquetaColor2!! else o.titulo) }
+                                            label = { Text(stringResource(o.titulo ?: estilo.resColor2()!!)) }
                                         )
                                     }
                                 }
@@ -298,52 +309,54 @@ fun CreadorSkin(
                                     }
                                 }
                                 if (coloresPropios.isNotEmpty()) Text(
-                                    "Mantené apretado un color tuyo para borrarlo.",
+                                    stringResource(R.string.cr_borrar_color),
                                     fontSize = 12.sp, color = Ivory.copy(alpha = 0.6f)
                                 )
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Switch(tintaAuto, { tintaAuto = it })
-                                    Text("  Números automáticos (negro o blanco)", fontSize = 14.sp)
+                                    Text(stringResource(R.string.cr_numeros_auto), fontSize = 14.sp)
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Switch(bordeAuto, { bordeAuto = it })
-                                    Text("  Aristas automáticas (cuerpo oscurecido)", fontSize = 14.sp)
+                                    Text(stringResource(R.string.cr_aristas_auto), fontSize = 14.sp)
                                 }
                             }
 
                             Pestana.IDEAS -> {
-                                Text("Cambian cuerpo, números y aristas. Si no te gusta, «Deshacer».", fontSize = 14.sp)
+                                Text(stringResource(R.string.cr_ideas_ayuda), fontSize = 14.sp)
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     IdeaSkin.entries.forEach { idea ->
+                                        val tituloIdea = stringResource(idea.resTitulo())
                                         AssistChip(
                                             onClick = {
                                                 val c = idea.aplicar(cuerpo)
-                                                aplicarConDeshacer(idea.titulo, c.cuerpo, c.tinta, c.borde)
+                                                aplicarConDeshacer(tituloIdea, c.cuerpo, c.tinta, c.borde)
                                             },
-                                            label = { Text(idea.titulo) }
+                                            label = { Text(tituloIdea) }
                                         )
                                     }
                                 }
                             }
 
                             Pestana.IMAGEN -> {
-                                Text("Elegí una foto y tocá sus colores, o usá la paleta entera.", fontSize = 14.sp)
+                                Text(stringResource(R.string.cr_imagen_ayuda), fontSize = 14.sp)
                                 OutlinedButton(onClick = {
                                     selectorImagen.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                                }) { Text("Elegir imagen") }
+                                }) { Text(stringResource(R.string.cr_elegir_imagen)) }
+                                val paletaDeLaImagen = stringResource(R.string.cr_paleta_imagen)
                                 paleta?.let { p -> PanelPaleta(p, colorObjetivo, onElegir = { asignar(it) }) {
                                     val c = coloresDesdeImagen(p.dominante, p.muestras.map { it.color })
-                                    aplicarConDeshacer("la paleta de la imagen", c.cuerpo, c.tinta, c.borde)
+                                    aplicarConDeshacer(paletaDeLaImagen, c.cuerpo, c.tinta, c.borde)
                                 } }
                             }
 
                             Pestana.OPCIONES -> {
                                 Text(
-                                    "Son de la mesa, no de la skin: se aplican al instante.",
+                                    stringResource(R.string.cr_opciones_ayuda),
                                     fontSize = 14.sp, color = Ivory.copy(alpha = 0.7f)
                                 )
-                                OpcionMesa("Agregar como especial", "Riesgo, Miedo, Estrés… (aristas rojas)", especial, onToggleEspecial)
-                                OpcionMesa("Skins del sistema de juego", "Riesgo · Esperanza y Miedo…", skinsDelSistema, onToggleSkinsDelSistema)
+                                OpcionMesa(stringResource(R.string.cr_especial), stringResource(R.string.cr_especial_detalle), especial, onToggleEspecial)
+                                OpcionMesa(stringResource(R.string.cr_skins_sistema), stringResource(R.string.cr_skins_sistema_detalle), skinsDelSistema, onToggleSkinsDelSistema)
                             }
                         }
                     }
@@ -356,22 +369,22 @@ fun CreadorSkin(
                 ) {
                     antesDeAplicar?.let { (nombre, _) ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Aplicaste «$nombre».", fontSize = 14.sp, color = Ivory.copy(alpha = 0.8f), modifier = Modifier.weight(1f))
-                            TextButton(onClick = { deshacer() }) { Text("Deshacer", color = DoradoLegendario, fontWeight = FontWeight.Bold) }
+                            Text(stringResource(R.string.cr_aplicaste, nombre), fontSize = 14.sp, color = Ivory.copy(alpha = 0.8f), modifier = Modifier.weight(1f))
+                            TextButton(onClick = { deshacer() }) { Text(stringResource(R.string.ui_deshacer), color = DoradoLegendario, fontWeight = FontWeight.Bold) }
                         }
                     }
                     if (!proComprado && ReglasPro.usaAlgoPro(borrador)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Candado()
                             Text(
-                                "  Usa algo Pro: sin Pro queda con candado en «Mis skins».",
+                                stringResource(R.string.cr_usa_pro),
                                 fontSize = 14.sp, color = DoradoLegendario
                             )
                         }
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
-                        OutlinedButton(onClick = onCerrar) { Text("Cancelar") }
-                        Button(onClick = { onGuardar(borrador) }) { Text("Guardar skin") }
+                        OutlinedButton(onClick = onCerrar) { Text(stringResource(R.string.ui_cancelar)) }
+                        Button(onClick = { onGuardar(borrador) }) { Text(stringResource(R.string.cr_guardar_skin)) }
                     }
                 }
             }
@@ -405,11 +418,12 @@ private fun Circulo(color: Long, seleccionado: Boolean, onLongClick: (() -> Unit
 /** El "+" al final de los colores: guarda el que se está editando. Apagado si ya está en la fila. */
 @Composable
 private fun CirculoAgregar(activo: Boolean, onClick: () -> Unit) {
+    val etiqueta = stringResource(R.string.cr_guardar_color)
     Box(
         Modifier
             .size(30.dp)
             .border(1.5.dp, Ivory.copy(alpha = if (activo) 0.8f else 0.25f), CircleShape)
-            .clickable(enabled = activo, onClickLabel = "Guardar este color", onClick = onClick),
+            .clickable(enabled = activo, onClickLabel = etiqueta, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Text("+", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Ivory.copy(alpha = if (activo) 0.9f else 0.3f))
@@ -448,20 +462,20 @@ private fun EditorColor(color: Long, onCambio: (Long) -> Unit) {
     val actual = Color(ColorArgb.desdeHsv(h, s, v))
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SliderColor(
-            "Tono", "${h.roundToInt()}°", h, 0f..360f, actual,
+            stringResource(R.string.cr_tono), "${h.roundToInt()}°", h, 0f..360f, actual,
             Brush.horizontalGradient((0..6).map { Color(ColorArgb.desdeHsv(it * 60f, 1f, 1f)) })
         ) { h = it; emitir() }
         // Ayuda en el momento (PC-16): por qué mover el tono "no hace nada".
         if (s < 0.05f || v < 0.05f) Text(
-            if (v < 0.05f) "Con brillo en 0 todo es negro: subí el brillo." else "Con saturación en 0 el tono no se ve: subí la saturación.",
+            if (v < 0.05f) stringResource(R.string.cr_brillo_cero) else stringResource(R.string.cr_saturacion_cero),
             fontSize = 12.sp, color = Ivory.copy(alpha = 0.7f)
         )
         SliderColor(
-            "Saturación", "${(s * 100).roundToInt()} %", s, 0f..1f, actual,
+            stringResource(R.string.cr_saturacion), "${(s * 100).roundToInt()} %", s, 0f..1f, actual,
             Brush.horizontalGradient(listOf(Color(ColorArgb.desdeHsv(h, 0f, v)), Color(ColorArgb.desdeHsv(h, 1f, v))))
         ) { s = it; emitir() }
         SliderColor(
-            "Brillo", "${(v * 100).roundToInt()} %", v, 0f..1f, actual,
+            stringResource(R.string.cr_brillo), "${(v * 100).roundToInt()} %", v, 0f..1f, actual,
             Brush.horizontalGradient(listOf(Color.Black, Color(ColorArgb.desdeHsv(h, s, 1f))))
         ) { v = it; emitir() }
         OutlinedTextField(
@@ -476,7 +490,7 @@ private fun EditorColor(color: Long, onCambio: (Long) -> Unit) {
                     onCambio(c)
                 }
             },
-            label = { Text("Código hex") },
+            label = { Text(stringResource(R.string.cr_hex)) },
             singleLine = true
         )
     }
@@ -528,7 +542,7 @@ private fun SliderColor(
 private fun PanelPaleta(paleta: ResultadoPaleta, actual: Long, onElegir: (Long) -> Unit, onUsarTodo: () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
         Image(
-            paleta.miniatura, contentDescription = "Imagen de referencia",
+            paleta.miniatura, contentDescription = stringResource(R.string.cr_imagen_referencia),
             contentScale = ContentScale.Crop,
             modifier = Modifier.size(96.dp).clip(RoundedCornerShape(12.dp))
         )
@@ -536,7 +550,7 @@ private fun PanelPaleta(paleta: ResultadoPaleta, actual: Long, onElegir: (Long) 
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 paleta.muestras.forEach { m -> Circulo(m.color, seleccionado = m.color == actual) { onElegir(m.color) } }
             }
-            Button(onClick = onUsarTodo) { Text("Usar la paleta completa") }
+            Button(onClick = onUsarTodo) { Text(stringResource(R.string.cr_usar_paleta)) }
         }
     }
 }

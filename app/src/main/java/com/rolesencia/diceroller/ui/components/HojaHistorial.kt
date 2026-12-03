@@ -1,5 +1,7 @@
 package com.rolesencia.diceroller.ui.components
 
+import com.rolesencia.diceroller.ui.texto.notacion
+import com.rolesencia.diceroller.ui.texto.notacionVisible
 import androidx.compose.ui.res.pluralStringResource
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
@@ -216,7 +218,7 @@ private fun PestanaHistorial(
                         Text(e.titulo.texto(), color = colorDe(e.nivel), fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                         Text(hace(e.instante), fontSize = 11.sp, color = Ivory.copy(alpha = 0.55f))
                     }
-                    Text("${e.notacion}  →  ${e.valores}", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${e.notacionVisible()}  →  ${e.valores}", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     e.detalle.texto().takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 12.sp, color = Ivory.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     // Qué pasó con su publicación en Discord (nada, si no se publicó).
                     val discord = when {
@@ -323,7 +325,7 @@ private fun ColumnScope.PestanaGuardadas(
                     Text(t.nombre, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     Text(
                         // `nombre` es un Texto: sin .texto() se mostraba su toString() ("Literal(texto=…)").
-                        Notacion.de(t.pool, t.parametros.modificador) + " · " + CatalogoSistemas.porId(t.sistemaId).nombre.texto(),
+                        notacion(t.pool, t.parametros.modificador) + " · " + CatalogoSistemas.porId(t.sistemaId).nombre.texto(),
                         fontSize = 12.sp, color = Ivory.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
                 }

@@ -141,7 +141,7 @@ fun SelectorSkin(
                 MuestraSkin(skinActual)
                 Text(" ▾", color = DoradoLegendario)
             }
-            Text(skinActual.nombre, fontSize = 11.sp, color = Ivory, textAlign = TextAlign.Center, maxLines = 2)
+            Text(skinActual.nombreVisible(), fontSize = 11.sp, color = Ivory, textAlign = TextAlign.Center, maxLines = 2)
             if (especial) Text(stringResource(R.string.ui_especial), fontSize = 10.sp, color = Color(0xFFFF5252))
         }
 
@@ -184,7 +184,7 @@ fun SelectorSkin(
                         text = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    skin.nombre,
+                                    skin.nombreVisible(),
                                     fontWeight = if (skin.id == skinActual.id) FontWeight.Bold else FontWeight.Normal,
                                     color = if (conCandado) Ivory.copy(alpha = 0.6f) else Color.Unspecified,
                                     modifier = Modifier.width(120.dp)

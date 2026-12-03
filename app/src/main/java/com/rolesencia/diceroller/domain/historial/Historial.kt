@@ -53,15 +53,15 @@ object Notacion {
      * escribe en rol), y suma el modificador. Los dados especiales (Hambre, Miedo, Estrés…) se
      * cuentan aparte. Ej.: [d8, d20, d8] con +5 → "1d20 + 2d8 + 5".
      */
-    fun de(pool: List<DadoEnMesa>, modificador: Int = 0): String {
-        if (pool.isEmpty()) return if (modificador != 0) conSigno(modificador) else "Sin dados"
+    fun de(pool: List<DadoEnMesa>, modificador: Int = 0, especial: String = "especial", sinDados: String = "Sin dados"): String {
+        if (pool.isEmpty()) return if (modificador != 0) conSigno(modificador) else sinDados
         val partes = pool
             .groupBy { it.tipo to it.rol }
             .entries
             .sortedBy { -orden(it.key.first) * 10 + it.key.second.ordinal }
             .map { (clave, dados) ->
                 val (tipo, rol) = clave
-                "${dados.size}${tipo.etiqueta}" + if (rol == RolDado.ESPECIAL) " especial" else ""
+                "${dados.size}${tipo.etiqueta}" + if (rol == RolDado.ESPECIAL) " $especial" else ""
             }
         val base = partes.joinToString(" + ")
         return when {

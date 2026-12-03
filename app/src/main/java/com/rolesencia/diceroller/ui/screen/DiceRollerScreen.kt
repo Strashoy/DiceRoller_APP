@@ -1,5 +1,6 @@
 package com.rolesencia.diceroller.ui.screen
 
+import com.rolesencia.diceroller.ui.texto.notacion
 import com.rolesencia.diceroller.ui.components.resTorre
 import androidx.compose.ui.res.stringResource
 import androidx.annotation.StringRes
@@ -588,9 +589,9 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
         Hoja.HISTORIAL -> HojaHistorial(
             historial = state.historial,
             guardadas = state.tiradasGuardadas,
-            notacionActual = Notacion.de(state.pool, if (state.sistema.usaModificador) state.parametros.modificador else 0),
+            notacionActual = notacion(state.pool, if (state.sistema.usaModificador) state.parametros.modificador else 0),
             nombreSugerido = NombreGuardada.sugerido(
-                state.pool, Notacion.de(state.pool, if (state.sistema.usaModificador) state.parametros.modificador else 0), state.tiradasGuardadas
+                state.pool, notacion(state.pool, if (state.sistema.usaModificador) state.parametros.modificador else 0), state.tiradasGuardadas
             ),
             habilitado = !ocupado,
             pendientesDiscord = state.estadoDiscord.pendientes,
@@ -962,7 +963,7 @@ private fun Marcador(state: DiceRollerUiState, hayTorre: Boolean) {
             detalle = pistaObjetivo ?: stringResource(R.string.ui_pista_bandeja)
         )
         else -> ContenidoMarcador(
-            titulo = Notacion.de(state.pool, if (state.sistema.usaModificador) state.parametros.modificador else 0),
+            titulo = notacion(state.pool, if (state.sistema.usaModificador) state.parametros.modificador else 0),
             detalle = pistaObjetivo ?: state.parametros.objetivo?.takeIf { campo != null }
                 ?.let { stringResource(R.string.ui_detalle_con_objetivo, state.sistema.nombre.texto(), campo!!.etiqueta.texto(), it) }
                 ?: state.sistema.nombre.texto()
@@ -1043,7 +1044,7 @@ private fun Marcador(state: DiceRollerUiState, hayTorre: Boolean) {
 /** Lo que se escribe sobre la foto de la tirada: lo mismo que muestra el marcador. */
 private fun datosTarjeta(veredicto: Veredicto, state: DiceRollerUiState, traducir: Traductor): TarjetaTirada.Datos {
     val c = contenidoDe(veredicto, traducir)
-    val notacion = Notacion.de(state.pool, if (state.sistema.usaModificador) state.parametros.modificador else 0)
+    val notacion = traducir.notacion(state.pool, if (state.sistema.usaModificador) state.parametros.modificador else 0)
     return TarjetaTirada.Datos(
         numero = c.numero,
         etiqueta = c.titulo,

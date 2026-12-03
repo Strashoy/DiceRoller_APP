@@ -1,5 +1,6 @@
 package com.rolesencia.diceroller.ui.components
 
+import com.rolesencia.diceroller.ui.skins.nombreVisible
 import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
@@ -39,13 +40,13 @@ fun resTorre(id: String): Int = when (id) {
 
 /** Nombre para una frase: "Desbloqueá {la torre Castillo de piedra} y todo lo Pro." */
 fun ObjetivoPro.nombre(contexto: Context): String = when (this) {
-    is ObjetivoPro.Skin -> skin.nombre
+    is ObjetivoPro.Skin -> skin.nombreVisible(contexto)
     is ObjetivoPro.Torre -> contexto.getString(R.string.pro_la_torre_x, contexto.getString(resTorre(id)))
 }
 
 /** Nombre solo, para el título del probador y el aviso: "Castillo de piedra". */
 fun ObjetivoPro.titulo(contexto: Context): String = when (this) {
-    is ObjetivoPro.Skin -> skin.nombre
+    is ObjetivoPro.Skin -> skin.nombreVisible(contexto)
     is ObjetivoPro.Torre -> contexto.getString(resTorre(id))
 }
 

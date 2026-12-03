@@ -1,5 +1,6 @@
 package com.rolesencia.diceroller.ui.components
 
+import com.rolesencia.diceroller.ui.texto.notacionVisible
 import androidx.compose.ui.res.stringResource
 import android.widget.Toast
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -154,7 +155,7 @@ fun FilaAtajos(
                                     .background(acento, CircleShape)
                                     .padding(horizontal = 4.dp),
                                 contentAlignment = Alignment.Center
-                            ) { Text(contador, color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+                            ) { Text(contador, color = Color.Black, fontWeight = FontWeight.Bold, style = estiloCentradoEnCirculo(12.sp)) }
                         }
                     }
                 },
@@ -172,11 +173,12 @@ fun FilaAtajos(
             ChipGuardada(tirada.nombre, habilitado, acento, onClick = { onLanzarGuardada(tirada) })
         }
         items(recientes, key = { "r:" + it.instante }) { entrada ->
-            val descRepetir = stringResource(R.string.ui_repetir_x, entrada.notacion)
+            val notacionEntrada = entrada.notacionVisible()
+            val descRepetir = stringResource(R.string.ui_repetir_x, notacionEntrada)
             AssistChip(
                 onClick = { onRepetir(entrada) },
                 enabled = habilitado,
-                label = { Text(entrada.notacion, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                label = { Text(notacionEntrada, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 leadingIcon = { Text("↻", color = Ivory.copy(alpha = if (habilitado) 0.9f else 0.45f)) },
                 colors = colores,
                 border = AssistChipDefaults.assistChipBorder(habilitado, borderColor = Ivory.copy(alpha = 0.25f)),

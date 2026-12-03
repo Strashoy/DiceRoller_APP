@@ -1,5 +1,6 @@
 package com.rolesencia.diceroller.ui.components
 
+import com.rolesencia.diceroller.ui.texto.texto
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import com.rolesencia.diceroller.R
@@ -182,7 +183,7 @@ private fun GrupoTipo(
         if (cantidad > 0 && habilitado) Box(
             Modifier.size(24.dp).background(Color(0xFF8E2430), CircleShape),
             contentAlignment = Alignment.Center
-        ) { Text("−", color = Ivory, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+        ) { Text("−", color = Ivory, fontWeight = FontWeight.Bold, style = estiloCentradoEnCirculo(16.sp)) }
     }
     Spacer(Modifier.height(SEPARACION_QUITAR))
     Box(
@@ -242,7 +243,7 @@ private fun GrupoTipo(
                 .background(acento, CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Text("$cantidad", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("$cantidad", color = Color.Black, fontWeight = FontWeight.Bold, style = estiloCentradoEnCirculo(11.sp))
         }
     }
     }
@@ -267,7 +268,7 @@ private fun FichaValor(resultado: ResultadoDado, destacado: Boolean) {
             val simbolo = SimboloLegendario.de(resultado.valor)
             Icon(
                 painterResource(SimbolosLegendarios.recurso(simbolo)),
-                contentDescription = simbolo.nombre,
+                contentDescription = simbolo.nombre.texto(),
                 tint = SimbolosLegendarios.color(simbolo),
                 modifier = Modifier.size(26.dp)
             )

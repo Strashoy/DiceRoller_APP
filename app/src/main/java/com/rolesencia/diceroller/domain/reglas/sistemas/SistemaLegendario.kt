@@ -12,10 +12,10 @@ import com.rolesencia.diceroller.domain.reglas.Veredicto
 import com.rolesencia.diceroller.domain.reglas.pool
 
 /** Símbolo del d12 legendario (portado de `DadoLogica.kt` del Lanzador Legendario). */
-enum class SimboloLegendario(val rango: IntRange, val nombre: String) {
-    HEPTAGRAMA(1..7, "Heptagrama"),
-    YING_YANG(8..9, "Yin Yang"),
-    MEGA(10..12, "Mega");
+enum class SimboloLegendario(val rango: IntRange, val nombre: Texto) {
+    HEPTAGRAMA(1..7, Texto.de(Clave.LEG_SIMBOLO_HEPTAGRAMA)),
+    YING_YANG(8..9, Texto.de(Clave.LEG_SIMBOLO_YIN_YANG)),
+    MEGA(10..12, Texto.de(Clave.LEG_SIMBOLO_MEGA));
 
     companion object {
         fun de(valor: Int): SimboloLegendario = entries.first { valor in it.rango }
@@ -88,8 +88,9 @@ object Rolesencia : SistemaReglas {
         }
         // Corto a propósito: con número y titular, el marcador le da un solo renglón al detalle
         // ("Legendario: 2 (HEPTAGRAMA) · Atributo: 5 (éxito)" se cortaba en 384 dp).
-        // El símbolo es nombre propio de Leyenda (Heptagrama, Yin Yang, Mega): no se traduce.
-        val detalle = Texto.unido(listOfNotNull(Texto.Literal("${simbolo.nombre} (${legendario.valor})"), textoAtributo))
+        // "Heptagrama (3) · Atributo 5: éxito" / "Heptagram (3) · Attribute 5: success".
+        val conValor = Texto.unido(listOf(simbolo.nombre, Texto.Literal(" (${legendario.valor})")), separador = "")
+        val detalle = Texto.unido(listOfNotNull(conValor, textoAtributo))
         return Veredicto(nivel, titulo, detalle, legendario.valor, setOf(legendario.dado.id))
     }
 }

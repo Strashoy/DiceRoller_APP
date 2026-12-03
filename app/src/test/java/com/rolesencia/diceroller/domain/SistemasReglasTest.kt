@@ -157,7 +157,8 @@ class SistemasReglasTest {
         assertEquals("Extreme success", en.traducir(pct.titulo))
         val leg = Rolesencia.evaluar(mesa().r(TipoDado.LEGENDARIO, 3).r(TipoDado.D6, 5).lista, ParametrosTirada(objetivo = 4))
         assertEquals("Success by ability", en.traducir(leg.titulo))
-        assertEquals("Heptagrama (3) · Attribute 5: success", en.traducir(leg.detalle))
+        assertEquals("Heptagram (3) · Attribute 5: success", en.traducir(leg.detalle))
+        assertEquals("Heptagrama (3) · Atributo 5: éxito", es.traducir(leg.detalle))
         assertEquals("Percentile (d100)", en.traducir(LlamadaDeCthulhu.nombre))
         assertEquals("d6 + modifier (max. 10) vs 2d10. Beat both: strong hit. One: weak hit. Neither: miss. If the d10s match, something unexpected happens.", en.traducir(Ironsworn.descripcion))
     }

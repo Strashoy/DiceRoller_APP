@@ -1,5 +1,9 @@
 package com.rolesencia.diceroller.ui.texto
 
+import com.rolesencia.diceroller.domain.dados.DadoEnMesa
+import com.rolesencia.diceroller.domain.historial.Notacion
+import com.rolesencia.diceroller.domain.historial.EntradaHistorial
+import com.rolesencia.diceroller.domain.reglas.CatalogoSistemas
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -178,4 +182,25 @@ private fun Clave.res(): Int = when (this) {
     Clave.LEG_PARCIAL -> R.string.leg_parcial
     Clave.LEG_CAPACIDAD -> R.string.leg_capacidad
     Clave.LEG_FALLO -> R.string.leg_fallo
+    Clave.LEG_SIMBOLO_HEPTAGRAMA -> R.string.leg_simbolo_heptagrama
+    Clave.LEG_SIMBOLO_YIN_YANG -> R.string.leg_simbolo_yin_yang
+    Clave.LEG_SIMBOLO_MEGA -> R.string.leg_simbolo_mega
+    Clave.NOTACION_ESPECIAL -> R.string.notacion_especial
+    Clave.NOTACION_SIN_DADOS -> R.string.notacion_sin_dados
 }
+
+/** La notación ("1d10 + 1d10 especial + 2") con las palabras en el idioma de la app (tanda 4c). */
+@Composable
+fun notacion(pool: List<DadoEnMesa>, modificador: Int): String =
+    Notacion.de(pool, modificador, stringResource(R.string.notacion_especial), stringResource(R.string.notacion_sin_dados))
+
+fun Traductor.notacion(pool: List<DadoEnMesa>, modificador: Int): String =
+    Notacion.de(pool, modificador, traducir(Texto.de(Clave.NOTACION_ESPECIAL)), traducir(Texto.de(Clave.NOTACION_SIN_DADOS)))
+
+/**
+ * La notación de una tirada del historial, armada de nuevo con sus dados: la guardada quedó en el idioma
+ * de ese momento ("especial"), y el historial se muestra en un solo idioma.
+ */
+@Composable
+fun EntradaHistorial.notacionVisible(): String =
+    notacion(pool, if (CatalogoSistemas.porId(sistemaId).usaModificador) parametros.modificador else 0)
