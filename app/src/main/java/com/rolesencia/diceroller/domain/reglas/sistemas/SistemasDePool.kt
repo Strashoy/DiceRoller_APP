@@ -163,6 +163,7 @@ object VampiroV5 : SistemaReglas {
     override val nombre = Texto.de(Clave.SISTEMA_POOL_RIESGO)
     override val nombreCorto = Texto.de(Clave.SISTEMA_POOL_RIESGO_CORTO)
     override val descripcion = Texto.de(Clave.RIESGO_REGLAS)
+    override val nombreEspecial = Texto.de(Clave.ESPECIAL_HAMBRE)
     override val campoObjetivo = CampoParametro(Texto.de(Clave.CAMPO_DIFICULTAD), 1..10, 3, etiquetaCorta = Texto.de(Clave.CAMPO_DIFICULTAD_CORTO))
 
     override fun tiradaSugerida() = pool {
@@ -202,6 +203,7 @@ object YearZero : SistemaReglas {
     override val nombre = Texto.de(Clave.SISTEMA_POOL_SEIS)
     override val nombreCorto = Texto.de(Clave.SISTEMA_POOL_SEIS_CORTO)
     override val descripcion = Texto.de(Clave.SEIS_REGLAS)
+    override val nombreEspecial = Texto.de(Clave.ESPECIAL_ESTRES)
 
     override fun tiradaSugerida() = pool { agregar(TipoDado.D6, 5) }
 

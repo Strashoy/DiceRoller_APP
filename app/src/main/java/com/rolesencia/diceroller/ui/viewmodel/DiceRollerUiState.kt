@@ -75,6 +75,11 @@ data class DiceRollerUiState(
     // Apariencia: con qué skin se agregan los dados nuevos
     val skinActual: SkinDado = CatalogoSkins.POR_TIPO,
     val skinsPersonalizadas: List<SkinDado> = emptyList(),
+    /**
+     * Skin de los dados ESPECIALES (estrés, hambre, miedo), aparte de la de los normales (03/12): así
+     * la mesa mezcla colores. null = los especiales usan [skinActual].
+     */
+    val skinEspecial: SkinDado? = null,
     /** Los dados nuevos se agregan como ESPECIALES (Hambre, Miedo…). */
     val especialSiguiente: Boolean = false,
     /** Los dados de un sistema que propone skins (V5, Daggerheart…) las usan automáticamente. */
@@ -146,6 +151,9 @@ data class DiceRollerUiState(
     /** Discord rechazó el webhook y se apagó el envío: falta avisarle al usuario. */
     val avisoWebhookInvalido: Boolean = false
 ) {
+    /** La skin que se ve en la solapa y el carrusel: la de los especiales si se agregan especiales. */
+    val skinParaAgregar: SkinDado get() = if (especialSiguiente) skinEspecial ?: skinActual else skinActual
+
     companion object {
         const val MAX_DADOS = 30
     }

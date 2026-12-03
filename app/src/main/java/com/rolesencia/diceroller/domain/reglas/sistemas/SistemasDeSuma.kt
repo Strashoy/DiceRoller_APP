@@ -234,6 +234,7 @@ object Daggerheart : SistemaReglas {
     override val nombre = Texto.de(Clave.SISTEMA_DAGGERHEART)
     override val nombreCorto = Texto.de(Clave.SISTEMA_DAGGERHEART_CORTO)
     override val descripcion = Texto.de(Clave.DH_REGLAS)
+    override val nombreEspecial = Texto.de(Clave.ESPECIAL_MIEDO)
     override val usaModificador = true
     override val campoObjetivo = CampoParametro(Texto.de(Clave.CAMPO_DIFICULTAD), 5..30, 12, etiquetaCorta = Texto.de(Clave.CAMPO_DIFICULTAD_CORTO))
 

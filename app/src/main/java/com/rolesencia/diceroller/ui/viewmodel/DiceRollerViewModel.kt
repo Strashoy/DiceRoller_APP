@@ -130,6 +130,8 @@ class DiceRollerViewModel(
             _uiState.update {
                 val estadoPro = EstadoPro(comprado = prefs.proComprado)
                 val skinActual = estadoPro.limpiarSkin(CatalogoSkins.porId(prefs.skinSeleccionada, prefs.skinsPersonalizadas), sistema.id)
+                val skinEspecial = prefs.skinEspecial?.let { id -> CatalogoSkins.porId(id, prefs.skinsPersonalizadas) }
+                    ?.takeIf { s -> estadoPro.puedeUsar(s, sistema.id) }
                 val pool = estadoPro.limpiarPool(prefs.pool.ifEmpty { sistema.tiradaSugerida() }, sistema.id, skinActual)
                 val torre = estadoPro.limpiarTorre(prefs.modeloTorre)
                 it.copy(
@@ -151,6 +153,7 @@ class DiceRollerViewModel(
                     modo = prefs.modo,
                     skinsPersonalizadas = prefs.skinsPersonalizadas,
                     skinActual = skinActual,
+                    skinEspecial = skinEspecial,
                     materialMesa = prefs.materialMesa,
                     audioHabilitado = prefs.audioHabilitado,
                     vibracionHabilitada = prefs.vibracionHabilitada,
@@ -194,6 +197,7 @@ class DiceRollerViewModel(
                     modo = s.modo,
                     skinsPersonalizadas = s.skinsPersonalizadas,
                     skinSeleccionada = s.skinActual.id,
+                    skinEspecial = s.skinEspecial?.id,
                     materialMesa = s.materialMesa,
                     modeloTorre = s.modeloTorre,
                     skinsDelSistema = s.skinsDelSistema,
@@ -226,6 +230,9 @@ class DiceRollerViewModel(
             val pro = cambiado.estadoPro
             val nuevo = cambiado.copy(
                 skinActual = pro.limpiarSkin(cambiado.skinActual, cambiado.sistema.id),
+                skinEspecial = cambiado.skinEspecial?.takeIf { pro.puedeUsar(it, cambiado.sistema.id) },
+                // En un sistema sin dados especiales el interruptor no se ve: que no quede prendido.
+                especialSiguiente = cambiado.especialSiguiente && cambiado.sistema.nombreEspecial != null,
                 pool = pro.limpiarPool(cambiado.pool, cambiado.sistema.id, cambiado.skinActual),
                 modeloTorre = pro.limpiarTorre(cambiado.modeloTorre),
                 skinEnPrueba = null,
@@ -246,10 +253,13 @@ class DiceRollerViewModel(
     }
 
     // --- SISTEMA Y PARÁMETROS ---
-    /** La skin con que se agrega un dado: la del sistema (si la propone y está activado) o la elegida. */
+    /**
+     * La skin con que se agrega un dado: la del sistema (si la propone y está activado) o la elegida
+     * para su rol (los especiales tienen la suya, [DiceRollerUiState.skinEspecial]).
+     */
     private fun skinPara(estado: DiceRollerUiState, sistema: SistemaReglas, rol: RolDado): SkinDado =
         (if (estado.skinsDelSistema) CatalogoSkins.sugeridaPara(sistema.id, rol == RolDado.ESPECIAL) else null)
-            ?: estado.skinActual
+            ?: if (rol == RolDado.ESPECIAL) estado.skinEspecial ?: estado.skinActual else estado.skinActual
 
     fun seleccionarSistema(sistema: SistemaReglas) = editarMesa {
         it.copy(
@@ -349,12 +359,24 @@ class DiceRollerViewModel(
         // Sin Pro, una skin Pro no se elige: la pantalla muestra el candado y "Probar en una tirada".
         if (!_uiState.value.let { it.estadoPro.puedeUsar(skin, it.sistema.id) }) return false
         _uiState.update { estado ->
-            if (estado.mesaOcupada) estado.copy(skinActual = skin, skinsDelSistema = false)
-            else estado.copy(
+            // 03/12: con "Agregar como especial" prendido, la skin es la de los especiales y sólo
+            // repinta esos; si no, la de los normales. El otro rol se queda con el color que tenía
+            // (si lo ponía el sistema, esa skin pasa a ser la suya), así la mesa mezcla colores.
+            val sistema = estado.sistema.id
+            val nuevo = if (estado.especialSiguiente) estado.copy(
+                skinEspecial = skin,
+                skinActual = (if (estado.skinsDelSistema) CatalogoSkins.sugeridaPara(sistema, false) else null) ?: estado.skinActual
+            ) else estado.copy(
                 skinActual = skin,
-                skinsDelSistema = false,
-                pool = estado.pool.map { it.copy(skin = skin) },
-                dadosEnMesa = estado.dadosEnMesa.map { it.copy(dado = it.dado.copy(skin = skin)) }
+                skinEspecial = (if (estado.skinsDelSistema) CatalogoSkins.sugeridaPara(sistema, true) else null) ?: estado.skinEspecial
+            )
+            val pintar: (DadoEnMesa) -> Boolean = if (estado.especialSiguiente) { d -> d.rol == RolDado.ESPECIAL }
+                else { d -> d.rol == RolDado.NORMAL || nuevo.skinEspecial == null }
+            val listo = nuevo.copy(skinsDelSistema = false)
+            if (estado.mesaOcupada) listo
+            else listo.copy(
+                pool = estado.pool.map { if (pintar(it)) it.copy(skin = skin) else it },
+                dadosEnMesa = estado.dadosEnMesa.map { if (pintar(it.dado)) it.copy(dado = it.dado.copy(skin = skin)) else it }
             )
         }
         guardar()
@@ -401,7 +423,8 @@ class DiceRollerViewModel(
         _uiState.update { estado ->
             estado.copy(
                 skinsPersonalizadas = estado.skinsPersonalizadas.filterNot { it.id == skin.id },
-                skinActual = if (estado.skinActual.id == skin.id) CatalogoSkins.POR_TIPO else estado.skinActual
+                skinActual = if (estado.skinActual.id == skin.id) CatalogoSkins.POR_TIPO else estado.skinActual,
+                skinEspecial = estado.skinEspecial?.takeIf { it.id != skin.id }
             )
         }
         guardar()

@@ -87,6 +87,12 @@ interface SistemaReglas {
     val campoObjetivo: CampoParametro? get() = null
     val usaModificador: Boolean get() = false
 
+    /**
+     * Cómo llama el sistema a sus dados ESPECIALES (Hambre, Estrés, Miedo); null = no los usa. Si no
+     * es null, la solapa de dados muestra el interruptor "Agregar como …" (03/12).
+     */
+    val nombreEspecial: Texto? get() = null
+
     fun evaluar(resultados: List<ResultadoDado>, parametros: ParametrosTirada): Veredicto
 
     /**

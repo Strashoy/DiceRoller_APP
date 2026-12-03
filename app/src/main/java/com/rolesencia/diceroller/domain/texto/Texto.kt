@@ -113,6 +113,11 @@ enum class Clave {
     SEIS_UNOS_AL_FORZAR,
     SEIS_PANICO,
 
+    // Nombre de los dados especiales de cada sistema (interruptor de la solapa, 03/12)
+    ESPECIAL_HAMBRE,
+    ESPECIAL_ESTRES,
+    ESPECIAL_MIEDO,
+
     // Etiquetas de los campos de cada sistema (tanda 4)
     CAMPO_DIFICULTAD,
     CAMPO_DIFICULTAD_CORTO,

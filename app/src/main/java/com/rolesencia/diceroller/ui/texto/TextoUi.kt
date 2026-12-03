@@ -103,6 +103,9 @@ private fun Clave.res(): Int = when (this) {
     Clave.SEIS_SEISES -> R.plurals.seis_seises
     Clave.SEIS_UNOS_AL_FORZAR -> R.plurals.seis_unos_al_forzar
     Clave.SEIS_PANICO -> R.string.seis_panico
+    Clave.ESPECIAL_HAMBRE -> R.string.especial_hambre
+    Clave.ESPECIAL_ESTRES -> R.string.especial_estres
+    Clave.ESPECIAL_MIEDO -> R.string.especial_miedo
     Clave.CAMPO_DIFICULTAD -> R.string.campo_dificultad
     Clave.CAMPO_DIFICULTAD_CORTO -> R.string.campo_dificultad_corto
     Clave.CAMPO_HABILIDAD -> R.string.campo_habilidad

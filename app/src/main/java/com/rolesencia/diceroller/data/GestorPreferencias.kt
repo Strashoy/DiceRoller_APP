@@ -44,6 +44,7 @@ data class PreferenciasGuardadas(
     val pool: List<DadoEnMesa>,
     val skinsPersonalizadas: List<SkinDado>,
     val skinSeleccionada: String?,
+    val skinEspecial: String? = null,
     val modificador: Int,
     val objetivo: Int?,
     val conservar: Conservar,
@@ -80,6 +81,7 @@ class GestorPreferencias(private val context: Context) {
         val POOL = stringPreferencesKey("pool")
         val SKINS = stringPreferencesKey("skins_personalizadas")
         val SKIN_SELECCIONADA = stringPreferencesKey("skin_seleccionada")
+        val SKIN_ESPECIAL = stringPreferencesKey("skin_especial")
         val MODIFICADOR = intPreferencesKey("modificador")
         val OBJETIVO = intPreferencesKey("objetivo")
         val CONSERVAR = stringPreferencesKey("conservar")
@@ -121,6 +123,7 @@ class GestorPreferencias(private val context: Context) {
                 pool = decodificarPool(p[POOL].orEmpty(), decodificarSkins(p[SKINS].orEmpty())),
                 skinsPersonalizadas = decodificarSkins(p[SKINS].orEmpty()),
                 skinSeleccionada = p[SKIN_SELECCIONADA],
+                skinEspecial = p[SKIN_ESPECIAL],
                 modificador = p[MODIFICADOR] ?: 0,
                 objetivo = p[OBJETIVO]?.takeIf { it != SIN_OBJETIVO },
                 conservar = p[CONSERVAR]?.let { runCatching { Conservar.valueOf(it) }.getOrNull() } ?: Conservar.TODOS,
@@ -152,6 +155,7 @@ class GestorPreferencias(private val context: Context) {
             p[POOL] = codificarPool(prefs.pool)
             p[SKINS] = codificarSkins(prefs.skinsPersonalizadas)
             prefs.skinSeleccionada?.let { p[SKIN_SELECCIONADA] = it }
+            if (prefs.skinEspecial != null) p[SKIN_ESPECIAL] = prefs.skinEspecial else p.remove(SKIN_ESPECIAL)
             p[MODIFICADOR] = prefs.modificador
             p[OBJETIVO] = prefs.objetivo ?: SIN_OBJETIVO
             p[CONSERVAR] = prefs.conservar.name

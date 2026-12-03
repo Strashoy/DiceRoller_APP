@@ -70,6 +70,10 @@
         <item quantity="other">%1$d ones when pushing</item>
     </plurals>
     <string name="seis_panico">PANIC!</string>
+    <string name="especial_hambre">Hunger</string>
+    <string name="especial_estres">Stress</string>
+    <string name="especial_miedo">Fear</string>
+    <string name="ui_agregar_como">Add as</string>
 
     <!-- Historial: hora de una tirada del último minuto -->
     <string name="historial_hace_un_momento">Just now</string>
