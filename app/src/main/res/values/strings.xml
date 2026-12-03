@@ -116,6 +116,8 @@
     <string name="ui_guardar_esta_tirada">Guardar esta tirada</string>
     <string name="ui_sistema_de_juego">Sistema de juego</string>
     <string name="ui_reiniciar_mesa">Reiniciar la mesa: volver a la tirada sugerida del sistema</string>
+    <string name="ui_pista_guardar">Repetiste esta tirada</string>
+    <string name="ui_consejo_quitar">Mantené apretado un dado para quitarlo</string>
     <string name="ui_reiniciar">Reiniciar</string>
     <string name="ui_dc_nombre_vista">Así vas a aparecer en Discord: %1$s</string>
     <string name="ui_dc_nombre_guardado">✓ Guardado · así vas a aparecer en Discord: %1$s</string>

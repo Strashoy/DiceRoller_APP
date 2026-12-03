@@ -187,21 +187,29 @@ fun FilaAtajos(
         }
     }
         val descGuardar = stringResource(R.string.ui_guardar_esta_tirada)
-        // ★ Guardar: siempre visible, 48 dp de zona táctil, borde del acento como las guardadas.
+        // "★ Guardar": siempre visible, borde del acento como las guardadas. Con texto desde el 03/12:
+        // la ★ sola no se entendía (NN/g: los íconos llevan etiqueta visible). 48 dp de zona táctil.
         Surface(
             onClick = onGuardar,
             enabled = habilitado,
-            shape = CircleShape,
+            shape = RoundedCornerShape(8.dp),
             color = Color.Black.copy(alpha = if (habilitado) 0.5f else 0.3f),
             border = BorderStroke(1.dp, acento.copy(alpha = if (habilitado) 0.7f else 0.25f)),
             modifier = Modifier
-                // 8 dp de aire a la izquierda: el atajo que se corta al deslizar no queda pegado a la ★.
+                // 8 dp de aire a la izquierda: el atajo que se corta al deslizar no queda pegado.
                 .padding(start = 8.dp, end = 16.dp)
-                .size(ALTO_ATAJOS)
+                .minimumInteractiveComponentSize()
+                .height(32.dp)
                 .semantics { contentDescription = descGuardar }
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Text("★", color = if (habilitado) acento else Ivory.copy(alpha = 0.45f), fontSize = 20.sp)
+            Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("★", color = if (habilitado) acento else Ivory.copy(alpha = 0.45f), fontSize = 15.sp)
+                Text(
+                    stringResource(R.string.ui_guardar),
+                    color = if (habilitado) Ivory else Ivory.copy(alpha = 0.45f),
+                    fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1,
+                    modifier = Modifier.padding(start = 6.dp)
+                )
             }
         }
     }

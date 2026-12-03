@@ -1,5 +1,6 @@
 package com.rolesencia.diceroller.ui.viewmodel
 
+import com.rolesencia.diceroller.domain.historial.PistaGuardar
 import com.rolesencia.diceroller.ui.texto.notacion
 import com.rolesencia.pro.facturacion.GestorCompraPro
 import com.rolesencia.pro.dominio.EstadoTienda
@@ -159,6 +160,7 @@ class DiceRollerViewModel(
                     agitarHabilitado = prefs.agitarHabilitado,
                     manoIzquierda = prefs.manoIzquierda,
                     pistasQuitar = prefs.pistasQuitar,
+                    pistasGuardar = prefs.pistasGuardar,
                     historialDescubierto = prefs.historialDescubierto,
                     historial = prefs.historial,
                     tiradasGuardadas = prefs.tiradasGuardadas
@@ -203,6 +205,7 @@ class DiceRollerViewModel(
                     agitarHabilitado = s.agitarHabilitado,
                     manoIzquierda = s.manoIzquierda,
                     pistasQuitar = s.pistasQuitar,
+                    pistasGuardar = s.pistasGuardar,
                     historialDescubierto = s.historialDescubierto
                 )
             )
@@ -479,6 +482,12 @@ class DiceRollerViewModel(
     /** Se mostró la pista de cómo quitar un dado: se cuenta para no repetirla siempre. */
     fun registrarPistaQuitar() {
         _uiState.update { it.copy(pistasQuitar = it.pistasQuitar + 1) }
+        guardar()
+    }
+
+    /** Se mostró "Repetiste esta tirada · Guardar": se cuenta para no repetirla siempre. */
+    fun pistaGuardarVista() {
+        _uiState.update { it.copy(pistaGuardar = false, pistasGuardar = it.pistasGuardar + 1) }
         guardar()
     }
 
@@ -986,7 +995,7 @@ class DiceRollerViewModel(
                 veredicto = veredicto,
                 metricas = metricas,
                 historial = (listOf(entrada) + it.historial).take(limiteHistorial(it.estadoPro.comprado))
-            )
+            ).let { n -> n.copy(pistaGuardar = PistaGuardar.mostrar(n.historial, n.tiradasGuardadas, n.sistema, n.pistasGuardar)) }
         }
         val historial = _uiState.value.historial
         viewModelScope.launch { gestorPreferencias.guardarHistorial(historial) }

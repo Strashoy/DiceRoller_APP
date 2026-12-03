@@ -1,5 +1,7 @@
 package com.rolesencia.diceroller.domain.historial
 
+import com.rolesencia.diceroller.domain.reglas.SistemaReglas
+import com.rolesencia.diceroller.domain.reglas.MesaInicial
 import com.rolesencia.diceroller.domain.apariencia.SkinDado
 import com.rolesencia.diceroller.domain.dados.DadoEnMesa
 import com.rolesencia.diceroller.domain.dados.ResultadoDado
@@ -137,7 +139,7 @@ object Atajos {
     const val MAX_RECIENTES = 2
 
     /** Dos tiradas son "la misma" si coinciden el sistema, los dados y los parámetros. */
-    private fun clave(sistemaId: String, pool: List<DadoEnMesa>, parametros: ParametrosTirada): String =
+    internal fun clave(sistemaId: String, pool: List<DadoEnMesa>, parametros: ParametrosTirada): String =
         sistemaId + "|" + pool.map { "${it.tipo.name}${it.rol.ordinal}" }.sorted().joinToString(",") + "|" + parametros
 
     fun recientes(
@@ -156,6 +158,35 @@ object Atajos {
             .filter { it.pool.isNotEmpty() && vistas.add(clave(it.sistemaId, it.pool, it.parametros)) }
             .take(maximo)
             .toList()
+    }
+}
+
+/**
+ * Pista "Repetiste esta tirada · Guardar" (03/12, decisión de Lucas: guardar no se descubría). Sale en
+ * el momento en que guardar sirve (guía de Material para descubrir funciones), no al abrir la app:
+ * la **tercera vez** que se lanza la misma mesa entre las últimas [VENTANA] tiradas, si es una mesa
+ * armada por la persona (no la sugerida del sistema) y todavía no está guardada. Como mucho [VECES]
+ * en total, como la pista de quitar dados.
+ */
+object PistaGuardar {
+    const val VECES = 2
+    const val REPETICIONES = 3
+    const val VENTANA = 10
+
+    fun mostrar(
+        historial: List<EntradaHistorial>,
+        guardadas: List<TiradaGuardada>,
+        sistema: SistemaReglas,
+        yaMostradas: Int
+    ): Boolean {
+        if (yaMostradas >= VECES) return false
+        val ultima = historial.firstOrNull() ?: return false
+        if (ultima.sistemaId != sistema.id || ultima.pool.isEmpty()) return false
+        if (MesaInicial.estaLimpia(sistema, ultima.pool, ultima.parametros)) return false
+        val clave = Atajos.clave(ultima.sistemaId, ultima.pool, ultima.parametros)
+        if (guardadas.any { Atajos.clave(it.sistemaId, it.pool, it.parametros) == clave }) return false
+        // "==" y no ">=": sale una sola vez por mesa, no en cada tirada siguiente.
+        return historial.take(VENTANA).count { Atajos.clave(it.sistemaId, it.pool, it.parametros) == clave } == REPETICIONES
     }
 }
 

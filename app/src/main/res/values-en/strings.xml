@@ -104,6 +104,8 @@
     <string name="ui_guardar_esta_tirada">Save this roll</string>
     <string name="ui_sistema_de_juego">Game system</string>
     <string name="ui_reiniciar_mesa">Reset the table: back to the system\'s suggested roll</string>
+    <string name="ui_pista_guardar">You keep rolling this</string>
+    <string name="ui_consejo_quitar">Hold a die to remove it</string>
     <string name="ui_reiniciar">Reset</string>
     <string name="ui_dc_nombre_vista">You\'ll show up in Discord as: %1$s</string>
     <string name="ui_dc_nombre_guardado">✓ Saved · you\'ll show up in Discord as: %1$s</string>

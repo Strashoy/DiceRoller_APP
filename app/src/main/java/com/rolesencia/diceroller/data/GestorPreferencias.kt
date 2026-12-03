@@ -59,6 +59,7 @@ data class PreferenciasGuardadas(
     val agitarHabilitado: Boolean = true,
     val manoIzquierda: Boolean = false,
     val pistasQuitar: Int = 0,
+    val pistasGuardar: Int = 0,
     val historialDescubierto: Boolean = false,
     /** Copia local de la compra Pro. Se lee con el resto pero se guarda aparte ([GestorPreferencias.guardarProComprado]). */
     val proComprado: Boolean = false,
@@ -94,6 +95,7 @@ class GestorPreferencias(private val context: Context) {
         val AGITAR = booleanPreferencesKey("agitar_habilitado")
         val ZURDO = booleanPreferencesKey("mano_izquierda")
         val PISTAS_QUITAR = intPreferencesKey("pistas_quitar")
+        val PISTAS_GUARDAR = intPreferencesKey("pistas_guardar")
         val HISTORIAL_DESCUBIERTO = booleanPreferencesKey("historial_descubierto")
         /** Formato viejo (textos ya traducidos): se borra al guardar el nuevo. */
         val HISTORIAL_VIEJO = stringPreferencesKey("historial")
@@ -134,6 +136,7 @@ class GestorPreferencias(private val context: Context) {
                 agitarHabilitado = p[AGITAR] ?: true,
                 manoIzquierda = p[ZURDO] ?: false,
                 pistasQuitar = p[PISTAS_QUITAR] ?: 0,
+                pistasGuardar = p[PISTAS_GUARDAR] ?: 0,
                 historialDescubierto = p[HISTORIAL_DESCUBIERTO] ?: false,
                 proComprado = p[PRO_COMPRADO] ?: false,
                 pruebasPro = RegistroPruebas.decodificar(p[PRUEBAS_PRO].orEmpty()),
@@ -164,6 +167,7 @@ class GestorPreferencias(private val context: Context) {
             p[AGITAR] = prefs.agitarHabilitado
             p[ZURDO] = prefs.manoIzquierda
             p[PISTAS_QUITAR] = prefs.pistasQuitar
+            p[PISTAS_GUARDAR] = prefs.pistasGuardar
             p[HISTORIAL_DESCUBIERTO] = prefs.historialDescubierto
         }
     }

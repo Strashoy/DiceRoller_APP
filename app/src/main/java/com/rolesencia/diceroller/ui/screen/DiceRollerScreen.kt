@@ -273,6 +273,23 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
         }
     }
 
+    // "Repetiste esta tirada · Guardar" ([PistaGuardar]): cuando los dados terminan de rodar.
+    LaunchedEffect(rodando, state.pistaGuardar) {
+        if (!rodando && state.pistaGuardar) {
+            // En `alcance` y no acá: marcarla vista cambia la clave de este efecto, que se cancelaría
+            // y se llevaría el aviso puesto.
+            viewModel.pistaGuardarVista()
+            alcance.launch {
+                avisos.currentSnackbarData?.dismiss()
+                val r = avisos.showSnackbar(
+                    contextoTextos.getString(R.string.ui_pista_guardar), actionLabel = contextoTextos.getString(R.string.ui_guardar),
+                    duration = SnackbarDuration.Long
+                )
+                if (r == SnackbarResult.ActionPerformed) { pestanaHistorial = 1; hoja = Hoja.HISTORIAL }
+            }
+        }
+    }
+
     // Discord rechazó el webhook (lo borraron o cambió): el envío ya se apagó; se avisa una vez.
     LaunchedEffect(state.avisoWebhookInvalido) {
         if (state.avisoWebhookInvalido) {
@@ -467,7 +484,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                         alcance.launch {
                             avisos.currentSnackbarData?.dismiss()
                             avisos.showSnackbar(
-                                Avisos.CONSEJO_QUITAR,
+                                contextoTextos.getString(R.string.ui_consejo_quitar),
                                 duration = SnackbarDuration.Short
                             )
                         }
