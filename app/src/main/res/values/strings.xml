@@ -114,7 +114,7 @@
     <string name="ui_lanzar_x">Lanzar %1$s</string>
     <string name="ui_repetir_x">Repetir %1$s</string>
     <string name="ui_guardar_esta_tirada">Guardar esta tirada</string>
-    <string name="ui_limpiar_mesa">Limpiar la mesa: dados, modificador y dificultad como al empezar</string>
+    <string name="ui_limpiar_mesa">Limpiar la mesa: sin dados, modificador y dificultad a cero</string>
     <string name="ui_mesa_limpia">Mesa limpia</string>
     <string name="ui_desc_historial">Historial y tiradas guardadas</string>
     <string name="ui_desc_historial_n">Historial y tiradas guardadas, %1$s tiradas</string>
@@ -247,6 +247,8 @@
     <string name="ui_pegar">Pegar</string>
     <string name="ui_cancelar">Cancelar</string>
     <string name="ui_dc_quitar_webhook">Quitar el webhook</string>
+    <string name="ui_dc_guardado">✓ Webhook guardado. Probalo para ver que llega al canal.</string>
+    <string name="ui_dc_probar">Probar</string>
     <string name="ui_dc_tu_nombre">Tu nombre en la mesa</string>
     <string name="ui_dc_ejemplo_nombre">Ej.: Thorin</string>
     <string name="ui_dc_nombre_ayuda">Tu personaje o tu nombre: así figuran tus tiradas en el canal</string>

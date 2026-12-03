@@ -102,7 +102,7 @@
     <string name="ui_lanzar_x">Roll %1$s</string>
     <string name="ui_repetir_x">Repeat %1$s</string>
     <string name="ui_guardar_esta_tirada">Save this roll</string>
-    <string name="ui_limpiar_mesa">Clear the table: dice, modifier and difficulty back to the start</string>
+    <string name="ui_limpiar_mesa">Clear the table: no dice, modifier and difficulty reset</string>
     <string name="ui_mesa_limpia">Table cleared</string>
     <string name="ui_desc_historial">History and saved rolls</string>
     <string name="ui_desc_historial_n">History and saved rolls, %1$s rolls</string>
@@ -234,6 +234,8 @@
     <string name="ui_pegar">Paste</string>
     <string name="ui_cancelar">Cancel</string>
     <string name="ui_dc_quitar_webhook">Remove the webhook</string>
+    <string name="ui_dc_guardado">✓ Webhook saved. Test it to see it reaches the channel.</string>
+    <string name="ui_dc_probar">Test</string>
     <string name="ui_dc_tu_nombre">Your name at the table</string>
     <string name="ui_dc_ejemplo_nombre">E.g.: Thorin</string>
     <string name="ui_dc_nombre_ayuda">Your character or your name: this is how your rolls appear in the channel</string>

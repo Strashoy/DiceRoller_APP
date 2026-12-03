@@ -256,7 +256,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
         }
     }
 
-    /** F8 "Limpiar": la mesa vuelve a como arranca el sistema, con "Deshacer" por si fue sin querer. */
+    /** F8 "Limpiar": dados, modificador y dificultad a cero de una vez, con "Deshacer" por si fue sin querer. */
     fun avisarLimpiada() {
         val sistemaId = state.sistema.id
         val pool = state.pool
@@ -447,7 +447,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                 onGuardar = { pestanaHistorial = 1; hoja = Hoja.HISTORIAL },
                 onLanzarGuardada = { FeedbackTactil.clickBoton(vista); viewModel.lanzarGuardada(it) },
                 onRepetir = { FeedbackTactil.clickBoton(vista); viewModel.repetir(it) },
-                puedeLimpiar = !state.estaCargando && !MesaInicial.esInicial(state.sistema, state.pool, state.parametros),
+                puedeLimpiar = !state.estaCargando && !MesaInicial.estaLimpia(state.sistema, state.pool, state.parametros),
                 onLimpiar = { avisarLimpiada() },
                 modifier = Modifier.alpha(opacidadControles)
             )

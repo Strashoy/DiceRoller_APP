@@ -67,10 +67,13 @@ fun ApartadoDiscord(
     val hayWebhook = WebhookDiscord.esValido(config.webhook)
     var editando by remember { mutableStateOf(false) }
     var borrador by remember { mutableStateOf("") }
+    // Recién guardado (F9-A, 03/12): "Pegar" guardaba sin decir nada y no se sabía si había quedado.
+    var recienGuardado by remember { mutableStateOf(false) }
     val borradorValido = WebhookDiscord.esValido(borrador)
 
     fun guardarWebhook(url: String) {
         onCambio(config.copy(webhook = url.trim()))
+        recienGuardado = true
         borrador = ""
         editando = false
         foco.clearFocus()
@@ -91,7 +94,24 @@ fun ApartadoDiscord(
                     Text(stringResource(R.string.ui_dc_webhook), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(WebhookDiscord.enmascarar(config.webhook), fontWeight = FontWeight.SemiBold)
                 }
-                TextButton(onClick = { editando = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.ui_cambiar)) }
+                TextButton(onClick = { editando = true; recienGuardado = false }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.ui_cambiar)) }
+            }
+            // Confirmación al lado del webhook y la prueba a un toque: "Enviar prueba" queda más abajo,
+            // después del nombre y la foto, y nadie lo relacionaba con lo que acababa de pegar.
+            if (recienGuardado) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        stringResource(R.string.ui_dc_guardado),
+                        fontSize = 13.sp,
+                        color = VerdeExito,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (prueba == null) {
+                        FilledTonalButton(onClick = onProbar, enabled = config.activo, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(stringResource(R.string.ui_dc_probar))
+                        }
+                    }
+                }
             }
         } else {
             OutlinedTextField(
