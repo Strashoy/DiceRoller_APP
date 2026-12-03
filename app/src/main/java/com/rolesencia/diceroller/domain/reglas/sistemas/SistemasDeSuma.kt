@@ -47,7 +47,10 @@ object SumaLibre : SistemaReglas {
     override val descripcion = Texto.de(Clave.SUMA_REGLAS)
     override val usaModificador = true
 
-    override fun tiradaSugerida() = pool { agregar(TipoDado.D6, 2) }
+    /** Un dado de cada tipo (Lucas, 03/12): con "Un color por tipo" la mesa arranca con todos los colores. */
+    override fun tiradaSugerida() = pool {
+        listOf(TipoDado.D4, TipoDado.D6, TipoDado.D8, TipoDado.D10, TipoDado.D12, TipoDado.D20).forEach { agregar(it) }
+    }
 
     override fun evaluar(resultados: List<ResultadoDado>, parametros: ParametrosTirada): Veredicto {
         val suma = resultados.sumOf { it.valor } + parametros.modificador

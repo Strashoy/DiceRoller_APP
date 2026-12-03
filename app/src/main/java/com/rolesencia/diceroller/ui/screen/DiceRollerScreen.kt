@@ -256,7 +256,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
         }
     }
 
-    /** F8 "Limpiar": la mesa vuelve a la primera instancia del sistema, con "Deshacer" por si fue sin querer. */
+    /** F8 "Reiniciar": la mesa vuelve a la primera instancia del sistema, con "Deshacer" por si fue sin querer. */
     fun avisarLimpiada() {
         val sistemaId = state.sistema.id
         val pool = state.pool
@@ -407,8 +407,6 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                 ocupado = ocupado,
                 opacidad = opacidadControles,
                 onSistema = { hoja = Hoja.SISTEMA },
-                puedeLimpiar = !state.estaCargando && !MesaInicial.estaLimpia(state.sistema, state.pool, state.parametros),
-                onLimpiar = { avisarLimpiada() },
                 onLanzamiento = { id -> if (!viewModel.seleccionarLanzamiento(id) && id != null) objetivoPro = ObjetivoPro.Torre(id) },
                 onAjustes = { hoja = Hoja.AJUSTES }
             )
@@ -605,7 +603,13 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
     val cerrar = { hoja = Hoja.NINGUNA }
     when (hoja) {
         Hoja.NINGUNA -> Unit
-        Hoja.SISTEMA -> SelectorSistema(state.sistema, viewModel::seleccionarSistema, cerrar)
+        Hoja.SISTEMA -> SelectorSistema(
+            actual = state.sistema,
+            onElegir = viewModel::seleccionarSistema,
+            puedeReiniciar = !state.estaCargando && !MesaInicial.estaLimpia(state.sistema, state.pool, state.parametros),
+            onReiniciar = { avisarLimpiada() },
+            onCerrar = cerrar
+        )
         Hoja.HISTORIAL -> HojaHistorial(
             historial = state.historial,
             guardadas = state.tiradasGuardadas,
@@ -702,9 +706,6 @@ private fun BarraSuperior(
     ocupado: Boolean,
     opacidad: Float,
     onSistema: () -> Unit,
-    /** F8: la mesa no está como recién elegido el sistema; sin eso el botón no aparece. */
-    puedeLimpiar: Boolean,
-    onLimpiar: () -> Unit,
     onLanzamiento: (String?) -> Unit,
     onAjustes: () -> Unit
 ) {
@@ -726,17 +727,6 @@ private fun BarraSuperior(
                 descripcion = stringResource(R.string.ui_desc_sistema, state.sistema.nombre.texto()),
                 habilitado = !ocupado,
                 onClick = onSistema
-            )
-        }
-        // Limpiar (F8, ubicación elegida por Lucas el 03/12): al lado del sistema porque vuelve a su
-        // primera instancia. Sólo aparece cuando hay algo que limpiar; se puede deshacer.
-        if (puedeLimpiar) {
-            PildoraSuperior(
-                icono = R.drawable.ic_limpiar,
-                texto = null,
-                descripcion = stringResource(R.string.ui_limpiar_mesa),
-                habilitado = !ocupado,
-                onClick = onLimpiar
             )
         }
         Box(Modifier.widthIn(max = 170.dp)) {

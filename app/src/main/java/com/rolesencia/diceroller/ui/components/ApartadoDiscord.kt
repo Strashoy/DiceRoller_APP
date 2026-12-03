@@ -1,5 +1,8 @@
 package com.rolesencia.diceroller.ui.components
 
+import androidx.compose.ui.graphics.Color
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.res.stringResource
 import com.rolesencia.diceroller.R
 import android.content.ClipboardManager
@@ -158,22 +161,40 @@ fun ApartadoDiscord(
         }
 
         val nombreValido = WebhookDiscord.nombreValido(config.jugador)
+        // El nombre se guarda en cada letra (es un ajuste, sin botón Guardar). La señal llega al
+        // terminar: "Listo" en el teclado, salir del campo o 1 s sin escribir (Lucas, 03/12).
+        var nombreEditado by remember { mutableStateOf(false) }
+        var nombreGuardado by remember { mutableStateOf(false) }
+        LaunchedEffect(config.jugador) {
+            nombreGuardado = false
+            if (nombreEditado) { delay(1000); nombreGuardado = true }
+        }
         OutlinedTextField(
             value = config.jugador,
-            onValueChange = { onCambio(config.copy(jugador = it.take(WebhookDiscord.MAX_NOMBRE))) },
+            onValueChange = { nombreEditado = true; onCambio(config.copy(jugador = it.take(WebhookDiscord.MAX_NOMBRE))) },
             label = { Text(stringResource(R.string.ui_dc_tu_nombre)) },
             placeholder = { Text(stringResource(R.string.ui_dc_ejemplo_nombre)) },
             singleLine = true,
             isError = !nombreValido,
             supportingText = {
+                val nombre = config.jugador.trim()
+                val confirmado = nombreValido && nombre.isNotEmpty() && nombreEditado && nombreGuardado
                 Text(
-                    if (nombreValido) stringResource(R.string.ui_dc_nombre_ayuda)
-                    else stringResource(R.string.ui_dc_nombre_invalido)
+                    when {
+                        !nombreValido -> stringResource(R.string.ui_dc_nombre_invalido)
+                        // Vacío: figura el nombre que tenga el webhook; se explica para qué es el campo.
+                        nombre.isEmpty() -> stringResource(R.string.ui_dc_nombre_ayuda)
+                        confirmado -> stringResource(R.string.ui_dc_nombre_guardado, nombre)
+                        else -> stringResource(R.string.ui_dc_nombre_vista, nombre)
+                    },
+                    color = if (confirmado) VerdeExito else Color.Unspecified
                 )
             },
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { foco.clearFocus() }),
-            modifier = Modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) alEnfocarCampo() }
+            keyboardActions = KeyboardActions(onDone = { if (nombreEditado) nombreGuardado = true; foco.clearFocus() }),
+            modifier = Modifier.fillMaxWidth().onFocusChanged {
+                if (it.isFocused) alEnfocarCampo() else if (nombreEditado) nombreGuardado = true
+            }
         )
 
         Interruptor(

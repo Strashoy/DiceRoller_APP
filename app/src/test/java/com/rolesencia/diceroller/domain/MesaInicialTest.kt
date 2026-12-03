@@ -6,7 +6,6 @@ import com.rolesencia.diceroller.domain.dados.TipoDado
 import com.rolesencia.diceroller.domain.reglas.CatalogoSistemas
 import com.rolesencia.diceroller.domain.reglas.Conservar
 import com.rolesencia.diceroller.domain.reglas.MesaInicial
-import com.rolesencia.diceroller.domain.reglas.sistemas.SumaLibre
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -24,10 +23,9 @@ class MesaInicialTest {
         }
     }
 
-    @Test fun limpiar_vuelve_a_la_tirada_sugerida_salvo_suma_libre_que_queda_vacia() {
+    @Test fun reiniciar_vuelve_a_la_tirada_sugerida() {
         CatalogoSistemas.todos.forEach { s ->
-            val esperado = if (s.id == SumaLibre.id) emptyList() else s.tiradaSugerida()
-            assertEquals(s.id, esperado, MesaInicial.dados(s))
+            assertEquals(s.id, s.tiradaSugerida(), MesaInicial.dados(s))
             assertTrue(s.id, MesaInicial.estaLimpia(s, MesaInicial.dados(s), MesaInicial.parametros(s)))
         }
     }
@@ -36,6 +34,13 @@ class MesaInicialTest {
         val s = CatalogoSistemas.todos.first { MesaInicial.dados(it).size > 1 }
         val pintada = MesaInicial.dados(s).reversed().map { it.copy(skin = CatalogoSkins.predefinidas.last()) }
         assertTrue(MesaInicial.estaLimpia(s, pintada, MesaInicial.parametros(s)))
+    }
+
+    @Test fun suma_libre_arranca_con_un_dado_de_cada_tipo() {
+        assertEquals(
+            listOf(TipoDado.D4, TipoDado.D6, TipoDado.D8, TipoDado.D10, TipoDado.D12, TipoDado.D20),
+            CatalogoSistemas.porId("suma").tiradaSugerida().map { it.tipo }
+        )
     }
 
     @Test fun un_dado_de_mas_un_modificador_o_la_ventaja_se_pueden_limpiar() {

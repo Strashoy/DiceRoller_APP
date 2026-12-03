@@ -103,8 +103,11 @@
     <string name="ui_repetir_x">Repeat %1$s</string>
     <string name="ui_guardar_esta_tirada">Save this roll</string>
     <string name="ui_sistema_de_juego">Game system</string>
-    <string name="ui_limpiar_mesa">Clear the table: back to how the system starts</string>
-    <string name="ui_mesa_limpia">Table cleared</string>
+    <string name="ui_reiniciar_mesa">Reset the table: back to the system\'s suggested roll</string>
+    <string name="ui_reiniciar">Reset</string>
+    <string name="ui_dc_nombre_vista">You\'ll show up in Discord as: %1$s</string>
+    <string name="ui_dc_nombre_guardado">✓ Saved · you\'ll show up in Discord as: %1$s</string>
+    <string name="ui_mesa_limpia">Table reset</string>
     <string name="ui_desc_historial">History and saved rolls</string>
     <string name="ui_desc_historial_n">History and saved rolls, %1$s rolls</string>
 
