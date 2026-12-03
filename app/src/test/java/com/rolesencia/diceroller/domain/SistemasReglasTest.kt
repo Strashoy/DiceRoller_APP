@@ -136,6 +136,32 @@ class SistemasReglasTest {
         )
     }
 
+    /** Tanda 3: los sistemas de suma, Percentil y Dado Legendario hablan los dos idiomas. */
+    @Test fun sistemas_de_suma_se_leen_en_los_dos_idiomas() {
+        val es = TraductorDePrueba("values")
+        val en = TraductorDePrueba("values-en")
+        val nat20 = D20ContraCd.evaluar(mesa().r(TipoDado.D20, 20).lista, ParametrosTirada(objetivo = 15))
+        assertEquals("¡20 natural!", es.traducir(nat20.titulo))
+        assertEquals("Natural 20!", en.traducir(nat20.titulo))
+        val cypher = CypherSystem.evaluar(mesa().r(TipoDado.D20, 17).lista, ParametrosTirada(objetivo = 4))
+        assertEquals("Éxito · +1 de daño", es.traducir(cypher.titulo))
+        assertEquals("Success · +1 damage", en.traducir(cypher.titulo))
+        val fate = FateCore.evaluar(mesa().r(TipoDado.FATE, 1, 1, 0, 0).lista, ParametrosTirada(1, 1))
+        assertEquals("+2 + 1 = Bueno (3) · +2 shifts", es.traducir(fate.detalle))
+        assertEquals("+2 + 1 = Good (3) · +2 shifts", en.traducir(fate.detalle))
+        val iron = Ironsworn.evaluar(mesa().r(TipoDado.D6, 1).r(TipoDado.D10, 8, 8).lista, ParametrosTirada(2))
+        assertEquals("Miss · match!", en.traducir(iron.titulo))
+        assertEquals("3 vs 8 and 8", en.traducir(iron.detalle))
+        assertEquals("Fallo · ¡coincidencia!", es.traducir(iron.titulo))
+        val pct = LlamadaDeCthulhu.evaluar(mesa().r(TipoDado.D100_DECENAS, 10).r(TipoDado.D10, 10).lista, ParametrosTirada(objetivo = 50))
+        assertEquals("Extreme success", en.traducir(pct.titulo))
+        val leg = Rolesencia.evaluar(mesa().r(TipoDado.LEGENDARIO, 3).r(TipoDado.D6, 5).lista, ParametrosTirada(objetivo = 4))
+        assertEquals("Success by ability", en.traducir(leg.titulo))
+        assertEquals("Heptagrama (3) · Attribute 5: success", en.traducir(leg.detalle))
+        assertEquals("Percentile (d100)", en.traducir(LlamadaDeCthulhu.nombre))
+        assertEquals("d6 + modifier (max. 10) vs 2d10. Beat both: strong hit. One: weak hit. Neither: miss. If the d10s match, something unexpected happens.", en.traducir(Ironsworn.descripcion))
+    }
+
     @Test fun d20_ventaja_y_naturales() {
         val adv = D20ContraCd.evaluar(mesa().r(TipoDado.D20, 4, 17).lista, ParametrosTirada(2, 15, Conservar.MAYOR))
         assertEquals(19, adv.total)
@@ -161,6 +187,8 @@ class SistemasReglasTest {
         assertEquals("1 + 1 = 2", suma)
         val d20 = es.traducir(D20ContraCd.evaluar(mesa().r(TipoDado.D20, 17).lista, ParametrosTirada(0, 15)).detalle)
         assertEquals("17 vs 15", d20)
+        // Sin dificultad ni modificador no se repite el número en el detalle.
+        assertEquals(Texto.VACIO, D20ContraCd.evaluar(mesa().r(TipoDado.D20, 14).lista, ParametrosTirada()).detalle)
     }
 
     @Test fun shadowrun_glitches() {
@@ -190,10 +218,10 @@ class SistemasReglasTest {
         assertEquals(5, LlamadaDeCthulhu.valorPercentil(0, 5))
         fun nivel(dec: Int, uni: Int, hab: Int) =
             LlamadaDeCthulhu.evaluar(mesa().r(TipoDado.D100_DECENAS, dec).r(TipoDado.D10, uni).lista, ParametrosTirada(objetivo = hab))
-        assertEquals(Texto.Literal("¡Crítico!"), nivel(0, 1, 50).titulo)
-        assertEquals(Texto.Literal("Éxito extremo"), nivel(10, 10, 50).titulo)   // 10 ≤ 50/5
-        assertEquals(Texto.Literal("Éxito difícil"), nivel(20, 5, 50).titulo)    // 25 ≤ 50/2
-        assertEquals(Texto.Literal("Éxito normal"), nivel(40, 2, 50).titulo)
+        assertEquals(Texto.de(Clave.RESULTADO_CRITICO), nivel(0, 1, 50).titulo)
+        assertEquals(Texto.de(Clave.PCT_EXTREMO), nivel(10, 10, 50).titulo)   // 10 ≤ 50/5
+        assertEquals(Texto.de(Clave.PCT_DIFICIL), nivel(20, 5, 50).titulo)    // 25 ≤ 50/2
+        assertEquals(Texto.de(Clave.PCT_NORMAL), nivel(40, 2, 50).titulo)
         assertEquals(FALLO_CRITICO, nivel(90, 7, 40).nivel)        // 97 con habilidad < 50
         assertEquals(FALLO, nivel(90, 7, 60).nivel)
     }
@@ -209,7 +237,8 @@ class SistemasReglasTest {
     @Test fun fate_shifts() {
         assertEquals(EXITO_CRITICO, FateCore.evaluar(mesa().r(TipoDado.FATE, 1, 1, 0, 0).lista, ParametrosTirada(2, 1)).nivel)
         assertEquals(EXITO_PARCIAL, FateCore.evaluar(mesa().r(TipoDado.FATE, -1, 1, 0, 0).lista, ParametrosTirada(2, 2)).nivel)
-        assertEquals("Grande", FateCore.nombreEscalera(4))
+        assertEquals("Grande", TraductorDePrueba("values").traducir(FateCore.nombreEscalera(4)))
+        assertEquals("Great", TraductorDePrueba("values-en").traducir(FateCore.nombreEscalera(4)))
     }
 
     @Test fun cypher_objetivo_triple() {
@@ -240,7 +269,7 @@ class SistemasReglasTest {
             Rolesencia.evaluar(mesa().r(TipoDado.LEGENDARIO, leg).r(tipoAtr, atr).lista, ParametrosTirada(objetivo = dif))
         assertEquals(EXITO_CRITICO, v(11, 1).nivel)
         assertEquals(EXITO_PARCIAL, v(8, 1).nivel)
-        assertEquals(Texto.Literal("Éxito por capacidad"), v(3, 1).titulo)               // d6 ≥ dificultad 4
+        assertEquals(Texto.de(Clave.LEG_CAPACIDAD), v(3, 1).titulo)               // d6 ≥ dificultad 4
         assertEquals(FALLO_CRITICO, v(3, 1, TipoDado.D4, dif = 6).nivel)  // d4 < 6
         assertEquals(NEUTRO, v(3, 2, dif = Rolesencia.DIFICULTAD_ENFRENTADA).nivel)
         // Compatibilidad: un d12 marcado como especial sigue funcionando como Legendario.

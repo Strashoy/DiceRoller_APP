@@ -21,10 +21,9 @@ import com.rolesencia.diceroller.domain.reglas.pool
  */
 object LlamadaDeCthulhu : SistemaReglas {
     override val id = "coc"
-    override val nombreEs = "Percentil (d100)"
-    override val nombreCortoEs = "Percentil (d100)"
-    override val descripcionEs = "d100 ≤ habilidad es éxito. ≤ mitad: difícil. ≤ quinto: extremo. 01: crítico. " +
-        "100 (o 96+ con habilidad < 50): pifia. Dados extra de decenas = bonificación/penalización."
+    override val nombre = Texto.de(Clave.SISTEMA_PERCENTIL)
+    override val nombreCorto = Texto.de(Clave.SISTEMA_PERCENTIL)
+    override val descripcion = Texto.de(Clave.PCT_REGLAS)
     override val campoObjetivo = CampoParametro(Texto.de(Clave.CAMPO_HABILIDAD), 1..99, 50, etiquetaCorta = Texto.de(Clave.CAMPO_HABILIDAD_CORTO))
 
     override fun tiradaSugerida() = pool {
@@ -42,7 +41,7 @@ object LlamadaDeCthulhu : SistemaReglas {
     override fun evaluar(resultados: List<ResultadoDado>, parametros: ParametrosTirada): Veredicto {
         val unidad = resultados.firstOrNull { it.tipo == TipoDado.D10 }
         val decenas = resultados.filter { it.tipo == TipoDado.D100_DECENAS }
-        if (unidad == null || decenas.isEmpty()) return Veredicto(NivelResultado.NEUTRO, "Necesita d% y d10")
+        if (unidad == null || decenas.isEmpty()) return Veredicto(NivelResultado.NEUTRO, Texto.de(Clave.PCT_NECESITA))
 
         val candidatos = decenas.map { it to valorPercentil(it.valor, unidad.valor) }
         val (decenaElegida, tirada) = when (parametros.conservar) {
@@ -53,13 +52,13 @@ object LlamadaDeCthulhu : SistemaReglas {
         val habilidad = parametros.objetivo ?: 50
         val pifia = tirada == 100 || (habilidad < 50 && tirada >= 96)
         val (nivel, titulo) = when {
-            tirada == 1 -> NivelResultado.EXITO_CRITICO to "¡Crítico!"
-            pifia -> NivelResultado.FALLO_CRITICO to "¡Pifia!"
-            tirada <= habilidad / 5 -> NivelResultado.EXITO_CRITICO to "Éxito extremo"
-            tirada <= habilidad / 2 -> NivelResultado.EXITO to "Éxito difícil"
-            tirada <= habilidad -> NivelResultado.EXITO to "Éxito normal"
-            else -> NivelResultado.FALLO to "Fallo"
+            tirada == 1 -> NivelResultado.EXITO_CRITICO to Clave.RESULTADO_CRITICO
+            pifia -> NivelResultado.FALLO_CRITICO to Clave.PCT_PIFIA
+            tirada <= habilidad / 5 -> NivelResultado.EXITO_CRITICO to Clave.PCT_EXTREMO
+            tirada <= habilidad / 2 -> NivelResultado.EXITO to Clave.PCT_DIFICIL
+            tirada <= habilidad -> NivelResultado.EXITO to Clave.PCT_NORMAL
+            else -> NivelResultado.FALLO to Clave.RESULTADO_FALLO
         }
-        return Veredicto(nivel, titulo, "$tirada vs $habilidad", tirada, setOf(decenaElegida.dado.id, unidad.dado.id))
+        return Veredicto(nivel, Texto.de(titulo), Texto.Literal("$tirada vs $habilidad"), tirada, setOf(decenaElegida.dado.id, unidad.dado.id))
     }
 }

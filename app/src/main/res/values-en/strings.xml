@@ -325,4 +325,75 @@
 
     <!-- Feedback 02/12: qué son los atajos ↻ -->
     <string name="ui_atajos_recientes_explicacion">The ↻ shortcuts on the main screen are your latest rolls that are not saved yet: repeat them with one tap.</string>
+
+    <!-- Tanda 3: sistemas de suma, Percentil y Dado Legendario -->
+    <string name="sistema_suma">Free sum</string>
+    <string name="suma_reglas">Adds up all the dice plus the modifier. No success or failure.</string>
+    <string name="sistema_d20">d20 vs difficulty</string>
+    <string name="sistema_d20_corto">d20 vs DC</string>
+    <string name="d20_reglas">1d20 + modifier ≥ difficulty is a success. Natural 20: critical. Natural 1: fumble. With 2d20, choose Higher/Lower for advantage or disadvantage.</string>
+    <string name="d20_natural_20">Natural 20!</string>
+    <string name="d20_natural_1">Natural 1!</string>
+    <string name="falta_d20">Missing the d20</string>
+    <string name="sistema_pbta">2d6 with partial success</string>
+    <string name="sistema_pbta_corto">2d6 partial</string>
+    <string name="pbta_reglas">2d6 + modifier. 6 or less: failure. 7–9: partial success (at a cost). 10+: full success.</string>
+    <string name="pbta_exito_completo">Full success</string>
+    <string name="sistema_cypher">d20 × 3 with intrusion</string>
+    <string name="sistema_cypher_corto">d20 × 3</string>
+    <string name="cypher_reglas">1d20 ≥ difficulty × 3. Natural 1: GM intrusion. 17–18: +damage. 19: minor effect. 20: major effect.</string>
+    <string name="cypher_efecto_mayor">Major effect</string>
+    <string name="cypher_efecto_menor">Minor effect</string>
+    <string name="cypher_danio">+%1$d damage</string>
+    <string name="cypher_intrusion">GM intrusion</string>
+    <string name="sistema_fate">Fate (4dF)</string>
+    <string name="fate_reglas">4 Fate dice (−, 0, +) + skill vs opposition. Tie: success at a minor cost. 3 or more over: success with style.</string>
+    <string name="fate_exito_estilo">Success with style</string>
+    <string name="fate_empate">Tie</string>
+    <string name="fate_8">Legendary</string>
+    <string name="fate_7">Epic</string>
+    <string name="fate_6">Fantastic</string>
+    <string name="fate_5">Superb</string>
+    <string name="fate_4">Great</string>
+    <string name="fate_3">Good</string>
+    <string name="fate_2">Fair</string>
+    <string name="fate_1">Average</string>
+    <string name="fate_0">Mediocre</string>
+    <string name="fate_m1">Poor</string>
+    <string name="fate_m2">Terrible</string>
+    <string name="sistema_daggerheart">Dual d12 (Hope/Fear)</string>
+    <string name="sistema_daggerheart_corto">Dual d12</string>
+    <string name="dh_reglas">2d12: Hope (normal) and Fear (special) + modifier ≥ difficulty. If Fear rolls higher, the GM gains Fear. Doubles: critical!</string>
+    <string name="dh_faltan">Missing the Hope and Fear d12s</string>
+    <string name="dh_exito_esperanza">Success with Hope</string>
+    <string name="dh_exito_miedo">Success with Fear</string>
+    <string name="dh_fallo_esperanza">Failure with Hope</string>
+    <string name="dh_fallo_miedo">Failure with Fear</string>
+    <string name="sistema_ironsworn">Action vs challenge</string>
+    <string name="sistema_ironsworn_corto">Action roll</string>
+    <string name="is_reglas">d6 + modifier (max. 10) vs 2d10. Beat both: strong hit. One: weak hit. Neither: miss. If the d10s match, something unexpected happens.</string>
+    <string name="is_necesita">Needs 1d6 and 2d10</string>
+    <string name="is_fuerte">Strong hit</string>
+    <string name="is_debil">Weak hit</string>
+    <string name="is_fallo">Miss</string>
+    <string name="is_coincidencia">match!</string>
+    <string name="is_detalle">%1$d vs %2$d and %3$d</string>
+    <string name="sistema_percentil">Percentile (d100)</string>
+    <string name="pct_reglas">d100 ≤ skill is a success. ≤ half: hard. ≤ fifth: extreme. 01: critical. 100 (or 96+ with skill &lt; 50): fumble. Extra tens dice = bonus/penalty.</string>
+    <string name="pct_necesita">Needs d%% and d10</string>
+    <string name="pct_extremo">Extreme success</string>
+    <string name="pct_dificil">Hard success</string>
+    <string name="pct_normal">Regular success</string>
+    <string name="pct_pifia">Fumble!</string>
+    <string name="sistema_legendario">Legendary Die (d12)</string>
+    <string name="sistema_legendario_corto">Legendary Die</string>
+    <string name="leg_reglas">Legendary d12: 10–12 Legendary Success, 8–9 Partial Success, 1–7 ability decides (Attribute die faces ≥ difficulty). Attribute ≥ difficulty: success. Difficulty 3: opposed.</string>
+    <string name="leg_atributo">Attribute %1$d</string>
+    <string name="leg_atributo_exito">Attribute %1$d: success</string>
+    <string name="leg_atributo_fallo">Attribute %1$d: failure</string>
+    <string name="leg_sin_dados">No dice</string>
+    <string name="leg_exito">Legendary success!</string>
+    <string name="leg_parcial">Partial success!</string>
+    <string name="leg_capacidad">Success by ability</string>
+    <string name="leg_fallo">Legendary failure!</string>
 </resources>

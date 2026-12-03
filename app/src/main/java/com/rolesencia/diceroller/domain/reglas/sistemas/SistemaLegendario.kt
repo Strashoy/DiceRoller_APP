@@ -33,10 +33,9 @@ object Rolesencia : SistemaReglas {
 
     override val id = "rolesencia"
     // dd-7: provisorio hasta que Mito Editorial confirme si su licencia cubre usar "Leyenda".
-    override val nombreEs = "Dado Legendario (d12)"
-    override val nombreCortoEs = "Dado Legendario"
-    override val descripcionEs = "d12 Legendario: 10–12 Éxito Legendario, 8–9 Éxito Parcial, 1–7 decide la " +
-        "capacidad (caras del dado de Atributo ≥ dificultad). Atributo ≥ dificultad: éxito. Dificultad 3: enfrentada."
+    override val nombre = Texto.de(Clave.SISTEMA_LEGENDARIO)
+    override val nombreCorto = Texto.de(Clave.SISTEMA_LEGENDARIO_CORTO)
+    override val descripcion = Texto.de(Clave.LEG_REGLAS)
     override val campoObjetivo = CampoParametro(Texto.de(Clave.CAMPO_DIFICULTAD), 3..10, 4, etiquetaCorta = Texto.de(Clave.CAMPO_DIFICULTAD_CORTO))
 
     override fun tiradaSugerida() = pool {
@@ -53,43 +52,44 @@ object Rolesencia : SistemaReglas {
 
         val textoAtributo = atributo?.let {
             when {
-                enfrentada -> "Atributo ${it.valor}"
-                it.valor >= dificultad -> "Atributo ${it.valor}: éxito"
-                else -> "Atributo ${it.valor}: fallo"
+                enfrentada -> Texto.de(Clave.LEG_ATRIBUTO, it.valor)
+                it.valor >= dificultad -> Texto.de(Clave.LEG_ATRIBUTO_EXITO, it.valor)
+                else -> Texto.de(Clave.LEG_ATRIBUTO_FALLO, it.valor)
             }
         }
 
         if (legendario == null) {
-            if (atributo == null) return Veredicto(NivelResultado.NEUTRO, "Sin dados")
+            if (atributo == null) return Veredicto(NivelResultado.NEUTRO, Texto.de(Clave.LEG_SIN_DADOS))
             val nivel = when {
                 enfrentada -> NivelResultado.NEUTRO
                 atributo.valor >= dificultad -> NivelResultado.EXITO
                 else -> NivelResultado.FALLO
             }
             val titulo = when (nivel) {
-                NivelResultado.EXITO -> "Éxito"
-                NivelResultado.FALLO -> "Fallo"
-                else -> "${atributo.valor}"
+                NivelResultado.EXITO -> Texto.de(Clave.RESULTADO_EXITO)
+                NivelResultado.FALLO -> Texto.de(Clave.RESULTADO_FALLO)
+                else -> Texto.Literal("${atributo.valor}")
             }
-            return Veredicto(nivel, titulo, textoAtributo.orEmpty(), atributo.valor, setOf(atributo.dado.id))
+            return Veredicto(nivel, titulo, textoAtributo ?: Texto.VACIO, atributo.valor, setOf(atributo.dado.id))
         }
 
         val simbolo = SimboloLegendario.de(legendario.valor)
         val carasAtributo = atributo?.tipo?.maximo
         val (nivel, titulo) = when (simbolo) {
-            SimboloLegendario.MEGA -> NivelResultado.EXITO_CRITICO to "¡Éxito legendario!"
-            SimboloLegendario.YING_YANG -> NivelResultado.EXITO_PARCIAL to "¡Éxito parcial!"
+            SimboloLegendario.MEGA -> NivelResultado.EXITO_CRITICO to Texto.de(Clave.LEG_EXITO)
+            SimboloLegendario.YING_YANG -> NivelResultado.EXITO_PARCIAL to Texto.de(Clave.LEG_PARCIAL)
             SimboloLegendario.HEPTAGRAMA -> when {
                 // Sin dado de Atributo en la mesa, la app se calla (como en el original).
-                carasAtributo == null -> NivelResultado.NEUTRO to ""
-                enfrentada -> NivelResultado.NEUTRO to "$carasAtributo"
-                carasAtributo >= dificultad -> NivelResultado.EXITO to "Éxito por capacidad"
-                else -> NivelResultado.FALLO_CRITICO to "¡Fallo legendario!"
+                carasAtributo == null -> NivelResultado.NEUTRO to Texto.VACIO
+                enfrentada -> NivelResultado.NEUTRO to Texto.Literal("$carasAtributo")
+                carasAtributo >= dificultad -> NivelResultado.EXITO to Texto.de(Clave.LEG_CAPACIDAD)
+                else -> NivelResultado.FALLO_CRITICO to Texto.de(Clave.LEG_FALLO)
             }
         }
         // Corto a propósito: con número y titular, el marcador le da un solo renglón al detalle
         // ("Legendario: 2 (HEPTAGRAMA) · Atributo: 5 (éxito)" se cortaba en 384 dp).
-        val detalle = listOfNotNull("${simbolo.nombre} (${legendario.valor})", textoAtributo).joinToString(" · ")
+        // El símbolo es nombre propio de Leyenda (Heptagrama, Yin Yang, Mega): no se traduce.
+        val detalle = Texto.unido(listOfNotNull(Texto.Literal("${simbolo.nombre} (${legendario.valor})"), textoAtributo))
         return Veredicto(nivel, titulo, detalle, legendario.valor, setOf(legendario.dado.id))
     }
 }

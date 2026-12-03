@@ -43,8 +43,8 @@ private fun List<ResultadoDado>.conservar(modo: Conservar): ResultadoDado? = whe
 /** Suma todo y listo. El clásico "3d6+2". */
 object SumaLibre : SistemaReglas {
     override val id = "suma"
-    override val nombreEs = "Suma libre"
-    override val descripcionEs = "Suma todos los dados más el modificador. Sin juicio de éxito o fallo."
+    override val nombre = Texto.de(Clave.SISTEMA_SUMA)
+    override val descripcion = Texto.de(Clave.SUMA_REGLAS)
     override val usaModificador = true
 
     override fun tiradaSugerida() = pool { agregar(TipoDado.D6, 2) }
@@ -53,9 +53,9 @@ object SumaLibre : SistemaReglas {
         val suma = resultados.sumOf { it.valor } + parametros.modificador
         return Veredicto(
             nivel = NivelResultado.NEUTRO,
-            titulo = "$suma",
-            detalle = resultados.joinToString(" + ") { it.valor.toString() } +
-                if (parametros.modificador != 0) " (${conSigno(parametros.modificador)})" else "",
+            titulo = Texto.Literal("$suma"),
+            detalle = Texto.Literal(resultados.joinToString(" + ") { it.valor.toString() } +
+                if (parametros.modificador != 0) " (${conSigno(parametros.modificador)})" else ""),
             total = suma,
             dadosDestacados = resultados.map { it.dado.id }.toSet()
         )
@@ -68,10 +68,9 @@ object SumaLibre : SistemaReglas {
  */
 object D20ContraCd : SistemaReglas {
     override val id = "d20"
-    override val nombreEs = "d20 contra dificultad"
-    override val nombreCortoEs = "d20 vs dificultad"
-    override val descripcionEs = "1d20 + modificador ≥ dificultad es éxito. 20 natural: crítico. 1 natural: pifia. " +
-        "Con 2d20 elegí Mayor/Menor para ventaja o desventaja."
+    override val nombre = Texto.de(Clave.SISTEMA_D20)
+    override val nombreCorto = Texto.de(Clave.SISTEMA_D20_CORTO)
+    override val descripcion = Texto.de(Clave.D20_REGLAS)
     override val usaModificador = true
     override val campoObjetivo = CampoParametro(Texto.de(Clave.CAMPO_DIFICULTAD), 1..30, 15, etiquetaCorta = Texto.de(Clave.CAMPO_DIFICULTAD_CORTO), opcional = true)
 
@@ -79,11 +78,13 @@ object D20ContraCd : SistemaReglas {
 
     override fun evaluar(resultados: List<ResultadoDado>, parametros: ParametrosTirada): Veredicto {
         val elegido = resultados.filter { it.tipo == TipoDado.D20 }.conservar(parametros.conservar)
-            ?: return Veredicto(NivelResultado.NEUTRO, "Falta el d20")
+            ?: return Veredicto(NivelResultado.NEUTRO, Texto.de(Clave.FALTA_D20))
         val natural = elegido.valor
         val total = natural + parametros.modificador
         val cd = parametros.objetivo
-        val detalle = cuenta("$natural", parametros.modificador, total, 1) + (cd?.let { " vs $it" } ?: "")
+        // Sin dificultad ni modificador el título ya es el número: el detalle iría repetido ("14" / "14").
+        val detalle = if (cd == null && parametros.modificador == 0) ""
+        else cuenta("$natural", parametros.modificador, total, 1) + (cd?.let { " vs $it" } ?: "")
         val nivel = when {
             natural == 20 -> NivelResultado.EXITO_CRITICO
             natural == 1 -> NivelResultado.FALLO_CRITICO
@@ -92,13 +93,13 @@ object D20ContraCd : SistemaReglas {
             else -> NivelResultado.FALLO
         }
         val titulo = when (nivel) {
-            NivelResultado.EXITO_CRITICO -> "¡20 natural!"
-            NivelResultado.FALLO_CRITICO -> "¡1 natural!"
-            NivelResultado.EXITO -> "Éxito"
-            NivelResultado.FALLO -> "Fallo"
-            else -> "$total"
+            NivelResultado.EXITO_CRITICO -> Texto.de(Clave.D20_NATURAL_20)
+            NivelResultado.FALLO_CRITICO -> Texto.de(Clave.D20_NATURAL_1)
+            NivelResultado.EXITO -> Texto.de(Clave.RESULTADO_EXITO)
+            NivelResultado.FALLO -> Texto.de(Clave.RESULTADO_FALLO)
+            else -> Texto.Literal("$total")
         }
-        return Veredicto(nivel, titulo, detalle, total, setOf(elegido.dado.id))
+        return Veredicto(nivel, titulo, Texto.Literal(detalle), total, setOf(elegido.dado.id))
     }
 }
 
@@ -108,9 +109,9 @@ object D20ContraCd : SistemaReglas {
  */
 object PoweredByTheApocalypse : SistemaReglas {
     override val id = "pbta"
-    override val nombreEs = "2d6 con éxito parcial"
-    override val nombreCortoEs = "2d6 éxito parcial"
-    override val descripcionEs = "2d6 + modificador. 6 o menos: fallo. 7–9: éxito parcial (con coste). 10+: éxito completo."
+    override val nombre = Texto.de(Clave.SISTEMA_PBTA)
+    override val nombreCorto = Texto.de(Clave.SISTEMA_PBTA_CORTO)
+    override val descripcion = Texto.de(Clave.PBTA_REGLAS)
     override val usaModificador = true
 
     override fun tiradaSugerida() = pool { agregar(TipoDado.D6, 2) }
@@ -118,13 +119,13 @@ object PoweredByTheApocalypse : SistemaReglas {
     override fun evaluar(resultados: List<ResultadoDado>, parametros: ParametrosTirada): Veredicto {
         val total = resultados.sumOf { it.valor } + parametros.modificador
         val (nivel, titulo) = when {
-            total >= 10 -> NivelResultado.EXITO to "Éxito completo"
-            total >= 7 -> NivelResultado.EXITO_PARCIAL to "Éxito parcial"
-            else -> NivelResultado.FALLO to "Fallo"
+            total >= 10 -> NivelResultado.EXITO to Texto.de(Clave.PBTA_EXITO_COMPLETO)
+            total >= 7 -> NivelResultado.EXITO_PARCIAL to Texto.de(Clave.RESULTADO_PARCIAL)
+            else -> NivelResultado.FALLO to Texto.de(Clave.RESULTADO_FALLO)
         }
         return Veredicto(
             nivel, titulo,
-            detalle = cuenta(resultados.joinToString(" + ") { "${it.valor}" }, parametros.modificador, total, resultados.size),
+            detalle = Texto.Literal(cuenta(resultados.joinToString(" + ") { "${it.valor}" }, parametros.modificador, total, resultados.size)),
             total = total,
             dadosDestacados = resultados.map { it.dado.id }.toSet()
         )
@@ -141,10 +142,9 @@ object PoweredByTheApocalypse : SistemaReglas {
  */
 object CypherSystem : SistemaReglas {
     override val id = "cypher"
-    override val nombreEs = "d20 × 3 con intrusión"
-    override val nombreCortoEs = "d20 × 3"
-    override val descripcionEs = "1d20 ≥ dificultad × 3. 1 natural: intrusión del DJ. 17–18: +daño. " +
-        "19: efecto menor. 20: efecto mayor."
+    override val nombre = Texto.de(Clave.SISTEMA_CYPHER)
+    override val nombreCorto = Texto.de(Clave.SISTEMA_CYPHER_CORTO)
+    override val descripcion = Texto.de(Clave.CYPHER_REGLAS)
     override val usaModificador = true
     override val campoObjetivo = CampoParametro(Texto.de(Clave.CAMPO_DIFICULTAD), 0..10, 4, etiquetaCorta = Texto.de(Clave.CAMPO_DIFICULTAD_CORTO))
 
@@ -152,23 +152,24 @@ object CypherSystem : SistemaReglas {
 
     override fun evaluar(resultados: List<ResultadoDado>, parametros: ParametrosTirada): Veredicto {
         val d20 = resultados.firstOrNull { it.tipo == TipoDado.D20 }
-            ?: return Veredicto(NivelResultado.NEUTRO, "Falta el d20")
+            ?: return Veredicto(NivelResultado.NEUTRO, Texto.de(Clave.FALTA_D20))
         val natural = d20.valor
         val objetivo = (parametros.objetivo ?: 4) * 3
         val exito = natural + parametros.modificador >= objetivo
         val extra = when (natural) {
-            20 -> "Efecto mayor"
-            19 -> "Efecto menor"
-            17, 18 -> "+${natural - 16} de daño"
+            20 -> Texto.de(Clave.CYPHER_EFECTO_MAYOR)
+            19 -> Texto.de(Clave.CYPHER_EFECTO_MENOR)
+            17, 18 -> Texto.de(Clave.CYPHER_DANIO, natural - 16)
             else -> null
         }
+        val exitoConExtra = Texto.unido(listOfNotNull(Texto.de(Clave.RESULTADO_EXITO), extra))
         val (nivel, titulo) = when {
-            natural == 1 -> NivelResultado.FALLO_CRITICO to "Intrusión del DJ"
-            exito && natural >= 19 -> NivelResultado.EXITO_CRITICO to "Éxito · $extra"
-            exito -> NivelResultado.EXITO to (if (extra != null) "Éxito · $extra" else "Éxito")
-            else -> NivelResultado.FALLO to "Fallo"
+            natural == 1 -> NivelResultado.FALLO_CRITICO to Texto.de(Clave.CYPHER_INTRUSION)
+            exito && natural >= 19 -> NivelResultado.EXITO_CRITICO to exitoConExtra
+            exito -> NivelResultado.EXITO to exitoConExtra
+            else -> NivelResultado.FALLO to Texto.de(Clave.RESULTADO_FALLO)
         }
-        return Veredicto(nivel, titulo, conModificador("$natural", parametros.modificador) + " vs $objetivo", natural, setOf(d20.dado.id))
+        return Veredicto(nivel, titulo, Texto.Literal(conModificador("$natural", parametros.modificador) + " vs $objetivo"), natural, setOf(d20.dado.id))
     }
 }
 
@@ -178,18 +179,18 @@ object CypherSystem : SistemaReglas {
  */
 object FateCore : SistemaReglas {
     override val id = "fate"
-    override val nombreEs = "Fate (4dF)"
-    override val descripcionEs = "4 dados Fate (−, 0, +) + habilidad contra oposición. Empate: éxito con coste " +
-        "menor. 3 o más de diferencia: éxito con estilo."
+    override val nombre = Texto.de(Clave.SISTEMA_FATE)
+    override val descripcion = Texto.de(Clave.FATE_REGLAS)
     override val usaModificador = true
     override val campoObjetivo = CampoParametro(Texto.de(Clave.CAMPO_OPOSICION), -2..8, 2, etiquetaCorta = Texto.de(Clave.CAMPO_OPOSICION_CORTO))
 
+    /** La escalera de Fate, con sus nombres oficiales en cada idioma ("Grande" / "Great"). */
     private val escalera = mapOf(
-        8 to "Legendario", 7 to "Épico", 6 to "Fantástico", 5 to "Excelente", 4 to "Grande",
-        3 to "Bueno", 2 to "Razonable", 1 to "Normal", 0 to "Mediocre", -1 to "Malo", -2 to "Terrible"
+        8 to Clave.FATE_8, 7 to Clave.FATE_7, 6 to Clave.FATE_6, 5 to Clave.FATE_5, 4 to Clave.FATE_4,
+        3 to Clave.FATE_3, 2 to Clave.FATE_2, 1 to Clave.FATE_1, 0 to Clave.FATE_0, -1 to Clave.FATE_M1, -2 to Clave.FATE_M2
     )
 
-    fun nombreEscalera(valor: Int): String = escalera[valor.coerceIn(-2, 8)] ?: "$valor"
+    fun nombreEscalera(valor: Int): Texto = Texto.de(escalera.getValue(valor.coerceIn(-2, 8)))
 
     override fun tiradaSugerida() = pool { agregar(TipoDado.FATE, 4) }
 
@@ -199,15 +200,22 @@ object FateCore : SistemaReglas {
         val oposicion = parametros.objetivo ?: 0
         val shifts = total - oposicion
         val (nivel, titulo) = when {
-            shifts >= 3 -> NivelResultado.EXITO_CRITICO to "Éxito con estilo"
-            shifts >= 1 -> NivelResultado.EXITO to "Éxito"
-            shifts == 0 -> NivelResultado.EXITO_PARCIAL to "Empate"
-            else -> NivelResultado.FALLO to "Fallo"
+            shifts >= 3 -> NivelResultado.EXITO_CRITICO to Texto.de(Clave.FATE_EXITO_ESTILO)
+            shifts >= 1 -> NivelResultado.EXITO to Texto.de(Clave.RESULTADO_EXITO)
+            shifts == 0 -> NivelResultado.EXITO_PARCIAL to Texto.de(Clave.FATE_EMPATE)
+            else -> NivelResultado.FALLO to Texto.de(Clave.RESULTADO_FALLO)
         }
         return Veredicto(
             nivel, titulo,
-            detalle = conModificador(conSigno(dados), parametros.modificador) + " = ${nombreEscalera(total)} ($total) · " +
-                "${conSigno(shifts)} shifts",
+            // "+2 + 1 = Grande (+3) · +1 shifts": el nombre de la escalera se traduce; los números no.
+            detalle = Texto.unido(
+                listOf(
+                    Texto.Literal(conModificador(conSigno(dados), parametros.modificador) + " = "),
+                    nombreEscalera(total),
+                    Texto.Literal(" ($total) · ${conSigno(shifts)} shifts")
+                ),
+                separador = ""
+            ),
             total = total,
             dadosDestacados = resultados.filter { it.valor != 0 }.map { it.dado.id }.toSet()
         )
@@ -220,10 +228,9 @@ object FateCore : SistemaReglas {
  */
 object Daggerheart : SistemaReglas {
     override val id = "daggerheart"
-    override val nombreEs = "Dual d12 (Esperanza/Miedo)"
-    override val nombreCortoEs = "Dual d12"
-    override val descripcionEs = "2d12: Esperanza (normal) y Miedo (especial) + modificador ≥ dificultad. " +
-        "Si sale mayor el de Miedo, el DJ gana Miedo. Dobles: ¡crítico!"
+    override val nombre = Texto.de(Clave.SISTEMA_DAGGERHEART)
+    override val nombreCorto = Texto.de(Clave.SISTEMA_DAGGERHEART_CORTO)
+    override val descripcion = Texto.de(Clave.DH_REGLAS)
     override val usaModificador = true
     override val campoObjetivo = CampoParametro(Texto.de(Clave.CAMPO_DIFICULTAD), 5..30, 12, etiquetaCorta = Texto.de(Clave.CAMPO_DIFICULTAD_CORTO))
 
@@ -235,20 +242,20 @@ object Daggerheart : SistemaReglas {
     override fun evaluar(resultados: List<ResultadoDado>, parametros: ParametrosTirada): Veredicto {
         val esperanza = resultados.firstOrNull { it.tipo == TipoDado.D12 && !it.esEspecial }
         val miedo = resultados.firstOrNull { it.tipo == TipoDado.D12 && it.esEspecial }
-        if (esperanza == null || miedo == null) return Veredicto(NivelResultado.NEUTRO, "Faltan los d12 de Esperanza y Miedo")
+        if (esperanza == null || miedo == null) return Veredicto(NivelResultado.NEUTRO, Texto.de(Clave.DH_FALTAN))
         val total = esperanza.valor + miedo.valor + parametros.modificador
         val exito = total >= (parametros.objetivo ?: 12)
         val conEsperanza = esperanza.valor > miedo.valor
         val (nivel, titulo) = when {
-            esperanza.valor == miedo.valor -> NivelResultado.EXITO_CRITICO to "¡Crítico!"
-            exito && conEsperanza -> NivelResultado.EXITO to "Éxito con Esperanza"
-            exito -> NivelResultado.EXITO_PARCIAL to "Éxito con Miedo"
-            conEsperanza -> NivelResultado.FALLO to "Fallo con Esperanza"
-            else -> NivelResultado.FALLO_CRITICO to "Fallo con Miedo"
+            esperanza.valor == miedo.valor -> NivelResultado.EXITO_CRITICO to Texto.de(Clave.RESULTADO_CRITICO)
+            exito && conEsperanza -> NivelResultado.EXITO to Texto.de(Clave.DH_EXITO_ESPERANZA)
+            exito -> NivelResultado.EXITO_PARCIAL to Texto.de(Clave.DH_EXITO_MIEDO)
+            conEsperanza -> NivelResultado.FALLO to Texto.de(Clave.DH_FALLO_ESPERANZA)
+            else -> NivelResultado.FALLO_CRITICO to Texto.de(Clave.DH_FALLO_MIEDO)
         }
         val destacado = if (conEsperanza) esperanza else miedo
         return Veredicto(
-            nivel, titulo, cuenta("${esperanza.valor} + ${miedo.valor}", parametros.modificador, total, 2),
+            nivel, titulo, Texto.Literal(cuenta("${esperanza.valor} + ${miedo.valor}", parametros.modificador, total, 2)),
             total, setOf(destacado.dado.id)
         )
     }
@@ -260,10 +267,9 @@ object Daggerheart : SistemaReglas {
  */
 object Ironsworn : SistemaReglas {
     override val id = "ironsworn"
-    override val nombreEs = "Acción contra desafío"
-    override val nombreCortoEs = "Acción vs desafío"
-    override val descripcionEs = "d6 + modificador (máx. 10) contra 2d10. Superar ambos: golpe fuerte. " +
-        "Uno: golpe débil. Ninguno: fallo. Si los d10 coinciden, algo inesperado ocurre."
+    override val nombre = Texto.de(Clave.SISTEMA_IRONSWORN)
+    override val nombreCorto = Texto.de(Clave.SISTEMA_IRONSWORN_CORTO)
+    override val descripcion = Texto.de(Clave.IS_REGLAS)
     override val usaModificador = true
 
     override fun tiradaSugerida() = pool {
@@ -274,18 +280,18 @@ object Ironsworn : SistemaReglas {
     override fun evaluar(resultados: List<ResultadoDado>, parametros: ParametrosTirada): Veredicto {
         val accion = resultados.firstOrNull { it.tipo == TipoDado.D6 }
         val desafio = resultados.filter { it.tipo == TipoDado.D10 }.take(2)
-        if (accion == null || desafio.size < 2) return Veredicto(NivelResultado.NEUTRO, "Necesita 1d6 y 2d10")
+        if (accion == null || desafio.size < 2) return Veredicto(NivelResultado.NEUTRO, Texto.de(Clave.IS_NECESITA))
         val puntaje = (accion.valor + parametros.modificador).coerceAtMost(10)
         val superados = desafio.count { puntaje > it.valor }
         val coincidencia = desafio[0].valor == desafio[1].valor
         val (nivel, titulo) = when (superados) {
-            2 -> (if (coincidencia) NivelResultado.EXITO_CRITICO else NivelResultado.EXITO) to "Golpe fuerte"
-            1 -> NivelResultado.EXITO_PARCIAL to "Golpe débil"
-            else -> (if (coincidencia) NivelResultado.FALLO_CRITICO else NivelResultado.FALLO) to "Fallo"
+            2 -> (if (coincidencia) NivelResultado.EXITO_CRITICO else NivelResultado.EXITO) to Clave.IS_FUERTE
+            1 -> NivelResultado.EXITO_PARCIAL to Clave.IS_DEBIL
+            else -> (if (coincidencia) NivelResultado.FALLO_CRITICO else NivelResultado.FALLO) to Clave.IS_FALLO
         }
         return Veredicto(
-            nivel, titulo + if (coincidencia) " · ¡coincidencia!" else "",
-            "$puntaje vs ${desafio[0].valor} y ${desafio[1].valor}",
+            nivel, Texto.unido(listOfNotNull(Texto.de(titulo), if (coincidencia) Texto.de(Clave.IS_COINCIDENCIA) else null)),
+            Texto.de(Clave.IS_DETALLE, puntaje, desafio[0].valor, desafio[1].valor),
             puntaje,
             setOf(accion.dado.id) + desafio.filter { puntaje > it.valor }.map { it.dado.id }
         )

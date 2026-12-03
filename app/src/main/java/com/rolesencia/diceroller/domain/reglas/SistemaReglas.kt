@@ -42,19 +42,7 @@ data class Veredicto(
     val total: Int? = null,
     /** ids de [DadoEnMesa] que "cuentan" (para resaltarlos en la mesa 3D). */
     val dadosDestacados: Set<Int> = emptySet()
-) {
-    /**
-     * **Transitorio** para los sistemas que todavía escriben el texto en español: lo envuelve en
-     * [Texto.Literal]. Se borra cuando migren todos (tanda 4).
-     */
-    constructor(
-        nivel: NivelResultado,
-        titulo: String,
-        detalle: String = "",
-        total: Int? = null,
-        dadosDestacados: Set<Int> = emptySet()
-    ) : this(nivel, Texto.Literal(titulo), Texto.Literal(detalle), total, dadosDestacados)
-}
+)
 
 /** Un parámetro que la UI debe mostrar para este sistema (con su rango). */
 data class CampoParametro(
@@ -85,17 +73,12 @@ fun totalFueraDelTitulo(titulo: String, total: Int?): Int? {
 
 interface SistemaReglas {
     val id: String
-    val nombre: Texto get() = Texto.Literal(nombreEs)
+    /** Desde la tanda 3 (02/12) todos los sistemas escriben sus textos con claves ES/EN. */
+    val nombre: Texto
     /** Para la barra superior, donde el nombre completo no entra en teléfonos angostos. */
-    val nombreCorto: Texto get() = Texto.Literal(nombreCortoEs)
+    val nombreCorto: Texto get() = nombre
     /** Explicación corta que se muestra en el diálogo de info. */
-    val descripcion: Texto get() = Texto.Literal(descripcionEs)
-
-    // --- Transitorio (tanda 1 → 4): los sistemas que todavía no migraron escriben su texto en
-    // español acá. Los migrados sobrescriben nombre / nombreCorto / descripcion con claves.
-    val nombreEs: String get() = ""
-    val nombreCortoEs: String get() = nombreEs
-    val descripcionEs: String get() = ""
+    val descripcion: Texto
 
     /** Pool con el que arranca la mesa al elegir este sistema. */
     fun tiradaSugerida(): List<DadoEnMesa>
