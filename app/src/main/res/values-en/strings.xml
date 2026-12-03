@@ -316,7 +316,6 @@
     <string name="pro_sin_producto">Not available right now</string>
 
     <!-- Tanda 4b: selector de skins -->
-    <string name="ui_especial">special</string>
     <string name="ui_crear_skin">+  Create skin</string>
     <string name="ui_elegi_color">Choose the dice color</string>
     <string name="cat_por_tipo">One color per die type</string>

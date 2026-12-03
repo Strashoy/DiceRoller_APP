@@ -119,7 +119,6 @@ private fun MuestraConCandado(skin: SkinDado, conCandado: Boolean) {
 fun SelectorSkin(
     skinActual: SkinDado,
     personalizadas: List<SkinDado>,
-    especial: Boolean,
     habilitado: Boolean,
     onElegir: (SkinDado) -> Unit,
     onCrear: () -> Unit,
@@ -142,7 +141,6 @@ fun SelectorSkin(
                 Text(" ▾", color = DoradoLegendario)
             }
             Text(skinActual.nombreVisible(), fontSize = 11.sp, color = Ivory, textAlign = TextAlign.Center, maxLines = 2)
-            if (especial) Text(stringResource(R.string.ui_especial), fontSize = 10.sp, color = Color(0xFFFF5252))
         }
 
         DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {

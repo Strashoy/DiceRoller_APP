@@ -239,7 +239,8 @@ fun SolapaDados(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             nombreEspecial, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                            color = if (especial) Color(0xFFFF5252) else Ivory,
+                            // 03/12: azul como el interruptor prendido (contraste 6,9 contra 4,6 del rojo).
+                            color = if (especial) MaterialTheme.colorScheme.primary else Ivory,
                             maxLines = 1, modifier = Modifier.weight(1f, fill = false)
                         )
                         Switch(
@@ -255,7 +256,6 @@ fun SolapaDados(
                 SelectorSkin(
                     skinActual = skinActual,
                     personalizadas = skinsPersonalizadas,
-                    especial = especial,
                     habilitado = habilitado,
                     onElegir = onElegirSkin,
                     onCrear = onCrearSkin,

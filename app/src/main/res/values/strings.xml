@@ -329,7 +329,6 @@
     <string name="pro_sin_producto">No disponible por ahora</string>
 
     <!-- Tanda 4b: selector de skins -->
-    <string name="ui_especial">especial</string>
     <string name="ui_crear_skin">+  Crear skin</string>
     <string name="ui_elegi_color">Elegí el color de los dados</string>
     <string name="cat_por_tipo">Un color por tipo de dado</string>
