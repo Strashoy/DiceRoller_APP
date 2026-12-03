@@ -38,11 +38,12 @@ import com.rolesencia.diceroller.domain.dados.ResultadoDado
 import com.rolesencia.diceroller.domain.dados.RolDado
 import com.rolesencia.diceroller.domain.dados.TipoDado
 import com.rolesencia.diceroller.domain.historial.EntradaHistorial
-import com.rolesencia.diceroller.domain.historial.MAX_HISTORIAL
+import com.rolesencia.diceroller.domain.historial.limiteHistorial
 import com.rolesencia.diceroller.domain.historial.Notacion
 import com.rolesencia.diceroller.domain.historial.TiradaGuardada
 import com.rolesencia.diceroller.domain.historial.Ventaja
 import com.rolesencia.diceroller.domain.pro.EstadoPro
+import com.rolesencia.diceroller.domain.reglas.MesaInicial
 import com.rolesencia.pro.dominio.RegistroPruebas
 import com.rolesencia.diceroller.BuildConfig
 import com.rolesencia.diceroller.domain.reglas.CatalogoSistemas
@@ -251,7 +252,7 @@ class DiceRollerViewModel(
         it.copy(
             sistema = sistema,
             pool = sistema.tiradaSugerida().map { d -> d.copy(skin = skinPara(it, sistema, d.rol)) },
-            parametros = ParametrosTirada(objetivo = sistema.campoObjetivo?.inicial)
+            parametros = MesaInicial.parametros(sistema)
         )
     }
 
@@ -319,6 +320,19 @@ class DiceRollerViewModel(
 
     fun restaurarTiradaSugerida() = editarMesa { estado ->
         estado.copy(pool = estado.sistema.tiradaSugerida().map { it.copy(skin = skinPara(estado, estado.sistema, it.rol)) })
+    }
+
+    /** F8 "Limpiar": dados y parámetros como recién elegido el sistema ([MesaInicial]). Se puede deshacer. */
+    fun limpiarMesa() = editarMesa { estado ->
+        estado.copy(
+            pool = estado.sistema.tiradaSugerida().map { it.copy(skin = skinPara(estado, estado.sistema, it.rol)) },
+            parametros = MesaInicial.parametros(estado.sistema)
+        )
+    }
+
+    /** "Deshacer" tras limpiar: vuelve la mesa de antes, si sigue el mismo sistema. */
+    fun restaurarMesa(sistemaId: String, pool: List<DadoEnMesa>, parametros: ParametrosTirada) = editarMesa { estado ->
+        if (estado.sistema.id != sistemaId) estado else estado.copy(pool = pool, parametros = parametros)
     }
 
     // --- SKINS ---
@@ -819,7 +833,7 @@ class DiceRollerViewModel(
     fun restaurarHistorial(borrado: List<EntradaHistorial>) {
         _uiState.update { s ->
             val nuevas = s.historial.map { it.instante }.toSet()
-            s.copy(historial = (s.historial + borrado.filterNot { it.instante in nuevas }).take(MAX_HISTORIAL))
+            s.copy(historial = (s.historial + borrado.filterNot { it.instante in nuevas }).take(limiteHistorial(s.estadoPro.comprado)))
         }
         val historial = _uiState.value.historial
         viewModelScope.launch { gestorPreferencias.guardarHistorial(historial) }
@@ -971,7 +985,7 @@ class DiceRollerViewModel(
                 resultados = acumulados.toList(),
                 veredicto = veredicto,
                 metricas = metricas,
-                historial = (listOf(entrada) + it.historial).take(MAX_HISTORIAL)
+                historial = (listOf(entrada) + it.historial).take(limiteHistorial(it.estadoPro.comprado))
             )
         }
         val historial = _uiState.value.historial

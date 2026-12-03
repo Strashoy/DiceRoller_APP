@@ -1,5 +1,6 @@
 package com.rolesencia.diceroller.ui.screen
 
+import com.rolesencia.diceroller.domain.reglas.MesaInicial
 import com.rolesencia.diceroller.ui.texto.notacion
 import com.rolesencia.diceroller.ui.components.resTorre
 import androidx.compose.ui.res.stringResource
@@ -255,6 +256,23 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
         }
     }
 
+    /** F8 "Limpiar": la mesa vuelve a como arranca el sistema, con "Deshacer" por si fue sin querer. */
+    fun avisarLimpiada() {
+        val sistemaId = state.sistema.id
+        val pool = state.pool
+        val parametros = state.parametros
+        FeedbackTactil.clickBoton(vista)
+        viewModel.limpiarMesa()
+        alcance.launch {
+            avisos.currentSnackbarData?.dismiss()
+            val r = avisos.showSnackbar(
+                contextoTextos.getString(R.string.ui_mesa_limpia), actionLabel = contextoTextos.getString(R.string.ui_deshacer),
+                duration = SnackbarDuration.Short
+            )
+            if (r == SnackbarResult.ActionPerformed) viewModel.restaurarMesa(sistemaId, pool, parametros)
+        }
+    }
+
     // Discord rechazó el webhook (lo borraron o cambió): el envío ya se apagó; se avisa una vez.
     LaunchedEffect(state.avisoWebhookInvalido) {
         if (state.avisoWebhookInvalido) {
@@ -429,6 +447,8 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                 onGuardar = { pestanaHistorial = 1; hoja = Hoja.HISTORIAL },
                 onLanzarGuardada = { FeedbackTactil.clickBoton(vista); viewModel.lanzarGuardada(it) },
                 onRepetir = { FeedbackTactil.clickBoton(vista); viewModel.repetir(it) },
+                puedeLimpiar = !state.estaCargando && !MesaInicial.esInicial(state.sistema, state.pool, state.parametros),
+                onLimpiar = { avisarLimpiada() },
                 modifier = Modifier.alpha(opacidadControles)
             )
             // Fila de dados: tocar suma uno, mantener quita uno (y se puede deshacer).

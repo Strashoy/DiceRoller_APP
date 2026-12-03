@@ -102,6 +102,8 @@
     <string name="ui_lanzar_x">Roll %1$s</string>
     <string name="ui_repetir_x">Repeat %1$s</string>
     <string name="ui_guardar_esta_tirada">Save this roll</string>
+    <string name="ui_limpiar_mesa">Clear the table: dice, modifier and difficulty back to the start</string>
+    <string name="ui_mesa_limpia">Table cleared</string>
     <string name="ui_desc_historial">History and saved rolls</string>
     <string name="ui_desc_historial_n">History and saved rolls, %1$s rolls</string>
 

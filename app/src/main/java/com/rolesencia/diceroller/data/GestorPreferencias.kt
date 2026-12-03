@@ -24,7 +24,7 @@ import com.rolesencia.diceroller.domain.dados.TipoDado
 import com.rolesencia.diceroller.domain.discord.EnvioDiscord
 import com.rolesencia.diceroller.domain.historial.EntradaHistorial
 import com.rolesencia.diceroller.domain.texto.CodecTexto
-import com.rolesencia.diceroller.domain.historial.MAX_HISTORIAL
+import com.rolesencia.diceroller.domain.historial.MAX_HISTORIAL_PRO
 import com.rolesencia.diceroller.domain.historial.TiradaGuardada
 import com.rolesencia.diceroller.domain.reglas.Conservar
 import com.rolesencia.diceroller.domain.reglas.NivelResultado
@@ -168,9 +168,10 @@ class GestorPreferencias(private val context: Context) {
         }
     }
 
+    /** El límite según la compra lo aplica el ViewModel; acá sólo el techo técnico. */
     suspend fun guardarHistorial(historial: List<EntradaHistorial>) {
         context.dataStore.edit {
-            it[HISTORIAL] = codificarHistorial(historial.take(MAX_HISTORIAL))
+            it[HISTORIAL] = codificarHistorial(historial.take(MAX_HISTORIAL_PRO))
             it.remove(HISTORIAL_VIEJO)
         }
     }

@@ -189,9 +189,23 @@ object NombreGuardada {
 object IndicioHistorial {
     fun resaltar(descubierto: Boolean, tiradas: Int): Boolean = !descubierto && tiradas > 0
 
-    /** Número del contador; sin tiradas no se muestra. */
-    fun contador(tiradas: Int): String? = if (tiradas > 0) tiradas.coerceAtMost(MAX_HISTORIAL).toString() else null
+    /** Número del contador; sin tiradas no se muestra. Con Pro pasa de 99: "99+" para que el chip no crezca. */
+    fun contador(tiradas: Int): String? = when {
+        tiradas <= 0 -> null
+        tiradas > 99 -> "99+"
+        else -> tiradas.toString()
+    }
 }
 
-/** Límite del historial: alcanza para una sesión larga sin crecer sin fin en DataStore. */
+/** Límite del historial gratis: alcanza para una sesión larga. */
 const val MAX_HISTORIAL = 50
+
+/**
+ * Historial Pro "sin límite" (F7, decisión de Lucas del 03/12). En la práctica, un techo técnico:
+ * el historial vive en un solo texto de DataStore que se reescribe en cada tirada y se lee entero al
+ * abrir la app. 1000 tiradas son ~250 KB: decenas de sesiones sin que se note al guardar ni al abrir.
+ */
+const val MAX_HISTORIAL_PRO = 1000
+
+/** Cuántas tiradas guarda el historial según la compra. Al perder el Pro (reembolso) se recorta en la próxima tirada. */
+fun limiteHistorial(pro: Boolean): Int = if (pro) MAX_HISTORIAL_PRO else MAX_HISTORIAL

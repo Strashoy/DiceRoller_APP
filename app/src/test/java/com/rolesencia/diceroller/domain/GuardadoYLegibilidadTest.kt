@@ -6,6 +6,8 @@ import com.rolesencia.diceroller.domain.dados.RolDado
 import com.rolesencia.diceroller.domain.dados.TipoDado
 import com.rolesencia.diceroller.domain.historial.IndicioHistorial
 import com.rolesencia.diceroller.domain.historial.MAX_HISTORIAL
+import com.rolesencia.diceroller.domain.historial.MAX_HISTORIAL_PRO
+import com.rolesencia.diceroller.domain.historial.limiteHistorial
 import com.rolesencia.diceroller.domain.historial.NombreGuardada
 import com.rolesencia.diceroller.domain.historial.TiradaGuardada
 import com.rolesencia.diceroller.domain.reglas.ParametrosTirada
@@ -50,9 +52,17 @@ class GuardadoYLegibilidadTest {
         assertFalse(IndicioHistorial.resaltar(descubierto = true, tiradas = 9))
     }
 
-    @Test fun el_contador_no_pasa_del_limite_del_historial() {
+    @Test fun el_contador_pasa_a_99_mas_con_el_historial_pro() {
         assertNull(IndicioHistorial.contador(0))
         assertEquals("7", IndicioHistorial.contador(7))
-        assertEquals("$MAX_HISTORIAL", IndicioHistorial.contador(MAX_HISTORIAL + 10))
+        assertEquals("$MAX_HISTORIAL", IndicioHistorial.contador(MAX_HISTORIAL))
+        assertEquals("99", IndicioHistorial.contador(99))
+        assertEquals("99+", IndicioHistorial.contador(100))
+    }
+
+    @Test fun el_historial_pro_guarda_mas_que_el_gratis() {
+        assertEquals(MAX_HISTORIAL, limiteHistorial(pro = false))
+        assertEquals(MAX_HISTORIAL_PRO, limiteHistorial(pro = true))
+        assertTrue(MAX_HISTORIAL_PRO > MAX_HISTORIAL)
     }
 }
