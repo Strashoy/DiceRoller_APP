@@ -56,7 +56,7 @@ class ReglasProTest {
     fun skins_del_sistema_que_usan_algo_pro() {
         val conAlgoPro = CatalogoSkins.porSistema.filter { ReglasPro.usaAlgoPro(it) }.map { it.id }.toSet()
         assertEquals(
-            setOf("v5_hambre", "dh_esperanza", "dh_miedo", "sr_matriz", "coc_mythos", "fate_pergamino", "fitd_humo"),
+            setOf("v5_hambre", "dh_esperanza", "dh_miedo", "sr_matriz", "coc_mythos", "fate_pergamino", "fitd_humo", "dado_legendario"),
             conAlgoPro
         )
     }

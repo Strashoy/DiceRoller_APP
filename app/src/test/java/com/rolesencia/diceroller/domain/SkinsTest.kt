@@ -55,6 +55,7 @@ class SkinsTest {
         }
         assertTrue(CatalogoSkins.sugeridaPara("v5", especial = true)!!.id == "v5_hambre")
         assertTrue(CatalogoSkins.sugeridaPara("daggerheart", especial = false)!!.id == "dh_esperanza")
+        assertTrue(CatalogoSkins.sugeridaPara("rolesencia", especial = false)!!.id == "dado_legendario")
     }
 
     @Test fun los_ids_del_catalogo_no_se_repiten() {

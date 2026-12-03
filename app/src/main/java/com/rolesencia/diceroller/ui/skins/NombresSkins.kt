@@ -100,6 +100,7 @@ private val NOMBRES_SKINS: Map<String, Int> = mapOf(
     "fate_pergamino" to R.string.skin_fate_pergamino,
     "pbta_apocalipsis" to R.string.skin_pbta_apocalipsis,
     "fitd_humo" to R.string.skin_fitd_humo,
+    "dado_legendario" to R.string.skin_dado_legendario,
 )
 
 @Composable

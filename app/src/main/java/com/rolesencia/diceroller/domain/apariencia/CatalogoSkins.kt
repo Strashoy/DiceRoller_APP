@@ -163,7 +163,11 @@ object CatalogoSkins {
         e("coc_mythos", "Mythos", EstiloSkin.MARMOL, 0xFF1B3A2FL, 0xFFE3DAC9L, color2 = 0xFF4DB6ACL, categoria = CategoriaSkin.SISTEMA),
         e("fate_pergamino", "Pergamino antiguo", EstiloSkin.SOLIDO, 0xFFF2E8D5L, 0xFF3E2723L, tipografia = Tipografia.ANTIGUA, categoria = CategoriaSkin.SISTEMA),
         e("pbta_apocalipsis", "Apocalipsis", EstiloSkin.DEGRADADO, 0xFFFFB300L, NEGRO, color2 = 0xFF6D2E00L, categoria = CategoriaSkin.SISTEMA),
-        e("fitd_humo", "Humo y acero", EstiloSkin.METALICO, 0xFF5E6870L, BLANCO, categoria = CategoriaSkin.SISTEMA)
+        e("fitd_humo", "Humo y acero", EstiloSkin.METALICO, 0xFF5E6870L, BLANCO, categoria = CategoriaSkin.SISTEMA),
+        // 03/12, del Laboratorio de dados (ficha completa en el Grimorio: skins-candidatas). Hasta SkinV2
+        // pierde la translucidez, las capas y la veta: queda violeta con purpurina magenta.
+        e("dado_legendario", "Dado Legendario", EstiloSkin.PURPURINA, 0xFF61307AL, 0xFFFFFFFFL, color2 = 0xFFA22A8AL,
+            tipografia = Tipografia.MODERNA, categoria = CategoriaSkin.SISTEMA)
     )
 
     /**
@@ -180,6 +184,7 @@ object CatalogoSkins {
             "fate" -> "fate_pergamino"
             "pbta" -> "pbta_apocalipsis"
             "fitd" -> "fitd_humo"
+            "rolesencia" -> "dado_legendario"   // todos los dados del sistema, el dL y el de Atributo
             else -> null
         }
         return id?.let { i -> porSistema.firstOrNull { it.id == i } }
