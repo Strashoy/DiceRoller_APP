@@ -56,6 +56,8 @@ enum class Tipografia(val titulo: String) {
  * @param borde color de las aristas; `null` = el cuerpo oscurecido.
  * @param color2 segundo color del estilo (bicolor, final del degradado, vetas, brillos, resplandor).
  * @param imagenes rutas de imágenes guardadas por la app (estilo IMAGEN).
+ * @param porTipo sets de colores (F3, 03/12): un color fijo para cada tipo de dado, que no cambia
+ *   con el ambiente. Sólo cuenta si [cuerpo] es `null`; el tipo que falte usa la paleta del ambiente.
  */
 data class SkinDado(
     val id: String,
@@ -67,9 +69,10 @@ data class SkinDado(
     val estilo: EstiloSkin = EstiloSkin.SOLIDO,
     val color2: Long? = null,
     val tipografia: Tipografia = Tipografia.CLASICA,
-    val imagenes: List<String> = emptyList()
+    val imagenes: List<String> = emptyList(),
+    val porTipo: Map<TipoDado, Long>? = null
 ) {
-    fun cuerpoPara(tipo: TipoDado): Long = cuerpo ?: CatalogoSkins.colorPorTipo(tipo)
+    fun cuerpoPara(tipo: TipoDado): Long = cuerpo ?: porTipo?.get(tipo) ?: CatalogoSkins.colorPorTipo(tipo)
 
     fun bordePara(tipo: TipoDado): Long = borde ?: ColorArgb.mezclar(cuerpoPara(tipo), 0xFF000000L, 0.45f)
 

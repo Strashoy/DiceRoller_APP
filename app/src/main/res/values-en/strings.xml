@@ -414,6 +414,11 @@
 
     <!-- Tanda 4c: nombres de las skins del catálogo -->
     <string name="skin_por_tipo">One color per type</string>
+    <string name="skin_set_pastel">Pastel</string>
+    <string name="skin_set_oscura">Dark</string>
+    <string name="skin_set_joyas">Jewels</string>
+    <string name="skin_set_elementos">Elements</string>
+    <string name="skin_set_grises">Grayscale</string>
     <string name="skin_marfil">Ivory</string>
     <string name="skin_blanco">White</string>
     <string name="skin_negro">Black</string>

@@ -155,7 +155,7 @@ fun SelectorSkin(
             // Las opciones de la mesa (especial, skins del sistema) viven en el creador, pestaña Opciones (29/11).
             val grupos = listOf(
                 CategoriaSkin.PERSONALIZADAS to personalizadas,
-                CategoriaSkin.POR_TIPO to listOf(CatalogoSkins.POR_TIPO),
+                CategoriaSkin.POR_TIPO to listOf(CatalogoSkins.POR_TIPO) + CatalogoSkins.setsPorTipo,
                 CategoriaSkin.CLASICOS to CatalogoSkins.clasicos,
                 CategoriaSkin.ESPECIALES to CatalogoSkins.especiales,
                 CategoriaSkin.GEMAS to CatalogoSkins.gemas,

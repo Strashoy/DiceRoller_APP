@@ -32,6 +32,33 @@ object CatalogoSkins {
 
     val POR_TIPO = SkinDado("por_tipo", "Un color por tipo", CategoriaSkin.POR_TIPO, cuerpo = null, tinta = BLANCO)
 
+    /** Orden de los colores en [setsPorTipo]. */
+    private val ORDEN_SET = listOf(
+        TipoDado.D4, TipoDado.D6, TipoDado.D8, TipoDado.D10, TipoDado.D12, TipoDado.D20,
+        TipoDado.D100_DECENAS, TipoDado.FATE
+    )
+
+    private fun set(id: String, nombre: String, tinta: Long, vararg colores: Long) = SkinDado(
+        id, nombre, CategoriaSkin.POR_TIPO, cuerpo = null, tinta = tinta,
+        porTipo = ORDEN_SET.zip(colores.toList()).toMap()
+    )
+
+    /**
+     * F3 (03/12): sets de un color por tipo que no cambian con el ambiente. Pedido textual de una
+     * tester: los colores actuales le parecen *"chillones"* y propone paletas *"unicornio pastel,
+     * oscura, joyas (rubí, zafiro, esmeralda…), elementos (aire, fuego, agua, piedra), degradado de
+     * grises"*. Colores en orden d4, d6, d8, d10, d12, d20, d%, dF. Si en algún tipo la tinta no
+     * contrasta, el dibujo usa negro o blanco ([SkinDado.tintaEfectiva]).
+     * Pastel y Grises son gratis; Oscura, Joyas y Elementos, Pro ([com.rolesencia.diceroller.domain.pro.ReglasPro]).
+     */
+    val setsPorTipo: List<SkinDado> = listOf(
+        set("set_pastel", "Pastel", NEGRO, 0xFFF4A6C6L, 0xFFC3A6F0L, 0xFF9FD3F2L, 0xFFA8E6C8L, 0xFFF7E39AL, 0xFFF8BE9AL, 0xFFD9B8F5L, 0xFF9EE6E0L),
+        set("set_oscura", "Oscura", BLANCO, 0xFF6B1E2EL, 0xFF1F2E55L, 0xFF1F4A33L, 0xFF4A2457L, 0xFF2A2A2EL, 0xFF5A3E22L, 0xFF173F47L, 0xFF3A4048L),
+        set("set_joyas", "Joyas", BLANCO, 0xFFB0102EL, 0xFF1F4FBFL, 0xFF0F8A55L, 0xFF7A3FB5L, 0xFFE0A21AL, 0xFF2DB3B0L, 0xFF6E1424L, 0xFFE8C33AL),
+        set("set_elementos", "Elementos", BLANCO, 0xFFD8431BL, 0xFF7A5A34L, 0xFFCFE6F2L, 0xFF2E8B3AL, 0xFF7B4FC9L, 0xFF1E7FCBL, 0xFFF2C230L, 0xFF3A3A46L),
+        set("set_grises", "Grises", NEGRO, 0xFFF2F2F2L, 0xFFD0D0D0L, 0xFFA8A8A8L, 0xFF808080L, 0xFF5A5A5AL, 0xFF333333L, 0xFFBCBCBCL, 0xFF6E6E6EL)
+    )
+
     private fun s(id: String, nombre: String, categoria: CategoriaSkin, cuerpo: Long, tinta: Long, borde: Long? = null) =
         SkinDado(id, nombre, categoria, cuerpo, tinta, borde)
 
@@ -158,7 +185,7 @@ object CatalogoSkins {
         return id?.let { i -> porSistema.firstOrNull { it.id == i } }
     }
 
-    val predefinidas: List<SkinDado> = listOf(POR_TIPO) + clasicos + especiales + gemas + metales + tematicos + porSistema
+    val predefinidas: List<SkinDado> = listOf(POR_TIPO) + setsPorTipo + clasicos + especiales + gemas + metales + tematicos + porSistema
 
     /** Busca entre las predefinidas y las del usuario; si no existe, vuelve a "Por tipo". */
     fun porId(id: String?, personalizadas: List<SkinDado> = emptyList()): SkinDado =

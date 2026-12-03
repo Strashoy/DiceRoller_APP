@@ -17,6 +17,11 @@ import com.rolesencia.diceroller.domain.apariencia.Tipografia
  */
 private val NOMBRES_SKINS: Map<String, Int> = mapOf(
     "por_tipo" to R.string.skin_por_tipo,
+    "set_pastel" to R.string.skin_set_pastel,
+    "set_oscura" to R.string.skin_set_oscura,
+    "set_joyas" to R.string.skin_set_joyas,
+    "set_elementos" to R.string.skin_set_elementos,
+    "set_grises" to R.string.skin_set_grises,
     "marfil" to R.string.skin_marfil,
     "blanco" to R.string.skin_blanco,
     "negro" to R.string.skin_negro,

@@ -427,6 +427,11 @@
 
     <!-- Tanda 4c: nombres de las skins del catálogo -->
     <string name="skin_por_tipo">Un color por tipo</string>
+    <string name="skin_set_pastel">Pastel</string>
+    <string name="skin_set_oscura">Oscura</string>
+    <string name="skin_set_joyas">Joyas</string>
+    <string name="skin_set_elementos">Elementos</string>
+    <string name="skin_set_grises">Grises</string>
     <string name="skin_marfil">Marfil</string>
     <string name="skin_blanco">Blanco</string>
     <string name="skin_negro">Negro</string>

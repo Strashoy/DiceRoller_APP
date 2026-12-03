@@ -17,6 +17,9 @@ import com.rolesencia.diceroller.domain.apariencia.Tipografia
  * de lo Pro. Fuera de él valen como cualquier otra.
  *
  * **29/11:** la tipografía Moderna pasa a gratis, junto con la Clásica (decisión de Lucas).
+ *
+ * **03/12, segunda excepción:** de los sets de colores por tipo (F3), Lucas eligió "mitad y mitad":
+ * Pastel y Grises gratis; Oscura, Joyas y Elementos Pro, aunque sean colores sólidos.
  */
 object ReglasPro {
 
@@ -35,8 +38,10 @@ object ReglasPro {
     fun esPro(tipografia: Tipografia): Boolean = tipografia !in tipografiasGratis
 
     /** La skin usa algo Pro, sin mirar en qué sistema se usa. */
+    private val setsPro = setOf("set_oscura", "set_joyas", "set_elementos")
+
     fun usaAlgoPro(skin: SkinDado): Boolean =
-        esPro(skin.estilo) || esPro(skin.tipografia) || skin.imagenes.isNotEmpty()
+        esPro(skin.estilo) || esPro(skin.tipografia) || skin.imagenes.isNotEmpty() || skin.id in setsPro
 
     /** Skin "del sistema" que ese sistema propone (para su dado normal o el especial). */
     fun esDeSuSistema(skin: SkinDado, sistemaId: String): Boolean =
