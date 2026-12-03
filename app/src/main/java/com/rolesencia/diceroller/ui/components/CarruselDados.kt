@@ -64,6 +64,7 @@ import com.rolesencia.diceroller.ui.mesa3d.IconoDado3D
 import com.rolesencia.diceroller.ui.mesa3d.SimbolosLegendarios
 import com.rolesencia.diceroller.ui.mesa3d.colorCuerpo
 import com.rolesencia.diceroller.ui.mesa3d.colorTinta
+import com.rolesencia.diceroller.ui.mesa3d.legendarioDorado
 import com.rolesencia.diceroller.ui.theme.LocalAcento
 import com.rolesencia.diceroller.ui.theme.LocalAmbiente
 import com.rolesencia.diceroller.ui.theme.Ivory
@@ -93,7 +94,9 @@ fun CarruselDados(
     onQuitar: (TipoDado) -> Unit,
     modifier: Modifier = Modifier,
     /** Al cambiar de sistema de juego la fila se reordena (ver más abajo). */
-    sistemaId: String = ""
+    sistemaId: String = "",
+    /** Los dados que usa el sistema (03/12); los que ya están en la mesa se muestran igual. */
+    tipos: List<TipoDado> = TipoDado.entries
 ) {
     LocalAmbiente.current   // los colores "Por tipo" dependen del ambiente: repintar si cambia
 
@@ -103,10 +106,10 @@ fun CarruselDados(
     // toque caería en otro dado. Se reordena cuando nadie está tocando: al cambiar de sistema y al
     // empezar y terminar una tirada (ahí, además, la fila vuelve al principio para mostrar lo que salió).
     val estado = rememberLazyListState()
-    var orden by remember { mutableStateOf(ordenParaElegir(pool)) }
+    var orden by remember { mutableStateOf(ordenParaElegir(pool, tipos)) }
     val poolActual by rememberUpdatedState(pool)
     LaunchedEffect(sistemaId, estaRodando) {
-        orden = ordenParaElegir(poolActual)
+        orden = ordenParaElegir(poolActual, tipos)
         estado.animateScrollToItem(0)
     }
 
@@ -269,7 +272,7 @@ private fun FichaValor(resultado: ResultadoDado, destacado: Boolean) {
             Icon(
                 painterResource(SimbolosLegendarios.recurso(simbolo)),
                 contentDescription = simbolo.nombre.texto(),
-                tint = SimbolosLegendarios.color(simbolo),
+                tint = if (legendarioDorado(dado)) SimbolosLegendarios.color(simbolo) else colorTinta(dado),
                 modifier = Modifier.size(26.dp)
             )
         } else {

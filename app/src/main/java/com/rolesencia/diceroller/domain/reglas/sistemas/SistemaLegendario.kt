@@ -38,6 +38,9 @@ object Rolesencia : SistemaReglas {
     override val descripcion = Texto.de(Clave.LEG_REGLAS)
     override val campoObjetivo = CampoParametro(Texto.de(Clave.CAMPO_DIFICULTAD), 3..10, 4, etiquetaCorta = Texto.de(Clave.CAMPO_DIFICULTAD_CORTO))
 
+    /** El Legendario más un dado de Atributo (d4 a d10). */
+    override val tiposDeDado = listOf(TipoDado.D4, TipoDado.D6, TipoDado.D8, TipoDado.D10, TipoDado.LEGENDARIO)
+
     override fun tiradaSugerida() = pool {
         agregar(TipoDado.LEGENDARIO)
         agregar(TipoDado.D6)

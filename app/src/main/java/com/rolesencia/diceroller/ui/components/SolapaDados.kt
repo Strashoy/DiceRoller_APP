@@ -57,6 +57,7 @@ import com.rolesencia.diceroller.domain.apariencia.SkinDado
 import com.rolesencia.diceroller.domain.dados.DadoEnMesa
 import com.rolesencia.diceroller.domain.dados.RolDado
 import com.rolesencia.diceroller.domain.dados.TipoDado
+import com.rolesencia.diceroller.domain.dados.tiposVisibles
 import com.rolesencia.diceroller.sensorial.FeedbackTactil
 import com.rolesencia.diceroller.ui.mesa3d.IconoDado3D
 import com.rolesencia.diceroller.ui.skins.SelectorSkin
@@ -87,6 +88,8 @@ fun SolapaDados(
     /** Nombre de los especiales del sistema (Estrés, Hambre, Miedo); null = el sistema no los usa. */
     nombreEspecial: String?,
     onToggleEspecial: () -> Unit,
+    /** Los dados que usa el sistema (03/12); los que ya están en la mesa se muestran igual. */
+    tipos: List<TipoDado>,
     onAgregar: (TipoDado) -> Unit,
     onQuitar: (TipoDado) -> Unit,
     onElegirSkin: (SkinDado) -> Unit,
@@ -177,7 +180,7 @@ fun SolapaDados(
             ) {
                 val rol = if (especial) RolDado.ESPECIAL else RolDado.NORMAL
                 // Orden ascendente de arriba hacia abajo: d4, d6, d8, d10, d12, d20, d%, dF y el Legendario.
-                TipoDado.entries.forEachIndexed { i, tipo ->
+                tiposVisibles(pool, tipos).forEachIndexed { i, tipo ->
                     // Cada dado aparece un poco después que el de arriba mientras la solapa se abre.
                     val aparicion = (progreso * 1.8f - i * 0.1f).coerceIn(0f, 1f)
                     val cantidad = pool.count { it.tipo == tipo }

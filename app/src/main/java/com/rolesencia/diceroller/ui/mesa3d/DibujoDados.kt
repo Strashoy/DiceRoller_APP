@@ -17,7 +17,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
 import com.rolesencia.diceroller.R
-import com.rolesencia.diceroller.domain.apariencia.CatalogoSkins
+import com.rolesencia.diceroller.domain.apariencia.EstiloSkin
 import com.rolesencia.diceroller.domain.apariencia.Tipografia
 import com.rolesencia.diceroller.domain.apariencia.aRomano
 import com.rolesencia.diceroller.domain.dados.DadoEnMesa
@@ -30,23 +30,29 @@ import com.rolesencia.diceroller.tirada.DadoVisual
 
 internal val LUZ = Vec3(-0.35f, 1f, 0.45f).normalizado()
 
-/** Color del cuerpo según la skin del dado (el Legendario siempre es dorado: es su identidad). */
-fun colorCuerpo(dado: DadoEnMesa): Color =
-    if (dado.tipo == TipoDado.LEGENDARIO) Color(CatalogoSkins.colorPorTipo(TipoDado.LEGENDARIO))
-    else Color(dado.skin.cuerpoPara(dado.tipo))
+/**
+ * El Dado Legendario con su aspecto de siempre: dorado, aristas bronce y cada símbolo en su tono. Lo
+ * lleva con "Un color por tipo" y los sets (03/12); con cualquier otra skin toma sus colores como los
+ * demás dados, y los símbolos van en la tinta de la skin.
+ */
+fun legendarioDorado(dado: DadoEnMesa): Boolean =
+    dado.tipo == TipoDado.LEGENDARIO && dado.skin.cuerpo == null && dado.skin.estilo == EstiloSkin.SOLIDO
+
+/** Color del cuerpo según la skin del dado. */
+fun colorCuerpo(dado: DadoEnMesa): Color = Color(dado.skin.cuerpoPara(dado.tipo))
 
 /**
  * Color de números y símbolos: la tinta de la skin si se lee sobre el cuerpo; si no, negro o blanco
  * (la misma regla que en la mesa 3D). Así un dado marfil o dorado de "Por tipo" lleva números negros.
  */
 fun colorTinta(dado: DadoEnMesa): Color =
-    if (dado.tipo == TipoDado.LEGENDARIO) Color(0xFF2B1D05)
+    if (legendarioDorado(dado)) Color(0xFF2B1D05)
     else Color(dado.skin.tintaEfectiva(dado.skin.cuerpoPara(dado.tipo)))
 
 /** Aristas: rojas en los dados especiales (Hambre, Miedo…), si no las de la skin. */
 fun colorBorde(dado: DadoEnMesa): Color = when {
     dado.rol == RolDado.ESPECIAL -> Color(0xFFFF1744)
-    dado.tipo == TipoDado.LEGENDARIO -> Color(0xFF7A5A0E)
+    legendarioDorado(dado) -> Color(0xFF7A5A0E)
     else -> Color(dado.skin.bordePara(dado.tipo))
 }
 

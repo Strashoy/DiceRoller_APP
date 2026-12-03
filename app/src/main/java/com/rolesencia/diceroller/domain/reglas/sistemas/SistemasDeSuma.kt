@@ -195,6 +195,9 @@ object FateCore : SistemaReglas {
 
     fun nombreEscalera(valor: Int): Texto = Texto.de(escalera.getValue(valor.coerceIn(-2, 8)))
 
+    /** Fate solo tira dados Fudge. */
+    override val tiposDeDado = listOf(TipoDado.FATE)
+
     override fun tiradaSugerida() = pool { agregar(TipoDado.FATE, 4) }
 
     override fun evaluar(resultados: List<ResultadoDado>, parametros: ParametrosTirada): Veredicto {

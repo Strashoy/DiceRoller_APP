@@ -56,9 +56,19 @@ data class DadoEnMesa(
  * grupo en su orden natural. En un teléfono angosto entran cuatro o cinco fichas; así el dado que se
  * está usando (el d20 en D&D) nunca queda fuera de la vista.
  */
-fun ordenParaElegir(pool: List<DadoEnMesa>): List<TipoDado> {
+fun ordenParaElegir(pool: List<DadoEnMesa>, permitidos: List<TipoDado> = TipoDado.entries): List<TipoDado> {
     val enMesa = pool.map { it.tipo }.toSet()
-    return TipoDado.entries.filter { it in enMesa } + TipoDado.entries.filterNot { it in enMesa }
+    val visibles = tiposVisibles(pool, permitidos)
+    return visibles.filter { it in enMesa } + visibles.filterNot { it in enMesa }
+}
+
+/**
+ * Los tipos que se ofrecen, en su orden natural: los que usa el sistema y, además, los que ya están en
+ * la mesa (si no, un dado de otro sistema quedaría sin ficha para quitarlo).
+ */
+fun tiposVisibles(pool: List<DadoEnMesa>, permitidos: List<TipoDado>): List<TipoDado> {
+    val enMesa = pool.map { it.tipo }.toSet()
+    return TipoDado.entries.filter { it in permitidos || it in enMesa }
 }
 
 /** El valor leído de un dado una vez quieto. */

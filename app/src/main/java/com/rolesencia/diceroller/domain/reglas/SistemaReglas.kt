@@ -93,6 +93,12 @@ interface SistemaReglas {
      */
     val nombreEspecial: Texto? get() = null
 
+    /**
+     * Qué dados ofrecen el carrusel y la solapa (03/12): el dF y el dL son de Fate y del Dado
+     * Legendario, y no aparecen en los demás sistemas.
+     */
+    val tiposDeDado: List<TipoDado> get() = TipoDado.entries - TipoDado.FATE - TipoDado.LEGENDARIO
+
     fun evaluar(resultados: List<ResultadoDado>, parametros: ParametrosTirada): Veredicto
 
     /**

@@ -475,6 +475,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                 habilitado = !ocupado,
                 // Cambia también al terminar de cargar las preferencias: la fila se ordena con el pool real.
                 sistemaId = if (state.estaCargando) "" else state.sistema.id,
+                tipos = state.sistema.tiposDeDado,
                 skinActual = state.skinParaAgregar,
                 onAgregar = { tipo ->
                     FeedbackTactil.clickBoton(vista)
@@ -551,6 +552,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
             skinsPersonalizadas = state.skinsPersonalizadas,
             especial = state.especialSiguiente,
             nombreEspecial = state.sistema.nombreEspecial?.texto(),
+            tipos = state.sistema.tiposDeDado,
             onToggleEspecial = viewModel::toggleEspecialSiguiente,
             onAgregar = viewModel::agregarDado,
             onQuitar = viewModel::quitarUnoDeTipo,

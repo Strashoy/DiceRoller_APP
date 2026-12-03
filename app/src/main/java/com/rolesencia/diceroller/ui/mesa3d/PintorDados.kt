@@ -19,7 +19,6 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
-import com.rolesencia.diceroller.domain.apariencia.CatalogoSkins
 import com.rolesencia.diceroller.domain.apariencia.EstiloSkin
 import com.rolesencia.diceroller.domain.apariencia.SkinDado
 import com.rolesencia.diceroller.domain.apariencia.Tipografia
@@ -76,7 +75,7 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
         val tipo = dado.dado.tipo
         val legendario = tipo == TipoDado.LEGENDARIO
         val skin = dado.dado.skin
-        val estilo = if (legendario) EstiloSkin.SOLIDO else skin.estilo
+        val estilo = skin.estilo
         val poli = Poliedros.de(tipo)
         val q = dado.orientacion
         val mundo = poli.vertices.map { dado.posicion + q.rotar(it) }
@@ -91,7 +90,7 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
             close()
         }
         fun colorBase(i: Int, cara: Cara): Long =
-            if (legendario) CatalogoSkins.colorPorTipo(TipoDado.LEGENDARIO) else skin.colorCara(tipo, i, cara.normal.y)
+            skin.colorCara(tipo, i, cara.normal.y)
 
         // Gema: primero las caras de atrás, oscuras y translúcidas: se ven a través del dado.
         if (estilo == EstiloSkin.GEMA) {
@@ -121,6 +120,7 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
     ) {
         val tipo = dado.dado.tipo
         val skin = dado.dado.skin
+        val dorado = legendarioDorado(dado.dado)
         val vista = (camara.ojo - centro).normalizado()
         val medio = (LUZ + vista).normalizado()
         // En la toma cenital, las caras que miran arriba conservan el tono de la vista normal: se
@@ -192,7 +192,7 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
 
         // 4. Números o símbolos.
         val tintaBase = when {
-            legendario -> Color(0xFF2B1D05)
+            dorado -> Color(0xFF2B1D05)
             estilo == EstiloSkin.IMAGEN -> Color.White
             else -> Color(skin.tintaEfectiva(baseLong))
         }
@@ -200,7 +200,7 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
         val brilloTinta = if (estilo == EstiloSkin.BRILLO_NOCTURNO) Color(skin.color2Para(tipo)) else null
         val contorno = when {
             estilo == EstiloSkin.IMAGEN -> Color.Black
-            !legendario && skin.necesitaContorno(baseLong) ->
+            !dorado && skin.necesitaContorno(baseLong) ->
                 if (tintaBase.luminance() > 0.5f) Color.Black.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.8f)
             else -> null
         }
@@ -218,7 +218,8 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
         val radioInterno = (medioArista - centro).longitud
         if (legendario && simbolos != null) {
             val simbolo = SimboloLegendario.de(tipo.valoresCaras[i])
-            val tono = lerp(Color.Black, SimbolosLegendarios.color(simbolo), 0.35f + 0.65f * luz)
+            // Dorado: cada símbolo en su tono de siempre. Con otra skin, en su tinta (03/12).
+            val tono = if (dorado) lerp(Color.Black, SimbolosLegendarios.color(simbolo), 0.35f + 0.65f * luz) else tinta
             dibujarSimbolo(scope, camara, simbolos.drawable(simbolo), centro, arriba, normal, radioInterno * 0.78f, tono)
             return
         }
