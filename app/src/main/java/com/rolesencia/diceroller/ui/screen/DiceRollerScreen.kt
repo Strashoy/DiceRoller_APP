@@ -721,7 +721,7 @@ private fun BarraSuperior(
                 ModelosTorre.ids.forEach { id ->
                     val conCandado = !state.estadoPro.puedeUsarTorre(id)
                     DropdownMenuItem(
-                        text = { Text(stringResource(R.string.ui_torre_x, nombreTorre(id)), color = if (conCandado) Ivory.copy(alpha = 0.6f) else Color.Unspecified) },
+                        text = { Text(nombreTorre(id), color = if (conCandado) Ivory.copy(alpha = 0.6f) else Color.Unspecified) },
                         trailingIcon = if (conCandado) { { Candado() } } else null,
                         onClick = { onLanzamiento(id); menuLanzamiento = false }
                     )

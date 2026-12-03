@@ -511,7 +511,13 @@ class EscenaTorre(val modelo: ModeloTorre) {
     }
 }
 
-private val pinturaVertices = android.graphics.Paint()
+/**
+ * Blanco a propósito. `drawVertices` con colores por vértice y sin shader: en Skia viejo (Android 10–12)
+ * los colores se MULTIPLICAN por el color del Paint, que de fábrica es negro → paredes y piso negros
+ * (Galaxy A12 de una tester, 02/12). En Android 13+ el color del Paint se ignora; con blanco se ve
+ * igual en todas las versiones.
+ */
+private val pinturaVertices = android.graphics.Paint().apply { color = android.graphics.Color.WHITE }
 
 private fun camino(pts: List<Offset>) = Path().apply {
     pts.forEachIndexed { i, o -> if (i == 0) moveTo(o.x, o.y) else lineTo(o.x, o.y) }
