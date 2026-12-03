@@ -437,7 +437,9 @@ class EscenaTorre(val modelo: ModeloTorre) {
             resta.op(path, camino(h.map { camara.proyectar(it) }), PathOperation.Difference)
             path = resta
         }
-        val suave = t.colores != null && t.huecos.isEmpty() && t.alfa >= 1f && Build.VERSION.SDK_INT >= 29
+        // Sombreado suave sólo en Android 13+ (02/12): en Skia viejo drawVertices salió negro en un Galaxy A12.
+        // Las caras planas se ven casi igual (OUTPUTS/2026-12-02-dado-dice-torres-suave-vs-plano.jpg del Grimorio).
+        val suave = t.colores != null && t.huecos.isEmpty() && t.alfa >= 1f && Build.VERSION.SDK_INT >= 33
         if (suave) {
             // Colores por vértice: la luz de velas y antorchas se degrada sin escalones.
             val v = FloatArray(8) { k -> if (k % 2 == 0) pts[k / 2].x else pts[k / 2].y }
