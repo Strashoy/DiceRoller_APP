@@ -114,7 +114,8 @@
     <string name="ui_lanzar_x">Lanzar %1$s</string>
     <string name="ui_repetir_x">Repetir %1$s</string>
     <string name="ui_guardar_esta_tirada">Guardar esta tirada</string>
-    <string name="ui_limpiar_mesa">Limpiar la mesa: sin dados, modificador y dificultad a cero</string>
+    <string name="ui_sistema_de_juego">Sistema de juego</string>
+    <string name="ui_limpiar_mesa">Limpiar la mesa: volver a como arranca el sistema</string>
     <string name="ui_mesa_limpia">Mesa limpia</string>
     <string name="ui_desc_historial">Historial y tiradas guardadas</string>
     <string name="ui_desc_historial_n">Historial y tiradas guardadas, %1$s tiradas</string>

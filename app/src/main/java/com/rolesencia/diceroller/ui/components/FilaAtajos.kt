@@ -86,9 +86,6 @@ fun FilaAtajos(
     onGuardar: () -> Unit,
     onLanzarGuardada: (TiradaGuardada) -> Unit,
     onRepetir: (EntradaHistorial) -> Unit,
-    /** F8: hay algo que limpiar (la mesa no está como al empezar). Sin eso el botón no aparece. */
-    puedeLimpiar: Boolean,
-    onLimpiar: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val estadoFila = rememberLazyListState()
@@ -189,29 +186,6 @@ fun FilaAtajos(
             )
         }
     }
-        // Limpiar (F8): sólo cuando hay algo que limpiar, pegado a la ★ y fijo como ella. Sólo ícono:
-        // con texto, en 320 dp le quitaba lugar al chip del historial. Se puede deshacer.
-        if (puedeLimpiar) {
-            val descLimpiar = stringResource(R.string.ui_limpiar_mesa)
-            Surface(
-                onClick = onLimpiar,
-                enabled = habilitado,
-                shape = CircleShape,
-                color = Color.Black.copy(alpha = if (habilitado) 0.5f else 0.3f),
-                border = BorderStroke(1.dp, Ivory.copy(alpha = if (habilitado) 0.25f else 0.12f)),
-                modifier = Modifier
-                    .padding(start = 8.dp)
-                    .size(ALTO_ATAJOS)
-                    .semantics { contentDescription = descLimpiar }
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painterResource(R.drawable.ic_limpiar), contentDescription = null,
-                        tint = if (habilitado) Ivory else Ivory.copy(alpha = 0.45f), modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-        }
         val descGuardar = stringResource(R.string.ui_guardar_esta_tirada)
         // ★ Guardar: siempre visible, 48 dp de zona táctil, borde del acento como las guardadas.
         Surface(

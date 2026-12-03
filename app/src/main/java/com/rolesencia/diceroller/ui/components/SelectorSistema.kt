@@ -1,5 +1,7 @@
 package com.rolesencia.diceroller.ui.components
 
+import com.rolesencia.diceroller.R
+import androidx.compose.ui.res.stringResource
 import com.rolesencia.diceroller.ui.texto.texto
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
@@ -36,9 +38,11 @@ fun SelectorSistema(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
         containerColor = MaterialTheme.colorScheme.surfaceVariant
     ) {
-        TituloHoja("Sistema de juego")
+        TituloHoja(stringResource(R.string.ui_sistema_de_juego))
+        // El elegido va primero (pedido de Lucas, 03/12); los demás siguen en el orden de siempre.
+        val orden = listOf(actual) + CatalogoSistemas.todos.filterNot { it.id == actual.id }
         LazyColumn {
-            items(CatalogoSistemas.todos, key = { it.id }) { sistema ->
+            items(orden, key = { it.id }) { sistema ->
                 val elegido = sistema.id == actual.id
                 ListItem(
                     headlineContent = {

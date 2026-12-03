@@ -322,9 +322,12 @@ class DiceRollerViewModel(
         estado.copy(pool = estado.sistema.tiradaSugerida().map { it.copy(skin = skinPara(estado, estado.sistema, it.rol)) })
     }
 
-    /** F8 "Limpiar": mesa sin dados y parámetros de fábrica ([MesaInicial]). Se puede deshacer. */
+    /** F8 "Limpiar": la mesa como recién elegido el sistema ([MesaInicial]). Se puede deshacer. */
     fun limpiarMesa() = editarMesa { estado ->
-        estado.copy(pool = emptyList(), parametros = MesaInicial.parametros(estado.sistema))
+        estado.copy(
+            pool = MesaInicial.dados(estado.sistema).map { it.copy(skin = skinPara(estado, estado.sistema, it.rol)) },
+            parametros = MesaInicial.parametros(estado.sistema)
+        )
     }
 
     /** "Deshacer" tras limpiar: vuelve la mesa de antes, si sigue el mismo sistema. */
