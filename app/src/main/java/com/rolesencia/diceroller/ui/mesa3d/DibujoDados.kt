@@ -28,7 +28,16 @@ import com.rolesencia.diceroller.fisica.Poliedros
 import com.rolesencia.diceroller.fisica.Vec3
 import com.rolesencia.diceroller.tirada.DadoVisual
 
-internal val LUZ = Vec3(-0.35f, 1f, 0.45f).normalizado()
+/**
+ * Luz única de la mesa: de frente y desde la izquierda, a 40° sobre la mesa (04/12, decisión de Lucas).
+ * La usan las caras y las sombras, así lo que dice la sombra coincide con lo que se ilumina.
+ * Antes las caras usaban una luz a ~60° (−0,35; 1; 0,45) y las sombras otra más baja.
+ */
+internal val LUZ: Vec3 = run {
+    val h = kotlin.math.hypot(-0.35f, 0.45f)
+    val c = kotlin.math.cos(Math.toRadians(40.0)).toFloat(); val s = kotlin.math.sin(Math.toRadians(40.0)).toFloat()
+    Vec3(-0.35f / h * c, s, 0.45f / h * c)
+}
 
 /**
  * El Dado Legendario con su aspecto de siempre: dorado, aristas bronce y cada símbolo en su tono. Lo

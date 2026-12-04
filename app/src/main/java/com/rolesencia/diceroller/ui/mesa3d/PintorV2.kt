@@ -110,6 +110,9 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
             }
         }
 
+        val kLuz = Sombreado.escalaLuz(poli.caras.map { q.rotar(it.normal) }.filterIndexed { i, n ->
+            ((camara.ojo - (dado.posicion + q.rotar(poli.caras[i].centro))) dot n) > 0f
+        })
         poli.caras.forEachIndexed { i, cara ->
             val normal = q.rotar(cara.normal)
             val centro = dado.posicion + q.rotar(cara.centro)
@@ -118,7 +121,7 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
             val vista = (camara.ojo - centro).normalizado()
             val medio = (LUZ + vista).normalizado()
             val plana = camara.cenital * max(0f, normal.y).pow(4)
-            val dif = Sombreado.difusa(normal)
+            val dif = Sombreado.difusa(normal, kLuz)
             val luz = 0.32f + 0.68f * dif
             val spec = max(0f, normal dot medio) * (1f - plana)
             // "Ángulo de la luz" del laboratorio: acá cambia con la orientación de la cara.

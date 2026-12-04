@@ -53,7 +53,6 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
      * Sombra con la forma del dado (04/12, decisión de Lucas): cada vértice se proyecta al piso siguiendo
      * la luz de las caras ([LUZ]) y se rellena el contorno. Así un d4 tira una sombra triangular y todas
      * caen hacia el mismo lado, el contrario a la luz. Un solo tono, sin borde (Lucas, 04/12).
-     * La sombra usa la luz más baja ([LUZ_SOMBRA], 40°) para que el d4 asome detrás de su base.
      */
     fun dibujarSombra(scope: DrawScope, camara: Camara, dado: DadoVisual) {
         val poli = Poliedros.de(dado.dado.tipo)
@@ -61,8 +60,8 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
         val q = dado.orientacion
         val puntos = poli.vertices.map { v ->
             val p = dado.posicion + q.rotar(v)
-            val t = max(0f, p.y) / LUZ_SOMBRA.y
-            camara.proyectar(Vec3(p.x - LUZ_SOMBRA.x * t, 0f, p.z - LUZ_SOMBRA.z * t))
+            val t = max(0f, p.y) / LUZ.y
+            camara.proyectar(Vec3(p.x - LUZ.x * t, 0f, p.z - LUZ.z * t))
         }
         val contorno = envolvente(puntos)
         if (contorno.size < 3) return
@@ -136,19 +135,22 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
             }
         }
 
+        val k = Sombreado.escalaLuz(poli.caras.map { q.rotar(it.normal) }.filterIndexed { i, n ->
+            ((camara.ojo - (dado.posicion + q.rotar(poli.caras[i].centro))) dot n) > 0f
+        })
         poli.caras.forEachIndexed { i, cara ->
             val normal = q.rotar(cara.normal)
             val centro = dado.posicion + q.rotar(cara.centro)
             if (((camara.ojo - centro) dot normal) <= 0f) return@forEachIndexed   // cara de espaldas
             dibujarCara(scope, camara, dado, poli.radio, poli.inradio, cara, i, normal, centro, mundo, pantalla,
-                camino(cara), colorBase(i, cara), estilo, legendario, borde, anchoBorde, destacado)
+                camino(cara), colorBase(i, cara), estilo, legendario, borde, anchoBorde, destacado, k)
         }
     }
 
     private fun dibujarCara(
         scope: DrawScope, camara: Camara, dado: DadoVisual, radioDado: Float, inradio: Float, cara: Cara, i: Int,
         normal: Vec3, centro: Vec3, mundo: List<Vec3>, pantalla: List<Offset>, path: Path, baseLong: Long,
-        estilo: EstiloSkin, legendario: Boolean, borde: Color, anchoBorde: Float, destacado: Boolean
+        estilo: EstiloSkin, legendario: Boolean, borde: Color, anchoBorde: Float, destacado: Boolean, k: Float
     ) {
         val tipo = dado.dado.tipo
         val skin = dado.dado.skin
@@ -159,7 +161,7 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
         // apagan los reflejos (dependen del ángulo de la cámara, y mirando a plomo aclaraban la cara
         // hasta el gris). La luz difusa es fija al mundo y no cambia.
         val plana = camara.cenital * max(0f, normal.y).pow(4)
-        val luz = Sombreado.luz(normal)
+        val luz = Sombreado.luz(normal, k)
         val base = Color(baseLong)
         val arriba = direccionArriba(cara.vertices.map { mundo[it] }, centro)
         val derecha = (arriba cross normal).normalizado()
@@ -171,7 +173,7 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
             EstiloSkin.IMAGEN -> rellenarImagen(scope, camara, skin.imagenes, i, path, centro, arriba, derecha, radioCara, base, luz)
             EstiloSkin.METALICO -> {
                 // Metal: poca luz difusa y un reflejo especular fuerte que se desliza al rodar.
-                scope.drawPath(path, Sombreado.metal(base, normal, vista, plana))
+                scope.drawPath(path, Sombreado.metal(base, normal, vista, plana, k))
             }
             EstiloSkin.GEMA -> {
                 scope.drawPath(path, lerp(Color.Black, base, luz).copy(alpha = 0.68f))
@@ -327,16 +329,6 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
             nativo.restore()
         }
     }
-}
-
-/**
- * Luz de las sombras: la misma dirección que [LUZ] pero a 40° sobre la mesa en vez de ~60°, así las
- * sombras son más largas y la del d4 asoma (decisión de Lucas, 04/12). Las caras siguen con [LUZ].
- */
-internal val LUZ_SOMBRA: Vec3 = run {
-    val h = kotlin.math.hypot(LUZ.x, LUZ.z)
-    val c = kotlin.math.cos(Math.toRadians(40.0)).toFloat(); val s = kotlin.math.sin(Math.toRadians(40.0)).toFloat()
-    Vec3(LUZ.x / h * c, s, LUZ.z / h * c)
 }
 
 /** Triángulos: hacia un vértice. Cometas (d10): hacia el polo. Cuadrados y pentágonos: hacia una arista. */

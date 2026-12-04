@@ -16,16 +16,29 @@ import kotlin.math.pow
  * cara superior se vea igual que en la vista general.
  */
 internal object Sombreado {
-    fun difusa(normal: Vec3): Float = max(0f, normal dot LUZ)
+    /**
+     * Luz difusa, 0..1. [k] es la escala del dado (ver [escalaLuz]): lleva su cara más iluminada al 100 %.
+     */
+    fun difusa(normal: Vec3, k: Float = 1f): Float = min(1f, max(0f, normal dot LUZ) * k)
 
-    fun luz(normal: Vec3): Float = 0.42f + 0.58f * difusa(normal)
+    fun luz(normal: Vec3, k: Float = 1f): Float = 0.42f + 0.58f * difusa(normal, k)
+
+    /**
+     * Cada dado tiene al menos una cara que recibe la luz de lleno (decisión de Lucas, 04/12): la escala
+     * divide por la luz de la cara visible más iluminada, así esa queda al 100 % y las demás bajan en
+     * proporción (conservan el volumen). Entre 1 y 3, para no inventar luz en una cara casi de espaldas.
+     */
+    fun escalaLuz(normalesVisibles: List<Vec3>): Float {
+        val maxima = normalesVisibles.maxOfOrNull { max(0f, it dot LUZ) } ?: return 1f
+        return (1f / maxima.coerceAtLeast(1e-3f)).coerceIn(1f, 3f)
+    }
 
     /** Reflejo especular (Blinn-Phong) visto desde [vista]; [potencia] más alta = reflejo más chico. */
     fun reflejo(normal: Vec3, vista: Vec3, potencia: Int, plana: Float): Float =
         max(0f, normal dot (LUZ + vista).normalizado()).pow(potencia) * (1f - plana)
 
-    fun metal(base: Color, normal: Vec3, vista: Vec3, plana: Float): Color =
-        lerp(lerp(Color.Black, base, 0.3f + 0.55f * difusa(normal)), Color.White, min(1f, reflejo(normal, vista, 28, plana) * 0.95f))
+    fun metal(base: Color, normal: Vec3, vista: Vec3, plana: Float, k: Float = 1f): Color =
+        lerp(lerp(Color.Black, base, 0.3f + 0.55f * difusa(normal, k)), Color.White, min(1f, reflejo(normal, vista, 28, plana) * 0.95f))
 
     fun destelloGema(normal: Vec3, vista: Vec3, plana: Float): Float = reflejo(normal, vista, 40, plana) * 0.55f
 
