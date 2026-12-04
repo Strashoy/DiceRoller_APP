@@ -358,35 +358,18 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
      */
     /**
      * d4: la cifra mide el 22 % de la arista con el tamaño de siempre (0,18), como en un d4 real, y como mucho
-     * el 30 % (04/12). Además respeta el margen, como los otros dados (decisión de Lucas, 04/12): la caja de cada
-     * cifra, con su borde, queda dentro de las dos aristas que van a su vértice, separada por
-     * arista × lerp(0,02; 0,12; margen). Se dibuja en el cuadrado de ±50 que cubre inradio × 0,42 junto a cada vértice.
+     * el 30 % (04/12). Se dibuja en el cuadrado de ±50 que cubre inradio × 0,42 junto a cada vértice.
      */
     private fun tamanoD4(tipografia: Tipografia, f: SkinV2): Float {
-        val n = f.numeros
-        val t = n.tamano
-        val grosor = n.contornoGrosor ?: if (n.contorno) 0.5f else 0f
-        return tamanos.getOrPut("D4|${tipografia.name}|$t|${n.margen}|$grosor") {
+        val t = f.numeros.tamano
+        return tamanos.getOrPut("D4|${tipografia.name}|$t") {
             texto.typeface = Fuentes.de(tipografia)
             texto.textSize = 100f
             texto.getTextBounds("4", 0, 1, caja)
             val factor = if (t <= 0.18f) lerp(0.42f, 0.58f, t / 0.18f) else lerp(0.58f, 1f, (t - 0.18f) / 0.82f)
-            // Todo en inradios del tetraedro regular.
-            val arista = 2f * kotlin.math.sqrt(6f)
-            val u = 0.42f / 50f                                     // una unidad del texto, en inradios
-            val alto = arista * min(0.30f, 0.22f * factor / 0.58f)  // alto de la cifra
-            val porAlto = 100f * (alto / u) / caja.height().coerceAtLeast(1)
-            // La cifra está a medio camino entre el centro de la cara y el vértice: de ahí a cada arista del
-            // vértice hay √2/2 inradios, y la arista corre a 30° del eje de la cifra.
-            val libre = kotlin.math.sqrt(2f) / 2f - arista * lerp(0.02f, 0.12f, n.margen)
-            val borde = 11f * grosor / 92f
-            var porMargen = Float.MAX_VALUE
-            listOf("1", "2", "3", "4").forEach { c ->
-                texto.getTextBounds(c, 0, 1, caja)
-                val cx = caja.width() / 200f + borde; val cy = caja.height() / 200f + borde
-                porMargen = min(porMargen, libre / ((0.866f * cx + 0.5f * cy) * u))
-            }
-            min(porAlto, porMargen)
+            val arista = 2f * kotlin.math.sqrt(6f)                 // arista del tetraedro regular, en inradios
+            val alto = arista * min(0.30f, 0.22f * factor / 0.58f)  // alto de la cifra, en inradios
+            100f * (alto / (0.42f / 50f)) / caja.height().coerceAtLeast(1)
         }
     }
 
