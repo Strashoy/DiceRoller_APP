@@ -325,6 +325,10 @@
     <string name="cat_metales">Metals</string>
     <string name="cat_tematicos">Themed</string>
     <string name="cat_sistema">By game system</string>
+    <string name="cat_laboratorio">Lab (debug)</string>
+    <string name="ui_importar_ficha">Import card from clipboard (debug)</string>
+    <string name="ui_ficha_importada">Card imported</string>
+    <string name="ui_ficha_invalida">The clipboard has no valid dadodice.skin/2 card</string>
     <string name="cat_personalizadas">My skins</string>
 
     <!-- Tanda 4b: licencias -->

@@ -1,5 +1,14 @@
 package com.rolesencia.diceroller.ui.skins
 
+import android.content.ClipboardManager
+import android.content.Context
+import android.widget.Toast
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.platform.LocalContext
+import com.rolesencia.diceroller.BuildConfig
+import com.rolesencia.diceroller.data.CargadorFichas
+import com.rolesencia.diceroller.domain.apariencia.FichasV2
+
 import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
 import com.rolesencia.pro.ui.Candado
@@ -160,7 +169,21 @@ fun SelectorSkin(
                 CategoriaSkin.METALES to CatalogoSkins.metales,
                 CategoriaSkin.TEMATICOS to CatalogoSkins.tematicos,
                 CategoriaSkin.SISTEMA to CatalogoSkins.porSistema
-            )
+            ) + if (BuildConfig.DEBUG) listOf(CategoriaSkin.LABORATORIO to FichasV2.laboratorio) else emptyList()
+            // Solo en debug (03/12): pegar una ficha del Laboratorio de dados y verla al instante.
+            if (BuildConfig.DEBUG) {
+                val contexto = LocalContext.current
+                TextButton(
+                    onClick = {
+                        val portapapeles = contexto.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        val texto = portapapeles.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(contexto)?.toString()
+                        val id = texto?.let { CargadorFichas.importar(contexto, it) }
+                        Toast.makeText(contexto, if (id != null) R.string.ui_ficha_importada else R.string.ui_ficha_invalida, Toast.LENGTH_SHORT).show()
+                        if (id != null) { abierto = false; onElegir(CatalogoSkins.porId(id)) }
+                    },
+                    modifier = Modifier.padding(horizontal = 12.dp)
+                ) { Text(stringResource(R.string.ui_importar_ficha), color = DoradoLegendario, fontSize = 12.sp) }
+            }
             Text(
                 stringResource(R.string.ui_elegi_color),
                 fontSize = 11.sp, color = Ivory.copy(alpha = 0.6f),
@@ -213,5 +236,6 @@ fun resCategoria(c: CategoriaSkin): Int = when (c) {
     CategoriaSkin.METALES -> R.string.cat_metales
     CategoriaSkin.TEMATICOS -> R.string.cat_tematicos
     CategoriaSkin.SISTEMA -> R.string.cat_sistema
+    CategoriaSkin.LABORATORIO -> R.string.cat_laboratorio
     CategoriaSkin.PERSONALIZADAS -> R.string.cat_personalizadas
 }

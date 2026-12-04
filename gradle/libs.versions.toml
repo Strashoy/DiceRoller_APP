@@ -16,6 +16,8 @@ billing = "8.0.0"
 # --- Fase 2: motor 3D (ver DICE_ROLLER_PLAN.md) ---
 sceneview = "4.55.0"
 joltJni = "6.1.1"
+# SkinV2 (03/12): fichas dadodice.skin/2 del Laboratorio de dados, en JSON
+serializationJson = "1.9.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -41,9 +43,11 @@ androidx-palette = { group = "androidx.palette", name = "palette-ktx", version.r
 android-billing-ktx = { group = "com.android.billingclient", name = "billing-ktx", version.ref = "billing" }
 # Fase 2: render 3D (Filament + Compose) y física de cuerpos rígidos (Jolt Physics vía JNI)
 sceneview = { group = "io.github.sceneview", name = "sceneview", version.ref = "sceneview" }
+kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serializationJson" }
 jolt-jni-android = { group = "com.github.stephengold", name = "jolt-jni-Android", version.ref = "joltJni" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 

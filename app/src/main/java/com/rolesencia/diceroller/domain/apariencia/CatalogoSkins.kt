@@ -194,5 +194,6 @@ object CatalogoSkins {
 
     /** Busca entre las predefinidas y las del usuario; si no existe, vuelve a "Por tipo". */
     fun porId(id: String?, personalizadas: List<SkinDado> = emptyList()): SkinDado =
-        predefinidas.firstOrNull { it.id == id } ?: personalizadas.firstOrNull { it.id == id } ?: POR_TIPO
+        predefinidas.firstOrNull { it.id == id } ?: personalizadas.firstOrNull { it.id == id }
+            ?: FichasV2.laboratorio.firstOrNull { it.id == id } ?: POR_TIPO
 }

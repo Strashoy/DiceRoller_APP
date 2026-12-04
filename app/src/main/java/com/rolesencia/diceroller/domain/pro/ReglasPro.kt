@@ -1,5 +1,7 @@
 package com.rolesencia.diceroller.domain.pro
 
+import com.rolesencia.diceroller.domain.apariencia.FichasV2
+
 import com.rolesencia.diceroller.domain.apariencia.CatalogoSkins
 import com.rolesencia.diceroller.domain.apariencia.CategoriaSkin
 import com.rolesencia.diceroller.domain.apariencia.EstiloSkin
@@ -41,7 +43,10 @@ object ReglasPro {
     private val setsPro = setOf("set_oscura", "set_joyas", "set_elementos")
 
     fun usaAlgoPro(skin: SkinDado): Boolean =
-        esPro(skin.estilo) || esPro(skin.tipografia) || skin.imagenes.isNotEmpty() || skin.id in setsPro
+        esPro(skin.estilo) || esPro(skin.tipografia) || skin.imagenes.isNotEmpty() || skin.id in setsPro ||
+            // SkinV2 (03/12): una skin del catálogo con ficha del laboratorio es Pro (fuera de su sistema, si es
+            // del sistema). Las de laboratorio solo existen en debug y no piden nada.
+            (FichasV2.de(skin.id) != null && skin.categoria != CategoriaSkin.LABORATORIO)
 
     /** Skin "del sistema" que ese sistema propone (para su dado normal o el especial). */
     fun esDeSuSistema(skin: SkinDado, sistemaId: String): Boolean =

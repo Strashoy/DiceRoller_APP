@@ -1,0 +1,353 @@
+package com.rolesencia.diceroller.ui.mesa3d
+
+import android.graphics.LinearGradient
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.Shader
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import com.rolesencia.diceroller.domain.apariencia.ColorArgb
+import com.rolesencia.diceroller.domain.apariencia.PaletaV2
+import com.rolesencia.diceroller.domain.apariencia.RuidoV2.clamp
+import com.rolesencia.diceroller.domain.apariencia.RuidoV2.lerp
+import com.rolesencia.diceroller.domain.apariencia.SkinV2
+import com.rolesencia.diceroller.domain.apariencia.Tipografia
+import com.rolesencia.diceroller.domain.dados.RolDado
+import com.rolesencia.diceroller.domain.dados.TipoDado
+import com.rolesencia.diceroller.domain.reglas.sistemas.SimboloLegendario
+import com.rolesencia.diceroller.fisica.Poliedros
+import com.rolesencia.diceroller.fisica.Vec3
+import com.rolesencia.diceroller.tirada.DadoVisual
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.sin
+
+/**
+ * Dibuja un dado con una ficha SkinV2 (port de `dibujarDado` del Laboratorio de dados, 03/12).
+ *
+ * Por cada cara visible: la textura del cuerpo proyectada sobre la cara, el núcleo, la sombra, el velo
+ * esmerilado, la mica, el reflejo, el brillo metálico, el foil y los destellos; después las aristas y el
+ * número. Lo que en el laboratorio dependía del ángulo de la luz acá depende de cómo mira la cara: al
+ * rodar el dado, la mica, el foil y la purpurina se prenden y se apagan.
+ */
+class PintorV2(private val simbolos: SimbolosLegendarios?) {
+    private val pinturaImagen = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val pintura = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val texto = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
+    private val matriz = Matrix()
+    private val destino = FloatArray(8)
+    private val origenTextura = floatArrayOf(0f, 0f, TexturasV2.T.toFloat(), 0f, TexturasV2.T.toFloat(), TexturasV2.T.toFloat(), 0f, TexturasV2.T.toFloat())
+    private val origenTexto = floatArrayOf(-50f, -50f, 50f, -50f, 50f, 50f, -50f, 50f)
+    private val caja = Rect()
+    private val tamanos = HashMap<String, Float>()
+
+    private fun trazo(ancho: Float) = Stroke(width = ancho, join = StrokeJoin.Round, cap = StrokeCap.Round)
+
+    fun dibujar(
+        scope: DrawScope, camara: Camara, dado: DadoVisual, id: String, f: SkinV2,
+        destacado: Boolean, acento: Color, escalaTrazo: Float
+    ) {
+        TexturasV2.listas.intValue   // leerlo en el dibujo: cuando llega una textura nueva, Compose redibuja
+        val tipo = dado.dado.tipo
+        val p = PaletaV2(f)
+        val cb = f.cuerpo
+        val poli = Poliedros.de(tipo)
+        val q = dado.orientacion
+        val mundo = poli.vertices.map { dado.posicion + q.rotar(it) }
+        val pantalla = mundo.map { camara.proyectar(it) }
+        val caras = TexturasV2.caras(id, f, tipo)
+        val especial = dado.dado.rol == RolDado.ESPECIAL
+        val esm = cb.esmerilado
+
+        fun camino(i: Int) = Path().apply {
+            poli.caras[i].vertices.forEachIndexed { k, v -> if (k == 0) moveTo(pantalla[v].x, pantalla[v].y) else lineTo(pantalla[v].x, pantalla[v].y) }
+            close()
+        }
+
+        // Aristas: las de la ficha (o el cuerpo oscurecido), lechosas si es esmerilado; rojas si es especial.
+        val arista0 = Color(p.aristas)
+        val arista = when {
+            destacado -> acento
+            especial -> Color(0xFFFF1744)
+            esm > 0.01f -> lerp(arista0, Color(ColorArgb.mezclar(p.cuerpo, ColorArgb.BLANCO, 0.55f)), esm * 0.6f)
+            else -> arista0
+        }
+        val anchoArista = (if (destacado) 3f else if (especial) 2.4f else 1.5f) * escalaTrazo
+        val brillo = cb.brillo > 0.3f && !especial && !destacado
+
+        // Translúcido: primero las caras de atrás, oscuras, con sus aristas claras que se ven a través.
+        if (cb.translucidez > 0.02f) {
+            val fondo = lerp(Color.Black, Color(p.cuerpo), 0.28f)
+            val lineaAtras = Color(ColorArgb.mezclar(p.cuerpo, ColorArgb.BLANCO, 0.35f)).copy(alpha = 0.4f * cb.translucidez)
+            poli.caras.forEachIndexed { i, cara ->
+                val normal = q.rotar(cara.normal)
+                val centro = dado.posicion + q.rotar(cara.centro)
+                if (((camara.ojo - centro) dot normal) > 0f) return@forEachIndexed
+                val path = camino(i)
+                scope.drawPath(path, fondo)
+                scope.drawPath(path, lineaAtras, style = trazo(1.2f * escalaTrazo))
+            }
+        }
+
+        poli.caras.forEachIndexed { i, cara ->
+            val normal = q.rotar(cara.normal)
+            val centro = dado.posicion + q.rotar(cara.centro)
+            if (((camara.ojo - centro) dot normal) <= 0f) return@forEachIndexed
+            val path = camino(i)
+            val vista = (camara.ojo - centro).normalizado()
+            val medio = (LUZ + vista).normalizado()
+            val plana = camara.cenital * max(0f, normal.y).pow(4)
+            val dif = Sombreado.difusa(normal)
+            val luz = 0.32f + 0.68f * dif
+            val spec = max(0f, normal dot medio) * (1f - plana)
+            // "Ángulo de la luz" del laboratorio: acá cambia con la orientación de la cara.
+            val th = (normal dot medio) * 4f + normal.x * 2f + normal.z * 3f
+            val cv = caras?.get(i)
+
+            // Cuadrado de la textura en pantalla.
+            val m = TexturasV2.marcosDe(tipo)[i]
+            val c = dado.posicion + q.rotar(m.centro)
+            val der = q.rotar(m.derecha) * m.radio
+            val arr = q.rotar(m.arriba) * m.radio
+            listOf(c - der + arr, c + der + arr, c + der - arr, c - der - arr).forEachIndexed { k, v ->
+                camara.proyectar(v).let { destino[2 * k] = it.x; destino[2 * k + 1] = it.y }
+            }
+            val conMatriz = matriz.setPolyToPoly(origenTextura, 0, destino, 0, 4)
+
+            scope.drawIntoCanvas { canvas ->
+                val nc = canvas.nativeCanvas
+                nc.save()
+                nc.clipPath(path.asAndroidPath())
+                // 1. Cuerpo (más transparente cuanto más translúcido) y núcleo opaco.
+                val alfaCuerpo = 1f - cb.translucidez * 0.42f
+                if (cv != null && conMatriz) {
+                    pinturaImagen.alpha = (255 * alfaCuerpo).toInt()
+                    nc.drawBitmap(cv.cuerpo, matriz, pinturaImagen)
+                    pinturaImagen.alpha = 255
+                    cv.nucleo?.let { nc.drawBitmap(it, matriz, pinturaImagen) }
+                } else {
+                    pintura.shader = null
+                    pintura.color = Color(p.cuerpo).copy(alpha = alfaCuerpo).toArgb()
+                    nc.drawPath(path.asAndroidPath(), pintura)
+                }
+                // 2. Sombra según la luz (el brillo la levanta, el metal oscurece lo que no mira a la luz).
+                val sombra = (1f - luz) * (1f - cb.brillo * 0.65f) + cb.metal * 0.3f * (1f - dif)
+                velo(nc, path, Color.Black, clamp(sombra * 0.85f))
+                // 3. Esmerilado: velo lechoso que difunde la luz.
+                if (esm > 0.01f) velo(nc, path, Color.White, esm * (0.08f + 0.16f * dif))
+                if (cv != null && conMatriz) {
+                    nc.save()
+                    nc.concat(matriz)
+                    // 4. Mica nacarada: brilla sin sombra, según cómo mira la cara.
+                    cv.mica.forEachIndexed { k, bmp ->
+                        val b = 0.5f + 0.5f * cos(th * 2f - i * 1.7f + k * 2.4f)
+                        pinturaImagen.alpha = (255 * clamp(f.vetas.nacar * (0.15f + 0.85f * b * b))).toInt()
+                        nc.drawBitmap(bmp, 0f, 0f, pinturaImagen)
+                    }
+                    pinturaImagen.alpha = 255
+                    nc.restore()
+                }
+                // 5. Reflejo: chico y fuerte en la resina, ancho en lo translúcido, metálico en el metal.
+                val luzB = (0.1f * spec.pow(60) + cb.translucidez * 0.6f * spec.pow(16)) * (1f - esm * 0.9f) + cb.metal * 0.85f * spec.pow(30)
+                if (luzB > 0.01f) velo(nc, path, Color.White, min(0.9f, luzB))
+                if (cv != null && conMatriz) {
+                    nc.save()
+                    nc.concat(matriz)
+                    val t = TexturasV2.T.toFloat()
+                    // 6. Brillo metálico: una franja clara en diagonal.
+                    if (cb.metal > 0.05f) {
+                        val a = cb.metal * (0.1f + 0.3f * spec.pow(10))
+                        pintura.shader = LinearGradient(0f, 0f, t, t,
+                            intArrayOf(0x00FFFFFF, Color.White.copy(alpha = clamp(a)).toArgb(), 0x00FFFFFF), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
+                        nc.drawRect(-t * 0.25f, -t * 0.25f, t * 1.25f, t * 1.25f, pintura)
+                        pintura.shader = null
+                    }
+                    // 7. Foil: cada faceta se prende en su momento.
+                    if (f.particulas.foil > 0.02f) {
+                        val brF = Color(ColorArgb.mezclar(p.terciario, ColorArgb.BLANCO, 0.45f))
+                        cv.facetas.forEach { fa ->
+                            val b = 0.5f + 0.5f * cos(th * 2f - fa.fase + i * 0.7f)
+                            val a = f.particulas.foil * 0.85f * b.pow(6)
+                            if (a < 0.03f) return@forEach
+                            pintura.color = brF.copy(alpha = clamp(a)).toArgb()
+                            val pts = fa.puntos
+                            val tri = android.graphics.Path().apply { moveTo(pts[0], pts[1]); lineTo(pts[2], pts[3]); lineTo(pts[4], pts[5]); close() }
+                            nc.drawPath(tri, pintura)
+                        }
+                    }
+                    // 8. Destellos de la purpurina.
+                    if (f.particulas.destello > 0.01f) cv.destellos.forEach { d ->
+                        val b = 0.5f + 0.5f * sin(d.fase + th * 3f + i)
+                        val a = f.particulas.destello * b * b * b
+                        if (a < 0.04f) return@forEach
+                        pintura.color = Color.White.copy(alpha = clamp(a)).toArgb()
+                        nc.drawCircle(d.x, d.y, d.r * 1.1f, pintura)
+                    }
+                    nc.restore()
+                }
+                nc.restore()
+            }
+
+            // 9. Aristas (con resplandor del color secundario si la ficha brilla).
+            if (brillo) {
+                val sec = Color(p.secundario)
+                scope.drawPath(path, sec.copy(alpha = 0.3f * cb.brillo), style = trazo(6f * cb.brillo * escalaTrazo))
+                scope.drawPath(path, lerp(arista, sec, cb.brillo), style = trazo(anchoArista))
+            } else {
+                scope.drawPath(path, arista, style = trazo(anchoArista))
+            }
+
+            // 10. Número o símbolo.
+            dibujarNumero(scope, camara, f, p, tipo, i, poli.caras[i].vertices.map { mundo[it] }, centro, normal, luz)
+        }
+    }
+
+    private fun velo(nc: android.graphics.Canvas, path: Path, color: Color, alfa: Float) {
+        if (alfa <= 0.004f) return
+        pintura.shader = null
+        pintura.color = color.copy(alpha = clamp(alfa)).toArgb()
+        nc.drawPath(path.asAndroidPath(), pintura)
+    }
+
+    /**
+     * Números SkinV2: un solo tamaño para todo el dado (`numeros.tamano`: 1 = el número que más ocupa
+     * llena la cara con su margen), trazo, borde solo si se pide, tinta metálica y resplandor.
+     */
+    private fun dibujarNumero(
+        scope: DrawScope, camara: Camara, f: SkinV2, p: PaletaV2, tipo: TipoDado, i: Int,
+        vertices: List<Vec3>, centro: Vec3, normal: Vec3, luz: Float
+    ) {
+        val n = f.numeros
+        val valor = tipo.valoresCaras[i]
+        val tinta0 = if (p.tintaMax != null && valor == tipo.maximo) p.tintaMax else p.tinta
+        val fondo = if (f.cuerpo.bicolor && i % 2 == 1) p.secundario else p.cuerpo
+        val tinta = if (!n.forzarLegible || ColorArgb.contraste(tinta0, fondo) >= 4.5) tinta0 else ColorArgb.tintaLegible(fondo)
+        val t0 = Color(tinta)
+        val rel = if (f.cuerpo.brillo > 0.3f) t0 else lerp(lerp(Color.Black, t0, 0.7f), t0, luz)
+        val arriba = direccionArriba(vertices, centro)
+        val medioArista = (vertices[0] + vertices[1]) * 0.5f
+        val radioInterno = (medioArista - centro).longitud
+
+        if (tipo == TipoDado.LEGENDARIO && simbolos != null) {
+            val simbolo = simbolos.drawable(SimboloLegendario.de(valor))
+            if (!prepararMatriz(camara, centro, arriba, normal, radioInterno * lerp(0.7f, 0.95f, n.tamano))) return
+            val ancho = simbolo.intrinsicWidth.toFloat().coerceAtLeast(1f)
+            val alto = simbolo.intrinsicHeight.toFloat().coerceAtLeast(1f)
+            val k = 80f / maxOf(ancho, alto)
+            simbolo.setBounds((-ancho * k / 2).toInt(), (-alto * k / 2).toInt(), (ancho * k / 2).toInt(), (alto * k / 2).toInt())
+            simbolo.setTint(rel.toArgb())
+            scope.drawIntoCanvas { c -> c.nativeCanvas.save(); c.nativeCanvas.concat(matriz); simbolo.draw(c.nativeCanvas); c.nativeCanvas.restore() }
+            return
+        }
+
+        val tipografia = p.tipografia
+        texto.typeface = Fuentes.de(tipografia)
+        val tamano = tamanoNumeros(tipo, tipografia, f)
+        if (tipo == TipoDado.D4) {
+            // El d4 lleva un número junto a cada vértice: el de la cara opuesta a ese vértice.
+            val inr = Poliedros.de(tipo).inradio
+            Poliedros.de(tipo).caras[i].vertices.forEachIndexed { k, v ->
+                val haciaVertice = vertices[k] - centro
+                if (!prepararMatriz(camara, centro + haciaVertice * 0.5f, haciaVertice.normalizado(), normal, inr * 0.42f)) return@forEachIndexed
+                pintarCifra(scope, etiquetaCara(tipo, v, tipografia), tamano, rel, f, p)
+            }
+            return
+        }
+        if (!prepararMatriz(camara, centro, arriba, normal, radioInterno)) return
+        val etiqueta = etiquetaCara(tipo, i, tipografia)
+        if (etiqueta.isNotEmpty()) pintarCifra(scope, etiqueta, tamano, rel, f, p)
+    }
+
+    private fun pintarCifra(scope: DrawScope, etiqueta: String, tamano: Float, rel: Color, f: SkinV2, p: PaletaV2) {
+        val n = f.numeros
+        texto.textSize = tamano
+        texto.getTextBounds(etiqueta, 0, etiqueta.length, caja)
+        val y = -(caja.top + caja.bottom) / 2f
+        val k = tamano / 92f
+        val dT = (n.trazo - 0.5f) * 2f * (if (n.trazo < 0.5f) 3f else 5f) * k
+        scope.drawIntoCanvas { canvas ->
+            val nc = canvas.nativeCanvas
+            nc.save()
+            nc.concat(matriz)
+            texto.shader = null
+            texto.clearShadowLayer()
+            // Borde solo si se pide (decisión de Lucas, 28/11): color propio o blanco/negro según la tinta.
+            if (p.grosorContorno > 0.01f) {
+                val ancho = p.grosorContorno * 22f * k + max(0f, 2f * dT)
+                if (ancho > 0.3f) {
+                    texto.style = Paint.Style.STROKE; texto.strokeWidth = ancho; texto.strokeJoin = Paint.Join.ROUND
+                    texto.color = (p.contorno ?: ColorArgb.tintaLegible(rel.toArgb().toLong() and 0xFFFFFFFFL)).toInt()
+                    nc.drawText(etiqueta, 0f, y, texto)
+                }
+            }
+            if (f.cuerpo.brillo > 0.3f) texto.setShadowLayer(24f * f.cuerpo.brillo * k, 0f, 0f, Color(p.secundario).toArgb())
+            texto.color = rel.toArgb()
+            if (n.metal > 0.01f) { // tinta metálica: reflejo de un lado y sombra en el surco
+                val g = 55f * k
+                texto.shader = LinearGradient(-g, -g, g, g,
+                    intArrayOf(lerp(rel, Color.White, n.metal * 0.7f).toArgb(), rel.toArgb(), lerp(rel, Color.Black, n.metal * 0.4f).toArgb(), lerp(rel, Color.White, n.metal * 0.25f).toArgb()),
+                    floatArrayOf(0f, 0.4f, 0.72f, 1f), Shader.TileMode.CLAMP)
+            }
+            // Trazo: por encima de 0,5 engorda la cifra; por debajo la deja como la tipografía (todavía no se adelgaza).
+            if (dT > 0.05f) {
+                texto.style = Paint.Style.FILL_AND_STROKE; texto.strokeWidth = 2f * dT; texto.strokeJoin = Paint.Join.ROUND
+            } else texto.style = Paint.Style.FILL
+            nc.drawText(etiqueta, 0f, y, texto)
+            texto.shader = null
+            texto.clearShadowLayer()
+            texto.style = Paint.Style.FILL
+            nc.restore()
+        }
+    }
+
+    /**
+     * Tamaño de letra único del dado, en unidades del cuadrado ±50 que cubre el círculo inscrito de la cara:
+     * se mide cada número posible y manda el que menos entra (con el margen y el borde). En el d6 la cifra
+     * llega como mucho al 62 % del lado (decisión de Lucas, 28/11).
+     */
+    private fun tamanoNumeros(tipo: TipoDado, tipografia: Tipografia, f: SkinV2): Float {
+        val n = f.numeros
+        val grosor = n.contornoGrosor ?: if (n.contorno) 0.5f else 0f
+        val clave = "${tipo.name}|${tipografia.name}|${n.tamano}|${n.margen}|$grosor"
+        return tamanos.getOrPut(clave) {
+            texto.typeface = Fuentes.de(tipografia)
+            texto.textSize = 100f
+            val disponible = 50f * (1f - lerp(0.03f, 0.45f, n.margen)) - 11f * grosor * 0.5f
+            var maximo = Float.MAX_VALUE
+            val etiquetas = if (tipo == TipoDado.D4) listOf("4") else tipo.valoresCaras.indices.map { etiquetaCara(tipo, it, tipografia) }
+            etiquetas.filter { it.isNotEmpty() }.forEach { e ->
+                texto.getTextBounds(e.trimEnd('.'), 0, e.trimEnd('.').length, caja)
+                val semi = hypot(caja.width().toFloat(), caja.height().toFloat()) / 2f
+                var s = 100f * disponible / semi.coerceAtLeast(1f)
+                if (tipo == TipoDado.D6) s = min(s, 100f * 62f / caja.height().coerceAtLeast(1))
+                maximo = min(maximo, s)
+            }
+            val t = n.tamano
+            val factor = if (t <= 0.18f) lerp(0.42f, 0.58f, t / 0.18f) else lerp(0.58f, 1f, (t - 0.18f) / 0.82f)
+            maximo * factor
+        }
+    }
+
+    /** Lleva el cuadrado (-50..50)² del plano de la cara (de lado 2·s) a la pantalla. */
+    private fun prepararMatriz(camara: Camara, centro: Vec3, arriba: Vec3, normal: Vec3, s: Float): Boolean {
+        val derecha = (arriba cross normal).normalizado()
+        listOf(
+            centro - derecha * s + arriba * s, centro + derecha * s + arriba * s,
+            centro + derecha * s - arriba * s, centro - derecha * s - arriba * s
+        ).forEachIndexed { k, v -> camara.proyectar(v).let { destino[2 * k] = it.x; destino[2 * k + 1] = it.y } }
+        return matriz.setPolyToPoly(origenTexto, 0, destino, 0, 4)
+    }
+}

@@ -338,6 +338,10 @@
     <string name="cat_metales">Metales</string>
     <string name="cat_tematicos">Temáticos</string>
     <string name="cat_sistema">Por sistema de juego</string>
+    <string name="cat_laboratorio">Laboratorio (debug)</string>
+    <string name="ui_importar_ficha">Importar ficha del portapapeles (debug)</string>
+    <string name="ui_ficha_importada">Ficha importada</string>
+    <string name="ui_ficha_invalida">En el portapapeles no hay una ficha dadodice.skin/2 válida</string>
     <string name="cat_personalizadas">Mis skins</string>
 
     <!-- Tanda 4b: licencias -->

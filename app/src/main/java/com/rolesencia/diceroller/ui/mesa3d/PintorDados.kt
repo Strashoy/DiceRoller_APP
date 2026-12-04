@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import com.rolesencia.diceroller.domain.apariencia.EstiloSkin
+import com.rolesencia.diceroller.domain.apariencia.FichasV2
 import com.rolesencia.diceroller.domain.apariencia.SkinDado
 import com.rolesencia.diceroller.domain.apariencia.Tipografia
 import com.rolesencia.diceroller.domain.dados.RolDado
@@ -46,6 +47,7 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
     private val matriz = Matrix()
     private val origen = floatArrayOf(-50f, -50f, 50f, -50f, 50f, 50f, -50f, 50f)
     private val destino = FloatArray(8)
+    private val pintorV2 = PintorV2(simbolos)
 
     fun dibujarSombra(scope: DrawScope, camara: Camara, dado: DadoVisual) {
         val radio = Poliedros.de(dado.dado.tipo).radio
@@ -57,7 +59,7 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
         val r = camara.tamanoEnPantalla(piso, radio * (1.05f - 0.25f * cenital + altura * 0.04f))
         val aplastado = 0.75f + 0.25f * cenital
         val alfa = (0.45f * (1f - altura / 25f)).coerceIn(0.05f, 0.45f) *
-            if (dado.dado.skin.estilo == EstiloSkin.GEMA) 0.6f else 1f
+            if (dado.dado.skin.estilo == EstiloSkin.GEMA || (FichasV2.de(dado.dado.skin.id)?.cuerpo?.translucidez ?: 0f) > 0.3f) 0.6f else 1f
         scope.drawOval(Color.Black.copy(alpha = alfa), topLeft = Offset(centro.x - r, centro.y - r * aplastado), size = Size(2 * r, 2f * aplastado * r))
     }
 
@@ -72,6 +74,11 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
     private fun trazo(ancho: Float) = Stroke(width = ancho, join = StrokeJoin.Round, cap = StrokeCap.Round)
 
     fun dibujarDado(scope: DrawScope, camara: Camara, dado: DadoVisual, destacado: Boolean, acento: Color = Color(0xFFFFD700)) {
+        // SkinV2 (03/12): si la skin tiene ficha del laboratorio, la dibuja el motor nuevo.
+        FichasV2.de(dado.dado.skin.id)?.let { ficha ->
+            pintorV2.dibujar(scope, camara, dado, dado.dado.skin.id, ficha, destacado, acento, escalaTrazo(scope.size.width))
+            return
+        }
         val tipo = dado.dado.tipo
         val legendario = tipo == TipoDado.LEGENDARIO
         val skin = dado.dado.skin
@@ -274,18 +281,6 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
         scope.drawPath(path, Color.Black.copy(alpha = (1f - luz) * 0.75f))
     }
 
-    /** Triángulos: hacia un vértice. Cometas (d10): hacia el polo. Cuadrados y pentágonos: hacia una arista. */
-    private fun direccionArriba(vertices: List<Vec3>, centro: Vec3): Vec3 = when (vertices.size) {
-        3 -> vertices[0] - centro
-        4 -> {
-            val lejano = vertices.maxBy { (it - centro).longitud }
-            val distancias = vertices.map { (it - centro).longitud }.sorted()
-            if (distancias.last() - distancias.first() > 0.05f) lejano - centro       // cometa
-            else (vertices[0] + vertices[1]) * 0.5f - centro                           // cuadrado
-        }
-        else -> (vertices[0] + vertices[1]) * 0.5f - centro
-    }.normalizado()
-
     /** Proyecta un cuadrado del plano de la cara y arma la matriz que lleva (-50..50)² a ese cuadrado. */
     private fun prepararMatriz(camara: Camara, centro: Vec3, arriba: Vec3, normal: Vec3, s: Float): Boolean {
         val derecha = (arriba cross normal).normalizado()
@@ -349,3 +344,15 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
         }
     }
 }
+
+/** Triángulos: hacia un vértice. Cometas (d10): hacia el polo. Cuadrados y pentágonos: hacia una arista. */
+internal fun direccionArriba(vertices: List<Vec3>, centro: Vec3): Vec3 = when (vertices.size) {
+    3 -> vertices[0] - centro
+    4 -> {
+        val lejano = vertices.maxBy { (it - centro).longitud }
+        val distancias = vertices.map { (it - centro).longitud }.sorted()
+        if (distancias.last() - distancias.first() > 0.05f) lejano - centro       // cometa
+        else (vertices[0] + vertices[1]) * 0.5f - centro                           // cuadrado
+    }
+    else -> (vertices[0] + vertices[1]) * 0.5f - centro
+}.normalizado()

@@ -10,6 +10,8 @@ enum class CategoriaSkin(val titulo: String) {
     METALES("Metales"),
     TEMATICOS("Temáticos"),
     SISTEMA("Por sistema de juego"),
+    /** Fichas SkinV2 que no están en el catálogo: solo en la versión debug (03/12). */
+    LABORATORIO("Laboratorio"),
     PERSONALIZADAS("Mis skins")
 }
 

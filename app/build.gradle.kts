@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -65,6 +66,8 @@ dependencies {
     implementation(libs.androidx.palette)
     // dd-3: Play Billing para la compra única pro_unlock
     implementation(libs.android.billing.ktx)
+    // SkinV2: lee las fichas del Laboratorio de dados (assets/skins/*.json)
+    implementation(libs.kotlinx.serialization.json)
 
     // --- Fase 2: mesa 3D. Se activan al implementar MotorFisicoJolt y MesaDados3D ---
     // implementation(libs.sceneview)

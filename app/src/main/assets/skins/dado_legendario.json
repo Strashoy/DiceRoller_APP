@@ -1,0 +1,53 @@
+{
+  "formato": "dadodice.skin/2",
+  "nombre": "Dado Legendario",
+  "semilla": 41204,
+  "colores": {
+    "cuerpo": "#61307A",
+    "secundario": "#A72A7E",
+    "terciario": "#A22A8A",
+    "tinta": "#FFFFFF",
+    "tintaMax": null,
+    "aristas": null,
+    "tono3": "#112698"
+  },
+  "cuerpo": {
+    "translucidez": 0.64,
+    "metal": 0.3,
+    "degradado": 1,
+    "degradadoModo": "capas",
+    "nitidez": 0,
+    "angulo": 0.83,
+    "esmerilado": 0.03,
+    "arcoiris": 0,
+    "brillo": 0.51,
+    "bicolor": false
+  },
+  "vetas": {
+    "cantidad": 1,
+    "turbulencia": 1,
+    "escala": 0,
+    "remolino": 0,
+    "nacar": 0,
+    "zona": 0
+  },
+  "particulas": {
+    "cantidad": 0.77,
+    "forma": 0.06,
+    "tamano": 1,
+    "destello": 0,
+    "foil": 0,
+    "nucleo": 0,
+    "nivel": 1
+  },
+  "numeros": {
+    "tipografia": "MODERNA",
+    "contorno": false,
+    "contornoGrosor": null,
+    "forzarLegible": false,
+    "metal": 0,
+    "tamano": 0.8,
+    "margen": 0.2,
+    "trazo": 0.5
+  }
+}

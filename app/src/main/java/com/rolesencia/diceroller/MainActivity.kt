@@ -1,5 +1,7 @@
 package com.rolesencia.diceroller
 
+import com.rolesencia.diceroller.data.CargadorFichas
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -29,6 +31,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
+        CargadorFichas.cargar(applicationContext)   // SkinV2: antes de que la mesa lea su skin
         splashScreen.setKeepOnScreenCondition { viewModel.uiState.value.estaCargando }
         enableEdgeToEdge()
         setContent {
