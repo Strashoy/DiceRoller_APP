@@ -52,8 +52,7 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
     /**
      * Sombra con la forma del dado (04/12, decisión de Lucas): cada vértice se proyecta al piso siguiendo
      * la luz de las caras ([LUZ]) y se rellena el contorno. Así un d4 tira una sombra triangular y todas
-     * caen hacia el mismo lado, el contrario a la luz. El borde se suaviza con un trazo ancho y más claro,
-     * más ancho cuanto más alto está el dado.
+     * caen hacia el mismo lado, el contrario a la luz. Un solo tono, sin borde (Lucas, 04/12).
      */
     fun dibujarSombra(scope: DrawScope, camara: Camara, dado: DadoVisual) {
         val poli = Poliedros.de(dado.dado.tipo)
@@ -72,9 +71,6 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
         }
         val alfa = (0.45f * (1f - altura / 25f)).coerceIn(0.05f, 0.45f) *
             if (dado.dado.skin.estilo == EstiloSkin.GEMA || (FichasV2.de(dado.dado.skin.id)?.cuerpo?.translucidez ?: 0f) > 0.3f) 0.6f else 1f
-        val piso = Vec3(dado.posicion.x, 0f, dado.posicion.z)
-        val penumbra = camara.tamanoEnPantalla(piso, poli.radio * (0.18f + altura * 0.03f))
-        scope.drawPath(path, Color.Black.copy(alpha = alfa * 0.45f), style = Stroke(width = penumbra, join = StrokeJoin.Round))
         scope.drawPath(path, Color.Black.copy(alpha = alfa * 0.75f))
     }
 
