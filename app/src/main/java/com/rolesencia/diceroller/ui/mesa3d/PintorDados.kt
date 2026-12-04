@@ -53,6 +53,7 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
      * Sombra con la forma del dado (04/12, decisión de Lucas): cada vértice se proyecta al piso siguiendo
      * la luz de las caras ([LUZ]) y se rellena el contorno. Así un d4 tira una sombra triangular y todas
      * caen hacia el mismo lado, el contrario a la luz. Un solo tono, sin borde (Lucas, 04/12).
+     * La sombra usa la luz más baja ([LUZ_SOMBRA], 40°) para que el d4 asome detrás de su base.
      */
     fun dibujarSombra(scope: DrawScope, camara: Camara, dado: DadoVisual) {
         val poli = Poliedros.de(dado.dado.tipo)
@@ -60,8 +61,8 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
         val q = dado.orientacion
         val puntos = poli.vertices.map { v ->
             val p = dado.posicion + q.rotar(v)
-            val t = max(0f, p.y) / LUZ.y
-            camara.proyectar(Vec3(p.x - LUZ.x * t, 0f, p.z - LUZ.z * t))
+            val t = max(0f, p.y) / LUZ_SOMBRA.y
+            camara.proyectar(Vec3(p.x - LUZ_SOMBRA.x * t, 0f, p.z - LUZ_SOMBRA.z * t))
         }
         val contorno = envolvente(puntos)
         if (contorno.size < 3) return
@@ -326,6 +327,16 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
             nativo.restore()
         }
     }
+}
+
+/**
+ * Luz de las sombras: la misma dirección que [LUZ] pero a 40° sobre la mesa en vez de ~60°, así las
+ * sombras son más largas y la del d4 asoma (decisión de Lucas, 04/12). Las caras siguen con [LUZ].
+ */
+internal val LUZ_SOMBRA: Vec3 = run {
+    val h = kotlin.math.hypot(LUZ.x, LUZ.z)
+    val c = kotlin.math.cos(Math.toRadians(40.0)).toFloat(); val s = kotlin.math.sin(Math.toRadians(40.0)).toFloat()
+    Vec3(LUZ.x / h * c, s, LUZ.z / h * c)
 }
 
 /** Triángulos: hacia un vértice. Cometas (d10): hacia el polo. Cuadrados y pentágonos: hacia una arista. */
