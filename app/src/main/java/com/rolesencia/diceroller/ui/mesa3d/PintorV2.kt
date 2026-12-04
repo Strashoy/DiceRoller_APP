@@ -3,6 +3,9 @@ package com.rolesencia.diceroller.ui.mesa3d
 import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.RectF
 import android.graphics.Rect
 import android.graphics.Shader
 import androidx.compose.ui.graphics.Color
@@ -48,6 +51,8 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
     private val pintura = Paint(Paint.ANTI_ALIAS_FLAG)
     private val texto = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
     private val matriz = Matrix()
+    private val capa = RectF()
+    private val comerBorde = PorterDuffXfermode(PorterDuff.Mode.DST_OUT)
     private val destino = FloatArray(8)
     private val origenTextura = floatArrayOf(0f, 0f, TexturasV2.T.toFloat(), 0f, TexturasV2.T.toFloat(), TexturasV2.T.toFloat(), 0f, TexturasV2.T.toFloat())
     private val origenTexto = floatArrayOf(-50f, -50f, 50f, -50f, 50f, 50f, -50f, 50f)
@@ -301,11 +306,26 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
                     intArrayOf(lerp(rel, Color.White, n.metal * 0.7f).toArgb(), rel.toArgb(), lerp(rel, Color.Black, n.metal * 0.4f).toArgb(), lerp(rel, Color.White, n.metal * 0.25f).toArgb()),
                     floatArrayOf(0f, 0.4f, 0.72f, 1f), Shader.TileMode.CLAMP)
             }
-            // Trazo: por encima de 0,5 engorda la cifra; por debajo la deja como la tipografía (todavía no se adelgaza).
-            if (dT > 0.05f) {
-                texto.style = Paint.Style.FILL_AND_STROKE; texto.strokeWidth = 2f * dT; texto.strokeJoin = Paint.Join.ROUND
-            } else texto.style = Paint.Style.FILL
-            nc.drawText(etiqueta, 0f, y, texto)
+            // Trazo: por encima de 0,5 engorda la cifra; por debajo la adelgaza: se dibuja en una capa aparte
+            // y se le come el borde (destination-out), como en el laboratorio.
+            if (dT < -0.05f) {
+                val mitad = texto.measureText(etiqueta) / 2f; val pad = 12f * k
+                capa.set(-mitad - pad, y + caja.top - pad, mitad + pad, y + caja.bottom + pad)
+                val n0 = nc.saveLayer(capa, null)
+                texto.style = Paint.Style.FILL
+                nc.drawText(etiqueta, 0f, y, texto)
+                texto.shader = null; texto.clearShadowLayer()
+                texto.style = Paint.Style.STROKE; texto.strokeWidth = -2f * dT; texto.strokeJoin = Paint.Join.ROUND
+                texto.xfermode = comerBorde
+                nc.drawText(etiqueta, 0f, y, texto)
+                texto.xfermode = null
+                nc.restoreToCount(n0)
+            } else {
+                if (dT > 0.05f) {
+                    texto.style = Paint.Style.FILL_AND_STROKE; texto.strokeWidth = 2f * dT; texto.strokeJoin = Paint.Join.ROUND
+                } else texto.style = Paint.Style.FILL
+                nc.drawText(etiqueta, 0f, y, texto)
+            }
             texto.shader = null
             texto.clearShadowLayer()
             texto.style = Paint.Style.FILL

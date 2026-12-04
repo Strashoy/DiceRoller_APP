@@ -233,6 +233,7 @@ object TexturasV2 {
 
         val cuerpo = Bitmap.createBitmap(px, T, T, Bitmap.Config.ARGB_8888).copy(Bitmap.Config.ARGB_8888, true)
         val (destellos, facetas) = particulas(f, p, cuerpo, idx, mk, m.radio / radioDado)
+        if (cb.esmerilado > 0.01f) desenfocar(cuerpo, max(1, (cb.esmerilado * 1.4f * T / 96f).roundToInt()))
 
         val nucleo = mk?.let { mask -> // el núcleo es una masa opaca: se copia aparte para dibujarlo sin la translucidez
             val todo = IntArray(T * T).also { cuerpo.getPixels(it, 0, T, 0, 0, T, T) }
@@ -244,6 +245,29 @@ object TexturasV2 {
     }
 
     /** Purpurina, splatter y foil sobre la textura. Devuelve lo que brilla con la luz. */
+    /** Esmerilado: el laboratorio desenfoca el cuerpo (`blur(esmerilado × 1,4 px)`); acá, desenfoque de caja en dos pasadas. */
+    private fun desenfocar(bmp: Bitmap, r: Int) {
+        val n = T
+        val src = IntArray(n * n).also { bmp.getPixels(it, 0, n, 0, 0, n, n) }
+        val tmp = IntArray(n * n)
+        fun pasada(de: IntArray, a: IntArray, horizontal: Boolean) {
+            for (fila in 0 until n) for (col in 0 until n) {
+                var sr = 0; var sg = 0; var sb = 0; var c = 0
+                for (d in -r..r) {
+                    val k = col + d
+                    if (k < 0 || k >= n) continue
+                    val px = if (horizontal) de[fila * n + k] else de[k * n + fila]
+                    sr += (px shr 16) and 0xFF; sg += (px shr 8) and 0xFF; sb += px and 0xFF; c++
+                }
+                val i = if (horizontal) fila * n + col else col * n + fila
+                a[i] = (de[i] and 0xFF000000.toInt()) or ((sr / c) shl 16) or ((sg / c) shl 8) or (sb / c)
+            }
+        }
+        pasada(src, tmp, true)
+        pasada(tmp, src, false)
+        bmp.setPixels(src, 0, n, 0, 0, n, n)
+    }
+
     private fun particulas(f: SkinV2, p: PaletaV2, lienzo: Bitmap, idx: Int, mk: FloatArray?, radioCara: Float): Pair<List<Destello>, List<Faceta>> {
         val pt = f.particulas
         if (pt.cantidad <= 0.01f) return emptyList<Destello>() to emptyList()
