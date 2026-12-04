@@ -2,7 +2,6 @@ package com.rolesencia.diceroller.ui.mesa3d
 
 import android.graphics.Matrix
 import android.graphics.Paint
-import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -45,7 +44,6 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
 
     private val pintura = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; textSize = 70f }
     private val pinturaImagen = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    private val rayaNumero = RectF()
     private val matriz = Matrix()
     private val origen = floatArrayOf(-50f, -50f, 50f, -50f, 50f, 50f, -50f, 50f)
     private val destino = FloatArray(8)
@@ -214,28 +212,18 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
             else -> null
         }
         val tipografia = if (legendario) Tipografia.CLASICA else skin.tipografia
-        if (tipo == TipoDado.D4) {
-            // El d4 lleva un número junto a cada vértice: el de la cara opuesta a ese vértice.
-            cara.vertices.forEach { v ->
-                val haciaVertice = mundo[v] - centro
-                dibujarTexto(scope, camara, etiquetaCara(tipo, v, tipografia), centro + haciaVertice * 0.5f, haciaVertice.normalizado(),
-                    normal, inradio * 0.42f, tinta, tipografia, brilloTinta, contorno)
-            }
+        // Números con la misma regla que SkinV2 y el laboratorio (decisión de Lucas, 04/12).
+        if (!legendario || simbolos == null) {
+            pintorV2.dibujarNumeroClasico(scope, camara, tipo, i, cara.vertices.map { mundo[it] }, centro, normal,
+                tinta, tipografia, brilloTinta, contorno)
             return
         }
         val medioArista = (mundo[cara.vertices[0]] + mundo[cara.vertices[1]]) * 0.5f
         val radioInterno = (medioArista - centro).longitud
-        if (legendario && simbolos != null) {
-            val simbolo = SimboloLegendario.de(tipo.valoresCaras[i])
-            // Dorado: cada símbolo en su tono de siempre. Con otra skin, en su tinta (03/12).
-            val tono = if (dorado) lerp(Color.Black, SimbolosLegendarios.color(simbolo), 0.35f + 0.65f * luz) else tinta
-            dibujarSimbolo(scope, camara, simbolos.drawable(simbolo), centro, arriba, normal, radioInterno * 0.78f, tono)
-            return
-        }
-        val texto = etiquetaCara(tipo, i, tipografia)
-        if (texto.isEmpty()) return
-        val escala = radioInterno * when (cara.vertices.size) { 3 -> 0.75f; 4 -> 0.62f; else -> 0.6f }
-        dibujarTexto(scope, camara, texto, centro, arriba, normal, escala, tinta, tipografia, brilloTinta, contorno)
+        val simbolo = SimboloLegendario.de(tipo.valoresCaras[i])
+        // Dorado: cada símbolo en su tono de siempre. Con otra skin, en su tinta (03/12).
+        val tono = if (dorado) lerp(Color.Black, SimbolosLegendarios.color(simbolo), 0.35f + 0.65f * luz) else tinta
+        dibujarSimbolo(scope, camara, simbolos.drawable(simbolo), centro, arriba, normal, radioInterno * 0.78f, tono)
     }
 
     /** Degradado fijo al dado: del color de arriba (y local alta) al de abajo, iluminado. */
@@ -296,48 +284,6 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
             destino[2 * k + 1] = o.y
         }
         return matriz.setPolyToPoly(origen, 0, destino, 0, 4)
-    }
-
-    /** Texto deformado con la perspectiva de la cara; con resplandor o contorno si la skin lo pide. */
-    private fun dibujarTexto(
-        scope: DrawScope, camara: Camara, texto: String, centro: Vec3, arriba: Vec3, normal: Vec3, s: Float, color: Color,
-        tipografia: Tipografia, brillo: Color?, contorno: Color?
-    ) {
-        if (!prepararMatriz(camara, centro, arriba, normal, s)) return
-        pintura.typeface = Fuentes.de(tipografia)
-        pintura.textSize = when {
-            texto.length >= 4 -> 38f
-            texto.length == 3 -> 50f
-            else -> 70f
-        }
-        // El 6 y el 9 llevan una raya fina debajo en vez del punto (decisión de Lucas, 28/11).
-        val conRaya = texto.endsWith('.')
-        val cifra = texto.trimEnd('.')
-        if (conRaya) {
-            val kk = pintura.textSize / 100f
-            val alto = max(0.8f, 3.4f * kk); val ancho = min(44f * kk, 0.62f * pintura.measureText(cifra))
-            val medio = 25f + 8f * kk
-            rayaNumero.set(-ancho / 2f, medio - alto / 2f, ancho / 2f, medio + alto / 2f)
-        }
-        scope.drawIntoCanvas { canvas ->
-            val nativo = canvas.nativeCanvas
-            nativo.save()
-            nativo.concat(matriz)
-            if (contorno != null) {
-                pintura.style = Paint.Style.STROKE
-                pintura.strokeWidth = 9f
-                pintura.color = contorno.toArgb()
-                nativo.drawText(cifra, 0f, 25f, pintura)
-                if (conRaya) nativo.drawRect(rayaNumero, pintura)
-                pintura.style = Paint.Style.FILL
-            }
-            pintura.color = color.toArgb()
-            if (brillo != null) pintura.setShadowLayer(16f, 0f, 0f, brillo.toArgb())
-            nativo.drawText(cifra, 0f, 25f, pintura)
-            if (conRaya) nativo.drawRect(rayaNumero, pintura)
-            pintura.clearShadowLayer()
-            nativo.restore()
-        }
     }
 
     /** Símbolo vectorial deformado con la perspectiva de la cara, conservando su proporción. */

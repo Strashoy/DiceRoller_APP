@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import com.rolesencia.diceroller.domain.apariencia.ColorArgb
+import com.rolesencia.diceroller.domain.apariencia.NumerosV2
 import com.rolesencia.diceroller.domain.apariencia.PaletaV2
 import com.rolesencia.diceroller.domain.apariencia.RuidoV2.clamp
 import com.rolesencia.diceroller.domain.apariencia.RuidoV2.lerp
@@ -53,6 +54,7 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
     private val matriz = Matrix()
     private val capa = RectF()
     private val raya = RectF()
+    private val numerosClasicos = HashMap<Tipografia, NumerosV2>()
     private val comerBorde = PorterDuffXfermode(PorterDuff.Mode.DST_OUT)
     private val destino = FloatArray(8)
     private val origenTextura = floatArrayOf(0f, 0f, TexturasV2.T.toFloat(), 0f, TexturasV2.T.toFloat(), TexturasV2.T.toFloat(), 0f, TexturasV2.T.toFloat())
@@ -246,9 +248,6 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
         val arriba = direccionArriba(vertices, centro)
         val medioArista = (vertices[0] + vertices[1]) * 0.5f
         val radioInterno = (medioArista - centro).longitud
-        // Espacio real alrededor del centro: la distancia a la arista más cercana. En las caras regulares es lo
-        // mismo que la mitad de una arista; en la cometa del d10 y el d% es menos, y el número no se sale (04/12).
-        val radioCara = radioInscrito(vertices, centro)
 
         if (tipo == TipoDado.LEGENDARIO && simbolos != null) {
             val simbolo = simbolos.drawable(SimboloLegendario.de(valor))
@@ -262,26 +261,53 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
             return
         }
 
-        val tipografia = p.tipografia
+        dibujarCifras(scope, camara, tipo, i, vertices, centro, normal, p.tipografia, n, rel,
+            p.grosorContorno, p.contorno, f.cuerpo.brillo, Color(p.secundario).toArgb())
+    }
+
+    /**
+     * Números de las skins clásicas (y del creador de skins) con la misma regla que SkinV2 y el laboratorio,
+     * con los valores por defecto de la ficha (tamaño 0,18, margen 0,2, trazo 0,5). Decisión de Lucas (04/12):
+     * el número se ve igual en el laboratorio, en la mesa y en el creador.
+     * [contorno] null = sin borde; [brillo] = color del resplandor de Brillo nocturno.
+     */
+    fun dibujarNumeroClasico(
+        scope: DrawScope, camara: Camara, tipo: TipoDado, i: Int, vertices: List<Vec3>, centro: Vec3, normal: Vec3,
+        tinta: Color, tipografia: Tipografia, brillo: Color?, contorno: Color?
+    ) {
+        val n = numerosClasicos.getOrPut(tipografia) { NumerosV2(tipografia = tipografia.name) }
+        dibujarCifras(scope, camara, tipo, i, vertices, centro, normal, tipografia, n, tinta,
+            if (contorno != null) 0.5f else 0f, contorno?.toArgb()?.toLong()?.and(0xFFFFFFFFL),
+            if (brillo != null) 0.9f else 0f, (brillo ?: Color.Transparent).toArgb())
+    }
+
+    private fun dibujarCifras(
+        scope: DrawScope, camara: Camara, tipo: TipoDado, i: Int, vertices: List<Vec3>, centro: Vec3, normal: Vec3,
+        tipografia: Tipografia, n: NumerosV2, rel: Color, grosor: Float, contorno: Long?, brillo: Float, colorBrillo: Int
+    ) {
         texto.typeface = Fuentes.de(tipografia)
-        val tamano = if (tipo == TipoDado.D4) tamanoD4(tipografia, f) else tamanoNumeros(tipo, tipografia, f)
+        val tamano = if (tipo == TipoDado.D4) tamanoD4(tipografia, n) else tamanoNumeros(tipo, tipografia, n, grosor)
         if (tipo == TipoDado.D4) {
             // El d4 lleva un número junto a cada vértice: el de la cara opuesta a ese vértice.
             val inr = Poliedros.de(tipo).inradio
             Poliedros.de(tipo).caras[i].vertices.forEachIndexed { k, v ->
                 val haciaVertice = vertices[k] - centro
                 if (!prepararMatriz(camara, centro + haciaVertice * 0.5f, haciaVertice.normalizado(), normal, inr * 0.42f)) return@forEachIndexed
-                pintarCifra(scope, etiquetaCara(tipo, v, tipografia), tamano, rel, f, p)
+                pintarCifra(scope, etiquetaCara(tipo, v, tipografia), tamano, rel, n, grosor, contorno, brillo, colorBrillo)
             }
             return
         }
-        if (!prepararMatriz(camara, centro, arriba, normal, radioCara)) return
+        // Espacio real alrededor del centro: la distancia a la arista más cercana. En las caras regulares es lo
+        // mismo que la mitad de una arista; en la cometa del d10 y el d% es menos, y el número no se sale (04/12).
+        if (!prepararMatriz(camara, centro, direccionArriba(vertices, centro), normal, radioInscrito(vertices, centro))) return
         val etiqueta = etiquetaCara(tipo, i, tipografia)
-        if (etiqueta.isNotEmpty()) pintarCifra(scope, etiqueta, tamano, rel, f, p)
+        if (etiqueta.isNotEmpty()) pintarCifra(scope, etiqueta, tamano, rel, n, grosor, contorno, brillo, colorBrillo)
     }
 
-    private fun pintarCifra(scope: DrawScope, etiqueta: String, tamano: Float, rel: Color, f: SkinV2, p: PaletaV2) {
-        val n = f.numeros
+    private fun pintarCifra(
+        scope: DrawScope, etiqueta: String, tamano: Float, rel: Color,
+        n: NumerosV2, grosor: Float, contorno: Long?, brillo: Float, colorBrillo: Int
+    ) {
         // El 6 y el 9 llevan una raya fina debajo, no un punto (decisión de Lucas, 28/11, igual que el laboratorio).
         val conRaya = etiqueta.endsWith('.')
         val cifra = etiqueta.trimEnd('.')
@@ -303,16 +329,16 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
             texto.shader = null
             texto.clearShadowLayer()
             // Borde solo si se pide (decisión de Lucas, 28/11): color propio o blanco/negro según la tinta.
-            if (p.grosorContorno > 0.01f) {
-                val ancho = p.grosorContorno * 22f * k + max(0f, 2f * dT)
+            if (grosor > 0.01f) {
+                val ancho = grosor * 22f * k + max(0f, 2f * dT)
                 if (ancho > 0.3f) {
                     texto.style = Paint.Style.STROKE; texto.strokeWidth = ancho; texto.strokeJoin = Paint.Join.ROUND
-                    texto.color = (p.contorno ?: ColorArgb.tintaLegible(rel.toArgb().toLong() and 0xFFFFFFFFL)).toInt()
+                    texto.color = (contorno ?: ColorArgb.tintaLegible(rel.toArgb().toLong() and 0xFFFFFFFFL)).toInt()
                     nc.drawText(cifra, 0f, y, texto)
                     if (conRaya) nc.drawRect(raya, texto)
                 }
             }
-            if (f.cuerpo.brillo > 0.3f) texto.setShadowLayer(24f * f.cuerpo.brillo * k, 0f, 0f, Color(p.secundario).toArgb())
+            if (brillo > 0.3f) texto.setShadowLayer(24f * brillo * k, 0f, 0f, colorBrillo)
             texto.color = rel.toArgb()
             if (n.metal > 0.01f) { // tinta metálica: reflejo de un lado y sombra en el surco
                 val g = 55f * k
@@ -352,16 +378,11 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
     }
 
     /**
-     * Tamaño de letra único del dado, en unidades del cuadrado ±50 que cubre el círculo inscrito de la cara:
-     * se mide cada número posible y manda el que menos entra (con el margen y el borde). En el d6 la cifra
-     * llega como mucho al 62 % del lado (decisión de Lucas, 28/11).
-     */
-    /**
      * d4: la cifra mide el 22 % de la arista con el tamaño de siempre (0,18), como en un d4 real, y como mucho
      * el 30 % (04/12). Se dibuja en el cuadrado de ±50 que cubre inradio × 0,42 junto a cada vértice.
      */
-    private fun tamanoD4(tipografia: Tipografia, f: SkinV2): Float {
-        val t = f.numeros.tamano
+    private fun tamanoD4(tipografia: Tipografia, n: NumerosV2): Float {
+        val t = n.tamano
         return tamanos.getOrPut("D4|${tipografia.name}|$t") {
             texto.typeface = Fuentes.de(tipografia)
             texto.textSize = 100f
@@ -380,9 +401,12 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
         (d - e * (d dot e)).longitud
     }
 
-    private fun tamanoNumeros(tipo: TipoDado, tipografia: Tipografia, f: SkinV2): Float {
-        val n = f.numeros
-        val grosor = n.contornoGrosor ?: if (n.contorno) 0.5f else 0f
+    /**
+     * Tamaño de letra único del dado, en unidades del cuadrado ±50 que cubre el círculo inscrito de la cara:
+     * se mide cada número posible y manda el que menos entra (con el margen y el borde). En el d6 la cifra
+     * llega como mucho al 62 % del lado (decisión de Lucas, 28/11).
+     */
+    private fun tamanoNumeros(tipo: TipoDado, tipografia: Tipografia, n: NumerosV2, grosor: Float): Float {
         val clave = "${tipo.name}|${tipografia.name}|${n.tamano}|${n.margen}|$grosor"
         return tamanos.getOrPut(clave) {
             texto.typeface = Fuentes.de(tipografia)
