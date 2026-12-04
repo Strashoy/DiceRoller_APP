@@ -49,18 +49,46 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
     private val destino = FloatArray(8)
     private val pintorV2 = PintorV2(simbolos)
 
+    /**
+     * Sombra con la forma del dado (04/12, decisión de Lucas): cada vértice se proyecta al piso siguiendo
+     * la luz de las caras ([LUZ]) y se rellena el contorno. Así un d4 tira una sombra triangular y todas
+     * caen hacia el mismo lado, el contrario a la luz. El borde se suaviza con un trazo ancho y más claro,
+     * más ancho cuanto más alto está el dado.
+     */
     fun dibujarSombra(scope: DrawScope, camara: Camara, dado: DadoVisual) {
-        val radio = Poliedros.de(dado.dado.tipo).radio
+        val poli = Poliedros.de(dado.dado.tipo)
         val altura = dado.posicion.y
-        val piso = Vec3(dado.posicion.x + altura * 0.25f, 0f, dado.posicion.z - altura * 0.2f)
-        val centro = camara.proyectar(piso)
-        // Vista cenital (resultado): la sombra se ve redonda y casi toda tapada por el dado.
-        val cenital = camara.cenital
-        val r = camara.tamanoEnPantalla(piso, radio * (1.05f - 0.25f * cenital + altura * 0.04f))
-        val aplastado = 0.75f + 0.25f * cenital
+        val q = dado.orientacion
+        val puntos = poli.vertices.map { v ->
+            val p = dado.posicion + q.rotar(v)
+            val t = max(0f, p.y) / LUZ.y
+            camara.proyectar(Vec3(p.x - LUZ.x * t, 0f, p.z - LUZ.z * t))
+        }
+        val contorno = envolvente(puntos)
+        if (contorno.size < 3) return
+        val path = Path().apply {
+            contorno.forEachIndexed { k, o -> if (k == 0) moveTo(o.x, o.y) else lineTo(o.x, o.y) }
+            close()
+        }
         val alfa = (0.45f * (1f - altura / 25f)).coerceIn(0.05f, 0.45f) *
             if (dado.dado.skin.estilo == EstiloSkin.GEMA || (FichasV2.de(dado.dado.skin.id)?.cuerpo?.translucidez ?: 0f) > 0.3f) 0.6f else 1f
-        scope.drawOval(Color.Black.copy(alpha = alfa), topLeft = Offset(centro.x - r, centro.y - r * aplastado), size = Size(2 * r, 2f * aplastado * r))
+        val piso = Vec3(dado.posicion.x, 0f, dado.posicion.z)
+        val penumbra = camara.tamanoEnPantalla(piso, poli.radio * (0.18f + altura * 0.03f))
+        scope.drawPath(path, Color.Black.copy(alpha = alfa * 0.45f), style = Stroke(width = penumbra, join = StrokeJoin.Round))
+        scope.drawPath(path, Color.Black.copy(alpha = alfa * 0.75f))
+    }
+
+    /** Envolvente convexa (cadena monótona de Andrew). */
+    private fun envolvente(puntos: List<Offset>): List<Offset> {
+        val p = puntos.sortedWith(compareBy({ it.x }, { it.y }))
+        if (p.size < 3) return p
+        fun giro(o: Offset, a: Offset, b: Offset) = (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
+        val abajo = ArrayList<Offset>()
+        for (pt in p) { while (abajo.size >= 2 && giro(abajo[abajo.size - 2], abajo.last(), pt) <= 0f) abajo.removeAt(abajo.lastIndex); abajo.add(pt) }
+        val arriba = ArrayList<Offset>()
+        for (pt in p.asReversed()) { while (arriba.size >= 2 && giro(arriba[arriba.size - 2], arriba.last(), pt) <= 0f) arriba.removeAt(arriba.lastIndex); arriba.add(pt) }
+        abajo.removeAt(abajo.lastIndex); arriba.removeAt(arriba.lastIndex)
+        return abajo + arriba
     }
 
     /**
