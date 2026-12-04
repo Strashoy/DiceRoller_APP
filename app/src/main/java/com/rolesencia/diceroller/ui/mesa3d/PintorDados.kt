@@ -2,6 +2,7 @@ package com.rolesencia.diceroller.ui.mesa3d
 
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -44,6 +45,7 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
 
     private val pintura = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; textSize = 70f }
     private val pinturaImagen = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val rayaNumero = RectF()
     private val matriz = Matrix()
     private val origen = floatArrayOf(-50f, -50f, 50f, -50f, 50f, 50f, -50f, 50f)
     private val destino = FloatArray(8)
@@ -308,6 +310,15 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
             texto.length == 3 -> 50f
             else -> 70f
         }
+        // El 6 y el 9 llevan una raya fina debajo en vez del punto (decisión de Lucas, 28/11).
+        val conRaya = texto.endsWith('.')
+        val cifra = texto.trimEnd('.')
+        if (conRaya) {
+            val kk = pintura.textSize / 100f
+            val alto = max(0.8f, 3.4f * kk); val ancho = min(44f * kk, 0.62f * pintura.measureText(cifra))
+            val medio = 25f + 8f * kk
+            rayaNumero.set(-ancho / 2f, medio - alto / 2f, ancho / 2f, medio + alto / 2f)
+        }
         scope.drawIntoCanvas { canvas ->
             val nativo = canvas.nativeCanvas
             nativo.save()
@@ -316,12 +327,14 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
                 pintura.style = Paint.Style.STROKE
                 pintura.strokeWidth = 9f
                 pintura.color = contorno.toArgb()
-                nativo.drawText(texto, 0f, 25f, pintura)
+                nativo.drawText(cifra, 0f, 25f, pintura)
+                if (conRaya) nativo.drawRect(rayaNumero, pintura)
                 pintura.style = Paint.Style.FILL
             }
             pintura.color = color.toArgb()
             if (brillo != null) pintura.setShadowLayer(16f, 0f, 0f, brillo.toArgb())
-            nativo.drawText(texto, 0f, 25f, pintura)
+            nativo.drawText(cifra, 0f, 25f, pintura)
+            if (conRaya) nativo.drawRect(rayaNumero, pintura)
             pintura.clearShadowLayer()
             nativo.restore()
         }

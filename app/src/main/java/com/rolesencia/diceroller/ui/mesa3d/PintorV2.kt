@@ -52,6 +52,7 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
     private val texto = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
     private val matriz = Matrix()
     private val capa = RectF()
+    private val raya = RectF()
     private val comerBorde = PorterDuffXfermode(PorterDuff.Mode.DST_OUT)
     private val destino = FloatArray(8)
     private val origenTextura = floatArrayOf(0f, 0f, TexturasV2.T.toFloat(), 0f, TexturasV2.T.toFloat(), TexturasV2.T.toFloat(), 0f, TexturasV2.T.toFloat())
@@ -245,6 +246,9 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
         val arriba = direccionArriba(vertices, centro)
         val medioArista = (vertices[0] + vertices[1]) * 0.5f
         val radioInterno = (medioArista - centro).longitud
+        // Espacio real alrededor del centro: la distancia a la arista más cercana. En las caras regulares es lo
+        // mismo que la mitad de una arista; en la cometa del d10 y el d% es menos, y el número no se sale (04/12).
+        val radioCara = radioInscrito(vertices, centro)
 
         if (tipo == TipoDado.LEGENDARIO && simbolos != null) {
             val simbolo = simbolos.drawable(SimboloLegendario.de(valor))
@@ -260,7 +264,7 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
 
         val tipografia = p.tipografia
         texto.typeface = Fuentes.de(tipografia)
-        val tamano = tamanoNumeros(tipo, tipografia, f)
+        val tamano = if (tipo == TipoDado.D4) tamanoD4(tipografia, f) else tamanoNumeros(tipo, tipografia, f)
         if (tipo == TipoDado.D4) {
             // El d4 lleva un número junto a cada vértice: el de la cara opuesta a ese vértice.
             val inr = Poliedros.de(tipo).inradio
@@ -271,16 +275,25 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
             }
             return
         }
-        if (!prepararMatriz(camara, centro, arriba, normal, radioInterno)) return
+        if (!prepararMatriz(camara, centro, arriba, normal, radioCara)) return
         val etiqueta = etiquetaCara(tipo, i, tipografia)
         if (etiqueta.isNotEmpty()) pintarCifra(scope, etiqueta, tamano, rel, f, p)
     }
 
     private fun pintarCifra(scope: DrawScope, etiqueta: String, tamano: Float, rel: Color, f: SkinV2, p: PaletaV2) {
         val n = f.numeros
+        // El 6 y el 9 llevan una raya fina debajo, no un punto (decisión de Lucas, 28/11, igual que el laboratorio).
+        val conRaya = etiqueta.endsWith('.')
+        val cifra = etiqueta.trimEnd('.')
         texto.textSize = tamano
-        texto.getTextBounds(etiqueta, 0, etiqueta.length, caja)
+        texto.getTextBounds(cifra, 0, cifra.length, caja)
         val y = -(caja.top + caja.bottom) / 2f
+        if (conRaya) {
+            val kk = tamano / 100f
+            val alto = max(0.8f, 3.4f * kk); val ancho = min(44f * kk, 0.62f * texto.measureText(cifra))
+            val medio = y + caja.bottom + 8f * kk
+            raya.set(-ancho / 2f, medio - alto / 2f, ancho / 2f, medio + alto / 2f)
+        }
         val k = tamano / 92f
         val dT = (n.trazo - 0.5f) * 2f * (if (n.trazo < 0.5f) 3f else 5f) * k
         scope.drawIntoCanvas { canvas ->
@@ -295,7 +308,8 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
                 if (ancho > 0.3f) {
                     texto.style = Paint.Style.STROKE; texto.strokeWidth = ancho; texto.strokeJoin = Paint.Join.ROUND
                     texto.color = (p.contorno ?: ColorArgb.tintaLegible(rel.toArgb().toLong() and 0xFFFFFFFFL)).toInt()
-                    nc.drawText(etiqueta, 0f, y, texto)
+                    nc.drawText(cifra, 0f, y, texto)
+                    if (conRaya) nc.drawRect(raya, texto)
                 }
             }
             if (f.cuerpo.brillo > 0.3f) texto.setShadowLayer(24f * f.cuerpo.brillo * k, 0f, 0f, Color(p.secundario).toArgb())
@@ -309,22 +323,26 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
             // Trazo: por encima de 0,5 engorda la cifra; por debajo la adelgaza: se dibuja en una capa aparte
             // y se le come el borde (destination-out), como en el laboratorio.
             if (dT < -0.05f) {
-                val mitad = texto.measureText(etiqueta) / 2f; val pad = 12f * k
-                capa.set(-mitad - pad, y + caja.top - pad, mitad + pad, y + caja.bottom + pad)
+                val mitad = texto.measureText(cifra) / 2f; val pad = 12f * k
+                capa.set(-mitad - pad, y + caja.top - pad, mitad + pad, y + caja.bottom + pad + 20f * k)
                 val n0 = nc.saveLayer(capa, null)
+                val sombreado = texto.shader
                 texto.style = Paint.Style.FILL
-                nc.drawText(etiqueta, 0f, y, texto)
+                nc.drawText(cifra, 0f, y, texto)
                 texto.shader = null; texto.clearShadowLayer()
                 texto.style = Paint.Style.STROKE; texto.strokeWidth = -2f * dT; texto.strokeJoin = Paint.Join.ROUND
                 texto.xfermode = comerBorde
-                nc.drawText(etiqueta, 0f, y, texto)
+                nc.drawText(cifra, 0f, y, texto)
                 texto.xfermode = null
+                texto.style = Paint.Style.FILL; texto.shader = sombreado
+                if (conRaya) nc.drawRect(raya, texto)
                 nc.restoreToCount(n0)
             } else {
                 if (dT > 0.05f) {
                     texto.style = Paint.Style.FILL_AND_STROKE; texto.strokeWidth = 2f * dT; texto.strokeJoin = Paint.Join.ROUND
                 } else texto.style = Paint.Style.FILL
-                nc.drawText(etiqueta, 0f, y, texto)
+                nc.drawText(cifra, 0f, y, texto)
+                if (conRaya) { texto.style = Paint.Style.FILL; nc.drawRect(raya, texto) }
             }
             texto.shader = null
             texto.clearShadowLayer()
@@ -338,6 +356,30 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
      * se mide cada número posible y manda el que menos entra (con el margen y el borde). En el d6 la cifra
      * llega como mucho al 62 % del lado (decisión de Lucas, 28/11).
      */
+    /**
+     * d4: la cifra mide el 22 % de la arista con el tamaño de siempre (0,18), como en un d4 real, y como mucho
+     * el 30 % (04/12). Se dibuja en el cuadrado de ±50 que cubre inradio × 0,42 junto a cada vértice.
+     */
+    private fun tamanoD4(tipografia: Tipografia, f: SkinV2): Float {
+        val t = f.numeros.tamano
+        return tamanos.getOrPut("D4|${tipografia.name}|$t") {
+            texto.typeface = Fuentes.de(tipografia)
+            texto.textSize = 100f
+            texto.getTextBounds("4", 0, 1, caja)
+            val factor = if (t <= 0.18f) lerp(0.42f, 0.58f, t / 0.18f) else lerp(0.58f, 1f, (t - 0.18f) / 0.82f)
+            val arista = 2f * kotlin.math.sqrt(6f)                 // arista del tetraedro regular, en inradios
+            val alto = arista * min(0.30f, 0.22f * factor / 0.58f)  // alto de la cifra, en inradios
+            100f * (alto / (0.42f / 50f)) / caja.height().coerceAtLeast(1)
+        }
+    }
+
+    /** Distancia del centro de la cara a su arista más cercana. */
+    private fun radioInscrito(vertices: List<Vec3>, centro: Vec3): Float = vertices.indices.minOf { k ->
+        val a = vertices[k]; val b = vertices[(k + 1) % vertices.size]
+        val e = (b - a).normalizado(); val d = centro - a
+        (d - e * (d dot e)).longitud
+    }
+
     private fun tamanoNumeros(tipo: TipoDado, tipografia: Tipografia, f: SkinV2): Float {
         val n = f.numeros
         val grosor = n.contornoGrosor ?: if (n.contorno) 0.5f else 0f
