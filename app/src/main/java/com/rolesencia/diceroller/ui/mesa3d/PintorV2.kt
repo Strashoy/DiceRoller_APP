@@ -425,7 +425,10 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
                 maximo = min(maximo, s)
             }
             val t = n.tamano
-            val factor = if (t <= 0.18f) lerp(0.42f, 0.58f, t / 0.18f) else lerp(0.58f, 1f, (t - 0.18f) / 0.82f)
+            // Opción B (Lucas, 05/12): el d20 lleva el número al máximo que entra en su cara, sin importar `tamano`.
+            // Sus caras son triángulos chicos y tienen que entrar "18" y "20": con el factor común quedaba más chico que en los otros dados.
+            val factor = if (tipo == TipoDado.D20) 1f
+                else if (t <= 0.18f) lerp(0.42f, 0.58f, t / 0.18f) else lerp(0.58f, 1f, (t - 0.18f) / 0.82f)
             maximo * factor
         }
     }
