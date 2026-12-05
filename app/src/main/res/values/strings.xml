@@ -169,7 +169,7 @@
     <string name="ui_con_ventaja">con ventaja</string>
     <string name="ui_con_desventaja">con desventaja</string>
     <string name="ui_dados">Dados</string>
-    <string name="ui_desc_dados">Dados y skins: %1$d en la mesa</string>
+    <string name="ui_desc_dados">Dados y sets: %1$d en la mesa</string>
     <string name="ui_desc_sistema">Sistema de juego: %1$s</string>
     <string name="ui_desc_donde_se_lanza">Dónde se lanza: %1$s</string>
     <string name="ui_bandeja">Bandeja</string>
@@ -329,7 +329,7 @@
     <string name="pro_sin_producto">No disponible por ahora</string>
 
     <!-- Tanda 4b: selector de skins -->
-    <string name="ui_crear_skin">+  Crear skin</string>
+    <string name="ui_crear_skin">+  Crear set</string>
     <string name="ui_elegi_color">Elegí el color de los dados</string>
     <string name="cat_por_tipo">Un color por tipo de dado</string>
     <string name="cat_clasicos">Colores clásicos</string>
@@ -343,7 +343,7 @@
     <string name="ui_ficha_importada">Ficha importada</string>
     <string name="ui_ficha_invalida">En el portapapeles no hay una ficha dadodice.skin/2 válida</string>
     <!-- Hoja del selector de skins (05/12) -->
-    <string name="hs_titulo">Skin de los dados</string>
+    <string name="hs_titulo">Set de dados</string>
     <string name="hs_del_sistema">De este sistema</string>
     <string name="hs_colores">Colores</string>
     <string name="hs_otros_sistemas">Otros sistemas</string>
@@ -351,10 +351,10 @@
     <string name="hs_usar">✓ Usar</string>
     <string name="hs_probar">Probar</string>
     <string name="hs_en_uso">En uso</string>
-    <string name="hs_boton">Skin</string>
-    <string name="hs_boton_de">Skin de %1$s</string>
+    <string name="hs_boton">Set</string>
+    <string name="hs_boton_de">Set de %1$s</string>
     <string name="fam_letras">Letras</string>
-    <string name="cat_personalizadas">Mis skins</string>
+    <string name="cat_personalizadas">Mis sets</string>
 
     <!-- Tanda 4b: licencias -->
     <string name="lic_intro">Dado Dice usa mecánicas de juegos publicados con licencias abiertas. Estos son sus avisos, tal como los piden esas licencias.</string>
@@ -579,9 +579,9 @@
     <string name="cr_pestana_ideas">Ideas</string>
     <string name="cr_pestana_imagen">Imagen</string>
     <string name="cr_pestana_opciones">Opciones</string>
-    <string name="cr_mi_skin_n">Mi skin %1$d</string>
-    <string name="cr_mi_skin">Mi skin</string>
-    <string name="cr_titulo">Creador de skins</string>
+    <string name="cr_mi_skin_n">Mi set %1$d</string>
+    <string name="cr_mi_skin">Mi set</string>
+    <string name="cr_titulo">Creador de sets</string>
     <string name="cr_nombre">Nombre</string>
     <string name="cr_contraste">Contraste de los números: %1$s · %2$s</string>
     <string name="cr_contraste_bien">se leen bien</string>
@@ -598,14 +598,14 @@
     <string name="cr_imagen_ayuda">Elegí una foto y tocá sus colores, o usá la paleta entera.</string>
     <string name="cr_elegir_imagen">Elegir imagen</string>
     <string name="cr_paleta_imagen">la paleta de la imagen</string>
-    <string name="cr_opciones_ayuda">Son de la mesa, no de la skin: se aplican al instante.</string>
+    <string name="cr_opciones_ayuda">Son de la mesa, no del set: se aplican al instante.</string>
     <string name="cr_especial">Agregar como especial</string>
     <string name="cr_especial_detalle">Riesgo, Miedo, Estrés… (aristas rojas)</string>
-    <string name="cr_skins_sistema">Skins del sistema de juego</string>
+    <string name="cr_skins_sistema">Sets del sistema de juego</string>
     <string name="cr_skins_sistema_detalle">Riesgo · Esperanza y Miedo…</string>
     <string name="cr_aplicaste">Aplicaste «%1$s».</string>
-    <string name="cr_usa_pro">  Usa algo Pro: sin Pro queda con candado en «Mis skins».</string>
-    <string name="cr_guardar_skin">Guardar skin</string>
+    <string name="cr_usa_pro">  Usa algo Pro: sin Pro queda con candado en «Mis sets».</string>
+    <string name="cr_guardar_skin">Guardar set</string>
     <string name="cr_guardar_color">Guardar este color</string>
     <string name="cr_tono">Tono</string>
     <string name="cr_saturacion">Saturación</string>
