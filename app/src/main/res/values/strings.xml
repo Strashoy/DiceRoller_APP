@@ -342,6 +342,12 @@
     <string name="ui_importar_ficha">Importar ficha del portapapeles (debug)</string>
     <string name="ui_ficha_importada">Ficha importada</string>
     <string name="ui_ficha_invalida">En el portapapeles no hay una ficha dadodice.skin/2 válida</string>
+    <!-- Hoja del selector de skins (05/12) -->
+    <string name="hs_titulo">Skin de los dados</string>
+    <string name="hs_del_sistema">De este sistema</string>
+    <string name="hs_colores">Colores</string>
+    <string name="hs_otros_sistemas">Otros sistemas</string>
+    <string name="fam_letras">Letras</string>
     <string name="cat_personalizadas">Mis skins</string>
 
     <!-- Tanda 4b: licencias -->

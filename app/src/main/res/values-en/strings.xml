@@ -329,6 +329,12 @@
     <string name="ui_importar_ficha">Import card from clipboard (debug)</string>
     <string name="ui_ficha_importada">Card imported</string>
     <string name="ui_ficha_invalida">The clipboard has no valid dadodice.skin/2 card</string>
+    <!-- Hoja del selector de skins (05/12) -->
+    <string name="hs_titulo">Dice skin</string>
+    <string name="hs_del_sistema">For this system</string>
+    <string name="hs_colores">Colors</string>
+    <string name="hs_otros_sistemas">Other systems</string>
+    <string name="fam_letras">Lettering</string>
     <string name="cat_personalizadas">My skins</string>
 
     <!-- Tanda 4b: licencias -->

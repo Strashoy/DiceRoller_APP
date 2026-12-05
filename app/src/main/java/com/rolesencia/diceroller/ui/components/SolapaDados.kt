@@ -90,6 +90,8 @@ fun SolapaDados(
     onToggleEspecial: () -> Unit,
     /** Los dados que usa el sistema (03/12); los que ya están en la mesa se muestran igual. */
     tipos: List<TipoDado>,
+    /** El sistema activo, para poner sus skins arriba en el selector. */
+    sistemaId: String,
     onAgregar: (TipoDado) -> Unit,
     onQuitar: (TipoDado) -> Unit,
     onElegirSkin: (SkinDado) -> Unit,
@@ -260,6 +262,7 @@ fun SolapaDados(
                     skinActual = skinActual,
                     personalizadas = skinsPersonalizadas,
                     habilitado = habilitado,
+                    sistemaId = sistemaId,
                     onElegir = onElegirSkin,
                     onCrear = onCrearSkin,
                     onEditar = onEditarSkin,

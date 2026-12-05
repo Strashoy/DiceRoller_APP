@@ -111,24 +111,17 @@ fun MuestraSkin(skin: SkinDado, tamano: Dp = 26.dp) {
     }
 }
 
-/** Muestra de la lista con un candado chico en la esquina cuando la skin necesita Pro. */
-@Composable
-private fun MuestraConCandado(skin: SkinDado, conCandado: Boolean) {
-    Box {
-        MuestraSkin(skin, 24.dp)
-        if (conCandado) Candado(Modifier.align(Alignment.BottomEnd).offset(x = 4.dp, y = 4.dp))
-    }
-}
-
 /**
- * Desplegable de la solapa: elige la skin de los dados (repinta también los que ya están en la mesa).
- * Arriba, el botón para crear una skin; las opciones de la mesa están en el creador, pestaña Opciones (29/11).
+ * Botón de la solapa con la skin elegida: abre [HojaSkins] (selector nuevo, opción B, 05/12).
+ * Antes era un desplegable con las 85 skins en una columna.
  */
 @Composable
 fun SelectorSkin(
     skinActual: SkinDado,
     personalizadas: List<SkinDado>,
     habilitado: Boolean,
+    /** El sistema activo: sus skins van arriba y las de los demás, plegadas al final. */
+    sistemaId: String,
     onElegir: (SkinDado) -> Unit,
     onCrear: () -> Unit,
     onEditar: (SkinDado) -> Unit,
@@ -137,93 +130,30 @@ fun SelectorSkin(
     bloqueada: (SkinDado) -> Boolean = { false }
 ) {
     var abierto by remember { mutableStateOf(false) }
-    Box {
-        Column(
-            Modifier
-                .clickable(enabled = habilitado) { abierto = true }
-                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
-                .padding(horizontal = 8.dp, vertical = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                MuestraSkin(skinActual)
-                Text(" ▾", color = DoradoLegendario)
-            }
-            Text(skinActual.nombreVisible(), fontSize = 11.sp, color = Ivory, textAlign = TextAlign.Center, maxLines = 2)
+    Column(
+        Modifier
+            .clickable(enabled = habilitado) { abierto = true }
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            MuestraSkin(skinActual)
+            Text(" ▾", color = DoradoLegendario)
         }
-
-        DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
-            // Un botón que se ve botón (revisión del 29/11): antes era un ítem dorado igual a los títulos.
-            OutlinedButton(
-                onClick = { abierto = false; onCrear() },
-                border = BorderStroke(1.dp, DoradoLegendario),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
-            ) { Text(stringResource(R.string.ui_crear_skin), color = DoradoLegendario, fontWeight = FontWeight.Bold) }
-            // Las opciones de la mesa (especial, skins del sistema) viven en el creador, pestaña Opciones (29/11).
-            val grupos = listOf(
-                CategoriaSkin.PERSONALIZADAS to personalizadas,
-                CategoriaSkin.POR_TIPO to listOf(CatalogoSkins.POR_TIPO) + CatalogoSkins.setsPorTipo,
-                CategoriaSkin.CLASICOS to CatalogoSkins.clasicos,
-                CategoriaSkin.ESPECIALES to CatalogoSkins.especiales,
-                CategoriaSkin.GEMAS to CatalogoSkins.gemas,
-                CategoriaSkin.METALES to CatalogoSkins.metales,
-                CategoriaSkin.TEMATICOS to CatalogoSkins.tematicos,
-                CategoriaSkin.SISTEMA to CatalogoSkins.porSistema
-            ) + if (BuildConfig.DEBUG) listOf(CategoriaSkin.LABORATORIO to FichasV2.laboratorio) else emptyList()
-            // Solo en debug (03/12): pegar una ficha del Laboratorio de dados y verla al instante.
-            if (BuildConfig.DEBUG) {
-                val contexto = LocalContext.current
-                TextButton(
-                    onClick = {
-                        val portapapeles = contexto.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        val texto = portapapeles.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(contexto)?.toString()
-                        val id = texto?.let { CargadorFichas.importar(contexto, it) }
-                        Toast.makeText(contexto, if (id != null) R.string.ui_ficha_importada else R.string.ui_ficha_invalida, Toast.LENGTH_SHORT).show()
-                        if (id != null) { abierto = false; onElegir(CatalogoSkins.porId(id)) }
-                    },
-                    modifier = Modifier.padding(horizontal = 12.dp)
-                ) { Text(stringResource(R.string.ui_importar_ficha), color = DoradoLegendario, fontSize = 12.sp) }
-            }
-            Text(
-                stringResource(R.string.ui_elegi_color),
-                fontSize = 11.sp, color = Ivory.copy(alpha = 0.6f),
-                modifier = Modifier.padding(start = 16.dp, top = 8.dp)
-            )
-            grupos.filter { it.second.isNotEmpty() }.forEach { (categoria, skins) ->
-                HorizontalDivider()
-                Text(
-                    stringResource(resCategoria(categoria)),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = DoradoLegendario,
-                    modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 2.dp)
-                )
-                skins.forEach { skin ->
-                    val conCandado = bloqueada(skin)
-                    DropdownMenuItem(
-                        leadingIcon = { MuestraConCandado(skin, conCandado) },
-                        text = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    skin.nombreVisible(),
-                                    fontWeight = if (skin.id == skinActual.id) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (conCandado) Ivory.copy(alpha = 0.6f) else Color.Unspecified,
-                                    modifier = Modifier.width(120.dp)
-                                )
-                                if (skin.esPersonalizada) {
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("✎", modifier = Modifier.clickable { abierto = false; onEditar(skin) }.padding(8.dp))
-                                    Text("✕", color = Color(0xFFFF5252), modifier = Modifier.clickable { onBorrar(skin) }.padding(8.dp))
-                                }
-                            }
-                        },
-                        trailingIcon = { if (skin.id == skinActual.id) Text("✓", color = DoradoLegendario) },
-                        onClick = { abierto = false; onElegir(skin) }
-                    )
-                }
-            }
-        }
+        Text(skinActual.nombreVisible(), fontSize = 11.sp, color = Ivory, textAlign = TextAlign.Center, maxLines = 2)
     }
+    if (abierto) HojaSkins(
+        skinActual = skinActual,
+        personalizadas = personalizadas,
+        sistemaId = sistemaId,
+        bloqueada = bloqueada,
+        onElegir = onElegir,
+        onCrear = onCrear,
+        onEditar = onEditar,
+        onBorrar = onBorrar,
+        onCerrar = { abierto = false }
+    )
 }
 
 /** El título de cada grupo del selector, en el idioma de la app. */

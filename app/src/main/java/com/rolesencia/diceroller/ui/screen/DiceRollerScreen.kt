@@ -553,6 +553,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
             especial = state.especialSiguiente,
             nombreEspecial = state.sistema.nombreEspecial?.texto(),
             tipos = state.sistema.tiposDeDado,
+            sistemaId = state.sistema.id,
             onToggleEspecial = viewModel::toggleEspecialSiguiente,
             onAgregar = viewModel::agregarDado,
             onQuitar = viewModel::quitarUnoDeTipo,
