@@ -338,8 +338,8 @@
     <string name="hs_usar">✓ Use</string>
     <string name="hs_probar">Try it</string>
     <string name="hs_en_uso">In use</string>
-    <string name="hs_boton">Skin ›</string>
-    <string name="hs_boton_de">%1$s skin ›</string>
+    <string name="hs_boton">Skin</string>
+    <string name="hs_boton_de">%1$s skin</string>
     <string name="fam_letras">Lettering</string>
     <string name="cat_personalizadas">My skins</string>
 

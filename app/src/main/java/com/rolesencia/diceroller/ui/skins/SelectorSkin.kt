@@ -14,6 +14,7 @@ import com.rolesencia.diceroller.domain.dados.RolDado
 import com.rolesencia.diceroller.ui.mesa3d.IconoDado3D
 import kotlinx.coroutines.delay
 import kotlin.math.PI
+import androidx.compose.ui.text.style.TextOverflow
 import com.rolesencia.diceroller.ui.theme.LocalAcento
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.platform.LocalContext
@@ -177,6 +178,8 @@ fun SelectorSkin(
     val acento = LocalAcento.current
     Column(
         Modifier
+            // Ancho fijo de la solapa: un nombre largo pasa a dos líneas en vez de ensanchar el botón.
+            .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .clickable(enabled = habilitado) { onAbrir(); abierto = true }
             .border(
@@ -187,19 +190,14 @@ fun SelectorSkin(
             .padding(horizontal = 6.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconoDado3D(
-                TipoDado.D20, RolDado.NORMAL, Modifier.size(26.dp),
-                skin = vuelta?.first ?: skinActual, giro = vuelta?.second ?: 0f
-            )
-            Spacer(Modifier.width(4.dp))
-            Text(
-                if (etiquetaEspecial == null) stringResource(R.string.hs_boton)
-                else stringResource(R.string.hs_boton_de, etiquetaEspecial),
-                color = acento, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 2
-            )
-        }
-        Text(skinActual.nombreVisible(), fontSize = 11.sp, color = Ivory, textAlign = TextAlign.Center, maxLines = 2)
+        val etiqueta = if (etiquetaEspecial == null) stringResource(R.string.hs_boton)
+            else stringResource(R.string.hs_boton_de, etiquetaEspecial)
+        val dado = vuelta?.first ?: skinActual
+        val giro = vuelta?.second ?: 0f
+        // Como las tarjetas de dados de la solapa: el dado arriba y el texto abajo (forma B, 05/12).
+        IconoDado3D(TipoDado.D20, RolDado.NORMAL, Modifier.size(32.dp), skin = dado, giro = giro)
+        Text(etiqueta, color = acento, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(skinActual.nombreVisible(), fontSize = 11.sp, lineHeight = 13.sp, color = Ivory, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
     if (abierto) HojaSkins(
         skinActual = skinActual,
