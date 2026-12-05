@@ -14,6 +14,7 @@ import com.rolesencia.diceroller.domain.dados.RolDado
 import com.rolesencia.diceroller.ui.mesa3d.IconoDado3D
 import kotlinx.coroutines.delay
 import kotlin.math.PI
+import com.rolesencia.diceroller.ui.theme.LocalAcento
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.platform.LocalContext
 import com.rolesencia.diceroller.BuildConfig
@@ -124,7 +125,7 @@ fun MuestraSkin(skin: SkinDado, tamano: Dp = 26.dp) {
 
 /**
  * Botón de la solapa con la skin elegida: abre [HojaSkins] (selector nuevo, opción B, 05/12).
- * Desde el 05/12 (ideas 1 + 4 de las maquetas): un mini d20 con la skin y "Skin ›" en dorado.
+ * Desde el 05/12 (ideas 1 + 4 de las maquetas): un mini d20 con la skin y "Skin ›" en el acento del ambiente.
  * Cada vez que la solapa termina de abrirse, el d20 da una vuelta pasando por cuatro skins y frena en la tuya;
  * y hasta el primer toque el borde late, como el atajo de Historial.
  */
@@ -172,15 +173,17 @@ fun SelectorSkin(
         animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "latido"
     )
     val late = resaltar && habilitado && !sinAnimar
+    // Mismo acento y fondo que las tarjetas del carrusel con su contador: violeta en el castillo, naranja en la madera…
+    val acento = LocalAcento.current
     Column(
         Modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(14.dp))
             .clickable(enabled = habilitado) { onAbrir(); abierto = true }
             .border(
-                BorderStroke(if (late) 2.dp else 1.5.dp, DoradoLegendario.copy(alpha = if (late) latido else 1f)),
-                RoundedCornerShape(12.dp)
+                BorderStroke(if (late) 2.dp else 1.5.dp, acento.copy(alpha = if (late) latido else 0.7f)),
+                RoundedCornerShape(14.dp)
             )
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f))
+            .background(Color.Black.copy(alpha = 0.35f))
             .padding(horizontal = 6.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -193,7 +196,7 @@ fun SelectorSkin(
             Text(
                 if (etiquetaEspecial == null) stringResource(R.string.hs_boton)
                 else stringResource(R.string.hs_boton_de, etiquetaEspecial),
-                color = DoradoLegendario, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 2
+                color = acento, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 2
             )
         }
         Text(skinActual.nombreVisible(), fontSize = 11.sp, color = Ivory, textAlign = TextAlign.Center, maxLines = 2)
