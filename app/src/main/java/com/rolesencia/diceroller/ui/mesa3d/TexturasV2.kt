@@ -281,13 +281,21 @@ object TexturasV2 {
             for (x in 0 until tam) {
                 val u = (x + 0.5f) * invTam
                 val du = (2f * u - 1f) * m.radio
-                if (!m.contiene(du, dv, margenPoligono)) continue
+                val dentro = m.contiene(du, dv, margenPoligono)
+                if (!dentro && mk == null) continue
 
                 // Punto del dado bajo este píxel (local, en radios): X a la derecha, Y arriba, Z hacia afuera.
                 val X = (m.centro.x + m.derecha.x * du + m.arriba.x * dv) * k3d
                 val Y = (m.centro.y + m.derecha.y * du + m.arriba.y * dv) * k3d
                 val Z = (m.centro.z + m.derecha.z * du + m.arriba.z * dv) * k3d
                 val px0 = X; val py0 = -Y
+                if (!dentro) {
+                    // Paridad exacta con el Laboratorio en skins con núcleo (`mk != null`): preserva `mk.sum()` y la densidad de partículas.
+                    val dd = sqrt(px0 * px0 + py0 * py0) + (fbm(px0 * 2.2f + 3.1f, py0 * 2.2f + 8.4f, Z * 2.2f, seed + 71) - 0.5f) * 0.25f
+                    val sup = lv + (fbm(px0 * 3f + 1.3f, 4.2f, Z * 3f, seed + 73) - 0.5f) * 0.18f
+                    mk!![filaOff + x] = smooth(rc + 0.04f, rc - 0.04f, dd) * smooth(sup - 0.03f, sup + 0.03f, py0)
+                    continue
+                }
                 val rr0 = clamp(sqrt(X * X + Y * Y))
 
                 var tt = when (cb.degradadoModo) {
