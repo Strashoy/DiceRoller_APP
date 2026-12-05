@@ -57,7 +57,8 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
     private val numerosClasicos = HashMap<Tipografia, NumerosV2>()
     private val comerBorde = PorterDuffXfermode(PorterDuff.Mode.DST_OUT)
     private val destino = FloatArray(8)
-    private val origenTextura = floatArrayOf(0f, 0f, TexturasV2.T.toFloat(), 0f, TexturasV2.T.toFloat(), TexturasV2.T.toFloat(), 0f, TexturasV2.T.toFloat())
+    private val origen128 = floatArrayOf(0f, 0f, TexturasV2.T.toFloat(), 0f, TexturasV2.T.toFloat(), TexturasV2.T.toFloat(), 0f, TexturasV2.T.toFloat())
+    private val origen64 = floatArrayOf(0f, 0f, TexturasV2.T_ICONO.toFloat(), 0f, TexturasV2.T_ICONO.toFloat(), TexturasV2.T_ICONO.toFloat(), 0f, TexturasV2.T_ICONO.toFloat())
     private val origenTexto = floatArrayOf(-50f, -50f, 50f, -50f, 50f, 50f, -50f, 50f)
     private val caja = Rect()
     private val tamanos = HashMap<String, Float>()
@@ -66,7 +67,8 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
 
     fun dibujar(
         scope: DrawScope, camara: Camara, dado: DadoVisual, id: String, f: SkinV2,
-        destacado: Boolean, acento: Color, escalaTrazo: Float
+        destacado: Boolean, acento: Color, escalaTrazo: Float,
+        esIcono: Boolean = false, estatico: Boolean = false
     ) {
         TexturasV2.listas.intValue   // leerlo en el dibujo: cuando llega una textura nueva, Compose redibuja
         val tipo = dado.dado.tipo
@@ -76,7 +78,16 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
         val q = dado.orientacion
         val mundo = poli.vertices.map { dado.posicion + q.rotar(it) }
         val pantalla = mundo.map { camara.proyectar(it) }
-        val caras = TexturasV2.caras(id, f, tipo)
+        val normalesMundo = poli.caras.map { q.rotar(it.normal) }
+        val centrosMundo = poli.caras.map { dado.posicion + q.rotar(it.centro) }
+        val visibles = poli.caras.indices.filter { i -> ((camara.ojo - centrosMundo[i]) dot normalesMundo[i]) > 0f }
+        val caras = TexturasV2.caras(
+            id = id,
+            ficha = f,
+            tipo = tipo,
+            tamano = if (esIcono) TexturasV2.T_ICONO else TexturasV2.T,
+            soloCaras = if (esIcono && estatico) visibles else null
+        )
         val especial = dado.dado.rol == RolDado.ESPECIAL
         val esm = cb.esmerilado
 
@@ -110,13 +121,10 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
             }
         }
 
-        val kLuz = Sombreado.escalaLuz(poli.caras.map { q.rotar(it.normal) }.filterIndexed { i, n ->
-            ((camara.ojo - (dado.posicion + q.rotar(poli.caras[i].centro))) dot n) > 0f
-        })
-        poli.caras.forEachIndexed { i, cara ->
-            val normal = q.rotar(cara.normal)
-            val centro = dado.posicion + q.rotar(cara.centro)
-            if (((camara.ojo - centro) dot normal) <= 0f) return@forEachIndexed
+        val kLuz = Sombreado.escalaLuz(visibles.map { normalesMundo[it] })
+        for (i in visibles) {
+            val normal = normalesMundo[i]
+            val centro = centrosMundo[i]
             val path = camino(i)
             val vista = (camara.ojo - centro).normalizado()
             val medio = (LUZ + vista).normalizado()
@@ -126,7 +134,7 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
             val spec = max(0f, normal dot medio) * (1f - plana)
             // "Ángulo de la luz" del laboratorio: acá cambia con la orientación de la cara.
             val th = (normal dot medio) * 4f + normal.x * 2f + normal.z * 3f
-            val cv = caras?.get(i)
+            val cv = caras?.getOrNull(i)
 
             // Cuadrado de la textura en pantalla.
             val m = TexturasV2.marcosDe(tipo)[i]
@@ -136,7 +144,9 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
             listOf(c - der + arr, c + der + arr, c + der - arr, c - der - arr).forEachIndexed { k, v ->
                 camara.proyectar(v).let { destino[2 * k] = it.x; destino[2 * k + 1] = it.y }
             }
-            val conMatriz = matriz.setPolyToPoly(origenTextura, 0, destino, 0, 4)
+            val tamTex = cv?.cuerpo?.width ?: TexturasV2.T
+            val origen = if (tamTex == TexturasV2.T_ICONO) origen64 else origen128
+            val conMatriz = matriz.setPolyToPoly(origen, 0, destino, 0, 4)
 
             scope.drawIntoCanvas { canvas ->
                 val nc = canvas.nativeCanvas
@@ -177,7 +187,7 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
                 if (cv != null && conMatriz) {
                     nc.save()
                     nc.concat(matriz)
-                    val t = TexturasV2.T.toFloat()
+                    val t = tamTex.toFloat()
                     // 6. Brillo metálico: una franja clara en diagonal.
                     if (cb.metal > 0.05f) {
                         val a = cb.metal * (0.1f + 0.3f * spec.pow(10))

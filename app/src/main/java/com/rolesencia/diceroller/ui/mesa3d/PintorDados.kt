@@ -97,10 +97,13 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
     /** Trazo de unión y extremos redondeados: en las esquinas agudas el pico se come el contorno vecino ("puntas triples"). */
     private fun trazo(ancho: Float) = Stroke(width = ancho, join = StrokeJoin.Round, cap = StrokeCap.Round)
 
-    fun dibujarDado(scope: DrawScope, camara: Camara, dado: DadoVisual, destacado: Boolean, acento: Color = Color(0xFFFFD700)) {
+    fun dibujarDado(
+        scope: DrawScope, camara: Camara, dado: DadoVisual, destacado: Boolean,
+        acento: Color = Color(0xFFFFD700), esIcono: Boolean = false, estatico: Boolean = false
+    ) {
         // SkinV2 (03/12): si la skin tiene ficha del laboratorio, la dibuja el motor nuevo.
         FichasV2.de(dado.dado.skin.id)?.let { ficha ->
-            pintorV2.dibujar(scope, camara, dado, dado.dado.skin.id, ficha, destacado, acento, escalaTrazo(scope.size.width))
+            pintorV2.dibujar(scope, camara, dado, dado.dado.skin.id, ficha, destacado, acento, escalaTrazo(scope.size.width), esIcono, estatico)
             return
         }
         val tipo = dado.dado.tipo

@@ -1,7 +1,5 @@
 package com.rolesencia.diceroller.domain.apariencia
 
-import kotlin.math.floor
-
 /**
  * Ruido con semilla del motor SkinV2, portado del Laboratorio de dados (03/12).
  *
@@ -17,6 +15,12 @@ object RuidoV2 {
         return t * t * (3 - 2 * t)
     }
 
+    /** Piso entero rápido en el bucle caliente (evita `Math.floor(Double)` por cada octava de ruido). */
+    private fun piso(v: Float): Int {
+        val i = v.toInt()
+        return if (v < i) i - 1 else i
+    }
+
     /** Hash entero → 0..1 (el mismo mezclador del laboratorio, con un eje más). */
     fun hash(x: Int, y: Int, z: Int, s: Int): Float {
         var h = x * 374761393 + y * 668265263 + z * 1440662683 + s * 982451653
@@ -26,7 +30,7 @@ object RuidoV2 {
     }
 
     fun ruido(x: Float, y: Float, z: Float, s: Int): Float {
-        val xi = floor(x).toInt(); val yi = floor(y).toInt(); val zi = floor(z).toInt()
+        val xi = piso(x); val yi = piso(y); val zi = piso(z)
         val fx = x - xi; val fy = y - yi; val fz = z - zi
         val u = fx * fx * (3 - 2 * fx); val v = fy * fy * (3 - 2 * fy); val w = fz * fz * (3 - 2 * fz)
         val a = lerp(lerp(hash(xi, yi, zi, s), hash(xi + 1, yi, zi, s), u), lerp(hash(xi, yi + 1, zi, s), hash(xi + 1, yi + 1, zi, s), u), v)

@@ -184,6 +184,8 @@ fun SolapaDados(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
+                // Con la solapa cerrada no se componen los íconos fuera de pantalla (evita encolar texturas V2).
+                if (progreso > 0.01f) {
                 val rol = if (especial) RolDado.ESPECIAL else RolDado.NORMAL
                 // Orden ascendente de arriba hacia abajo: d4, d6, d8, d10, d12, d20, d%, dF y el Legendario.
                 tiposVisibles(pool, tipos).forEachIndexed { i, tipo ->
@@ -229,6 +231,7 @@ fun SolapaDados(
                         }
                         Text(if (tipo == TipoDado.LEGENDARIO) "Legendario" else tipo.etiqueta, color = Ivory, fontSize = 12.sp)
                     }
+                }
                 }
             }
             // Skins: con qué colores se agregan los dados. Abajo, donde llega el pulgar (antes estaba

@@ -41,7 +41,7 @@ fun IconoDado3D(
     Canvas(modifier) {
         val camara = Camara(Vec3(0f, 6f, 5f), Vec3.CERO)
         camara.ajustar(vertices, size.width, size.height, margen = size.minDimension * 0.06f)
-        pintor.dibujarDado(this, camara, dado, destacado = false)
+        pintor.dibujarDado(this, camara, dado, destacado = false, esIcono = true, estatico = (giro == 0f))
     }
 }
 
