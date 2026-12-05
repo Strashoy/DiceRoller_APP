@@ -1,5 +1,7 @@
 package com.rolesencia.diceroller.domain.apariencia
 
+import com.rolesencia.diceroller.domain.dados.TipoDado
+
 /**
  * Una familia del selector: una idea (material o efecto) con sus variantes de color.
  * [estilo] null = "Letras" (sólidas que se distinguen por la tipografía).
@@ -39,4 +41,17 @@ object SelectorCatalogo {
 
     /** La familia de una skin de Efectos, para abrir el selector con esa familia desplegada. */
     fun familiaDe(skin: SkinDado): FamiliaSkin? = familias.firstOrNull { f -> f.variantes.any { it.id == skin.id } }
+
+    /**
+     * El dado con el que se muestra cada skin en el selector: el que más se tira en el sistema
+     * (Lucas, 05/12: "ves la skin en el dado que vas a tirar"). Sin uno en particular, el d20.
+     */
+    fun dadoPrincipal(sistemaId: String): TipoDado = when (sistemaId) {
+        "pbta", "fitd", "shadowrun", "shadowrun_edge", "yze" -> TipoDado.D6
+        "v5", "wod", "cofd", "exalted", "coc", "ironsworn" -> TipoDado.D10
+        "daggerheart" -> TipoDado.D12
+        "fate" -> TipoDado.FATE
+        "rolesencia" -> TipoDado.LEGENDARIO
+        else -> TipoDado.D20
+    }
 }

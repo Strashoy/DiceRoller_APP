@@ -32,6 +32,10 @@ class MainActivity : ComponentActivity() {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
         CargadorFichas.cargar(applicationContext)   // SkinV2: antes de que la mesa lea su skin
+        // Solo debug (05/12): imágenes de todas las skins para la página de curaduría del Grimorio.
+        if (BuildConfig.DEBUG && intent.getBooleanExtra("exportar_curaduria", false)) {
+            Thread { com.rolesencia.diceroller.ui.mesa3d.ExportadorCuraduria.exportar(applicationContext) }.start()
+        }
         splashScreen.setKeepOnScreenCondition { viewModel.uiState.value.estaCargando }
         enableEdgeToEdge()
         setContent {

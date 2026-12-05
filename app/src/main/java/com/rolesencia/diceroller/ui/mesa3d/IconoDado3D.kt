@@ -43,7 +43,7 @@ fun IconoDado3D(
 }
 
 /** Máximo arriba (en el d4, el máximo en el vértice superior) y un giro de 30° para que se vean los lados. */
-private fun orientacionIcono(tipo: TipoDado): Quat {
+internal fun orientacionIcono(tipo: TipoDado): Quat {
     val indiceMax = tipo.valoresCaras.indexOf(tipo.maximo)
     return (Quat.desdeEjeAngulo(Vec3.ARRIBA, 0.52f) * LectorCara.orientacionParaCara(tipo, indiceMax)).normalizado()
 }

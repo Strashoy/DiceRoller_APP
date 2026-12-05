@@ -334,6 +334,10 @@
     <string name="hs_del_sistema">For this system</string>
     <string name="hs_colores">Colors</string>
     <string name="hs_otros_sistemas">Other systems</string>
+    <string name="hs_combinaciones">Combinations</string>
+    <string name="hs_usar">✓ Use</string>
+    <string name="hs_probar">Try it</string>
+    <string name="hs_en_uso">In use</string>
     <string name="fam_letras">Lettering</string>
     <string name="cat_personalizadas">My skins</string>
 

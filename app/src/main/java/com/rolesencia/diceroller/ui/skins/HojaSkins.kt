@@ -5,25 +5,26 @@ import android.content.Context
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -44,12 +45,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rolesencia.diceroller.BuildConfig
 import com.rolesencia.diceroller.R
 import com.rolesencia.diceroller.data.CargadorFichas
 import com.rolesencia.diceroller.domain.apariencia.CatalogoSkins
+import com.rolesencia.diceroller.domain.apariencia.CategoriaSkin
 import com.rolesencia.diceroller.domain.apariencia.EstiloSkin
 import com.rolesencia.diceroller.domain.apariencia.FamiliaSkin
 import com.rolesencia.diceroller.domain.apariencia.FichasV2
@@ -64,12 +67,14 @@ import com.rolesencia.diceroller.ui.theme.Ivory
 import com.rolesencia.pro.ui.Candado
 
 /**
- * Hoja del selector de skins (opción B de la poda, decidida por Lucas el 05/12):
- * hoja inferior; las familias de Efectos en grilla con el dado 3D; tocar una familia abre sus
- * variantes como chips debajo de su fila; elegir una skin cierra la hoja (una Pro abre el probador).
- * El orden de los bloques sale de [SelectorCatalogo].
+ * Hoja del selector de skins (opción B de la poda; decisiones de Lucas del 05/12):
+ * - cada opción se ve como el dado principal del sistema en 3D ([SelectorCatalogo.dadoPrincipal]);
+ *   los sets de "Un color por tipo", como un trío d6-d12-d20;
+ * - Efectos: una fila por familia, con todas sus variantes a la vista;
+ * - tocar un dado solo lo marca; la barra fija de abajo lo confirma con "✓ Usar" (una Pro dice
+ *   "Probar" y abre el probador). Cerrar la hoja sin confirmar no cambia nada.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HojaSkins(
     skinActual: SkinDado,
@@ -82,99 +87,187 @@ fun HojaSkins(
     onBorrar: (SkinDado) -> Unit,
     onCerrar: () -> Unit
 ) {
-    val elegir: (SkinDado) -> Unit = { onCerrar(); onElegir(it) }
-    var familiaAbierta by remember { mutableStateOf(SelectorCatalogo.familiaDe(skinActual)?.id) }
+    val dado = SelectorCatalogo.dadoPrincipal(sistemaId)
+    var marcada by remember { mutableStateOf(skinActual) }
     val otros = SelectorCatalogo.deOtrosSistemas(sistemaId)
     var otrosAbiertos by remember { mutableStateOf(otros.any { it.id == skinActual.id }) }
+    val marcar: (SkinDado) -> Unit = { marcada = it }
 
     ModalBottomSheet(
         onDismissRequest = onCerrar,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surfaceVariant
     ) {
-        LazyColumn(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-            item {
-                TituloHoja(stringResource(R.string.hs_titulo))
-                OutlinedButton(
-                    onClick = { onCerrar(); onCrear() },
-                    border = BorderStroke(1.dp, DoradoLegendario),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
-                ) { Text(stringResource(R.string.ui_crear_skin), color = DoradoLegendario, fontWeight = FontWeight.Bold) }
-                if (BuildConfig.DEBUG) BotonImportarFicha(onImportada = elegir)
-            }
-
-            val delSistema = SelectorCatalogo.delSistema(sistemaId)
-            if (delSistema.isNotEmpty()) item {
-                TituloBloque(R.string.hs_del_sistema)
-                FlowRow(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    delSistema.forEach { FichaDado3D(it, it.nombreVisible(), it.id == skinActual.id, bloqueada(it)) { elegir(it) } }
+        Column(Modifier.fillMaxHeight(0.92f)) {
+            LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+                item {
+                    TituloHoja(stringResource(R.string.hs_titulo))
+                    OutlinedButton(
+                        onClick = { onCerrar(); onCrear() },
+                        border = BorderStroke(1.dp, DoradoLegendario),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                    ) { Text(stringResource(R.string.ui_crear_skin), color = DoradoLegendario, fontWeight = FontWeight.Bold) }
+                    if (BuildConfig.DEBUG) BotonImportarFicha(onImportada = marcar)
                 }
+
+                val delSistema = SelectorCatalogo.delSistema(sistemaId)
+                if (delSistema.isNotEmpty()) {
+                    item { TituloBloque(R.string.hs_del_sistema) }
+                    grilla(delSistema, 4, dado, marcada, bloqueada, marcar)
+                }
+                if (personalizadas.isNotEmpty()) {
+                    item { TituloBloque(R.string.cat_personalizadas) }
+                    grilla(personalizadas, 4, dado, marcada, bloqueada, marcar)
+                }
+
+                item { TituloBloque(R.string.cat_por_tipo) }
+                grilla(SelectorCatalogo.porTipo, 3, dado, marcada, bloqueada, marcar, trio = true)
+
+                item { TituloBloque(R.string.hs_colores) }
+                grilla(SelectorCatalogo.colores, 5, dado, marcada, bloqueada, marcar)
+                item { TituloBloque(R.string.hs_combinaciones) }
+                grilla(SelectorCatalogo.combinaciones, 5, dado, marcada, bloqueada, marcar)
+
+                item { TituloBloque(R.string.cat_especiales) }
+                SelectorCatalogo.familias.forEach { f ->
+                    item(key = "fam_" + f.id) { SubtituloFamilia(nombreFamilia(f)) }
+                    grilla(f.variantes, 4, dado, marcada, bloqueada, marcar, clave = f.id)
+                }
+
+                if (otros.isNotEmpty()) {
+                    item {
+                        Text(
+                            stringResource(R.string.hs_otros_sistemas) + if (otrosAbiertos) "  ▾" else "  ▸",
+                            fontSize = 13.sp, fontWeight = FontWeight.Bold, color = DoradoLegendario,
+                            modifier = Modifier.fillMaxWidth().clickable { otrosAbiertos = !otrosAbiertos }
+                                .padding(horizontal = 16.dp, vertical = 14.dp)
+                        )
+                    }
+                    if (otrosAbiertos) grilla(otros, 4, dado, marcada, bloqueada, marcar)
+                }
+
+                if (BuildConfig.DEBUG && FichasV2.laboratorio.isNotEmpty()) {
+                    item { TituloBloque(R.string.cat_laboratorio) }
+                    grilla(FichasV2.laboratorio, 4, dado, marcada, bloqueada, marcar)
+                }
+                item { Spacer(Modifier.size(16.dp)) }
             }
 
-            if (personalizadas.isNotEmpty()) item {
-                TituloBloque(R.string.cat_personalizadas)
-                personalizadas.forEach { skin ->
-                    Row(
-                        Modifier.fillMaxWidth().clickable { elegir(skin) }.padding(horizontal = 16.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        MuestraMarcada(skin, skin.id == skinActual.id, bloqueada(skin), 32)
-                        Text(skin.nombreVisible(), color = Ivory, modifier = Modifier.weight(1f).padding(start = 12.dp))
-                        Text("✎", color = Ivory, modifier = Modifier.clickable { onCerrar(); onEditar(skin) }.padding(12.dp))
-                        Text("✕", color = Color(0xFFFF5252), modifier = Modifier.clickable { onBorrar(skin) }.padding(12.dp))
+            HorizontalDivider()
+            BarraConfirmar(
+                skin = marcada, dado = dado, esLaActual = marcada.id == skinActual.id,
+                conCandado = bloqueada(marcada),
+                onUsar = { onCerrar(); onElegir(marcada) },
+                onEditar = { onCerrar(); onEditar(marcada) },
+                onBorrar = { onBorrar(marcada); marcada = skinActual }
+            )
+        }
+    }
+}
+
+/** Una fila de la lista por cada fila de la grilla: así la hoja solo dibuja los dados que se ven. */
+private fun LazyListScope.grilla(
+    skins: List<SkinDado>, columnas: Int, dado: TipoDado, marcada: SkinDado,
+    bloqueada: (SkinDado) -> Boolean, onMarcar: (SkinDado) -> Unit,
+    trio: Boolean = false, clave: String? = null
+) {
+    skins.chunked(columnas).forEachIndexed { i, fila ->
+        item(key = clave?.let { "$it#$i" } ?: fila.first().id + "#fila") {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+                fila.forEach { skin ->
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
+                        TarjetaDado(skin, dado, skin.id == marcada.id, bloqueada(skin), trio) { onMarcar(skin) }
                     }
                 }
-            }
-
-            item {
-                TituloBloque(R.string.cat_por_tipo)
-                FilaChips(SelectorCatalogo.porTipo, skinActual, bloqueada, elegir)
-            }
-
-            item {
-                TituloBloque(R.string.hs_colores)
-                GrillaColores(SelectorCatalogo.colores, skinActual, elegir)
-                Spacer(Modifier.height(8.dp))
-                FilaChips(SelectorCatalogo.combinaciones, skinActual, bloqueada, elegir)
-            }
-
-            item { TituloBloque(R.string.cat_especiales) }
-            SelectorCatalogo.familias.chunked(4).forEach { fila ->
-                item(key = fila.first().id) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-                        fila.forEach { f ->
-                            val muestra = f.variantes.firstOrNull { it.id == skinActual.id } ?: f.variantes.first()
-                            Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
-                                FichaDado3D(
-                                    muestra, nombreFamilia(f),
-                                    marcada = f.id == familiaAbierta,
-                                    conCandado = f.variantes.all(bloqueada)
-                                ) { familiaAbierta = if (familiaAbierta == f.id) null else f.id }
-                            }
-                        }
-                        repeat(4 - fila.size) { Spacer(Modifier.weight(1f)) }
-                    }
-                    fila.firstOrNull { it.id == familiaAbierta }?.let { f ->
-                        FilaChips(f.variantes, skinActual, bloqueada, elegir)
-                    }
-                }
-            }
-
-            if (otros.isNotEmpty()) item {
-                Text(
-                    stringResource(R.string.hs_otros_sistemas) + if (otrosAbiertos) "  ▾" else "  ▸",
-                    fontSize = 13.sp, fontWeight = FontWeight.Bold, color = DoradoLegendario,
-                    modifier = Modifier.fillMaxWidth().clickable { otrosAbiertos = !otrosAbiertos }
-                        .padding(horizontal = 16.dp, vertical = 14.dp)
-                )
-                if (otrosAbiertos) FilaChips(otros, skinActual, bloqueada, elegir)
-            }
-
-            if (BuildConfig.DEBUG && FichasV2.laboratorio.isNotEmpty()) item {
-                TituloBloque(R.string.cat_laboratorio)
-                FilaChips(FichasV2.laboratorio, skinActual, bloqueada, elegir)
+                repeat(columnas - fila.size) { Spacer(Modifier.weight(1f)) }
             }
         }
+    }
+}
+
+/** El dado con la skin (o el trío, para los sets), el nombre debajo y un marco dorado si está marcado. */
+@Composable
+private fun TarjetaDado(skin: SkinDado, dado: TipoDado, marcada: Boolean, conCandado: Boolean, trio: Boolean, onClick: () -> Unit) {
+    val nombre = skin.nombreVisible()
+    Column(
+        Modifier
+            .padding(2.dp)
+            .then(if (marcada) Modifier.border(2.dp, DoradoLegendario, RoundedCornerShape(10.dp)) else Modifier)
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp, horizontal = 2.dp)
+            .semantics { contentDescription = nombre },
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(Modifier.size(if (trio) 64.dp else 52.dp)) {
+            if (trio) Trio(skin) else IconoDado3D(dado, RolDado.NORMAL, Modifier.size(52.dp), skin)
+            if (conCandado) Candado(Modifier.align(Alignment.BottomEnd))
+        }
+        Text(
+            nombre, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 2, textAlign = TextAlign.Center,
+            color = if (conCandado) Ivory.copy(alpha = 0.7f) else Ivory,
+            fontWeight = if (marcada) FontWeight.Bold else FontWeight.Normal
+        )
+    }
+}
+
+/** Un set de "Un color por tipo": d6, d12 y d20 superpuestos, cada uno con su color. */
+@Composable
+private fun Trio(skin: SkinDado) {
+    Box(Modifier.size(64.dp)) {
+        IconoDado3D(TipoDado.D6, RolDado.NORMAL, Modifier.size(34.dp).offset(0.dp, 26.dp), skin)
+        IconoDado3D(TipoDado.D12, RolDado.NORMAL, Modifier.size(36.dp).offset(28.dp, 24.dp), skin)
+        IconoDado3D(TipoDado.D20, RolDado.NORMAL, Modifier.size(40.dp).offset(12.dp, 0.dp), skin)
+    }
+}
+
+/** La barra fija de abajo: el dado marcado, su nombre y "✓ Usar" o "Probar". */
+@Composable
+private fun BarraConfirmar(
+    skin: SkinDado, dado: TipoDado, esLaActual: Boolean, conCandado: Boolean,
+    onUsar: () -> Unit, onEditar: () -> Unit, onBorrar: () -> Unit
+) {
+    Row(
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant)
+            .navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(48.dp)) {
+            if (skin.categoria == CategoriaSkin.POR_TIPO) Trio48(skin) else IconoDado3D(dado, RolDado.NORMAL, Modifier.size(48.dp), skin)
+        }
+        Text(
+            skin.nombreVisible(), color = Ivory, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+            maxLines = 2, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
+        )
+        if (skin.esPersonalizada) {
+            Text("✎", color = Ivory, fontSize = 18.sp, modifier = Modifier.clickable(onClick = onEditar).padding(10.dp))
+            Text("✕", color = Color(0xFFFF5252), fontSize = 18.sp, modifier = Modifier.clickable(onClick = onBorrar).padding(10.dp))
+        }
+        Button(
+            onClick = onUsar,
+            enabled = !esLaActual || conCandado,
+            colors = ButtonDefaults.buttonColors(containerColor = DoradoLegendario, contentColor = Color.Black)
+        ) {
+            Text(
+                stringResource(
+                    when {
+                        conCandado -> R.string.hs_probar
+                        esLaActual -> R.string.hs_en_uso
+                        else -> R.string.hs_usar
+                    }
+                ),
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+@Composable
+private fun Trio48(skin: SkinDado) {
+    Box(Modifier.size(48.dp)) {
+        IconoDado3D(TipoDado.D6, RolDado.NORMAL, Modifier.size(26.dp).offset(0.dp, 20.dp), skin)
+        IconoDado3D(TipoDado.D12, RolDado.NORMAL, Modifier.size(28.dp).offset(20.dp, 18.dp), skin)
+        IconoDado3D(TipoDado.D20, RolDado.NORMAL, Modifier.size(30.dp).offset(9.dp, 0.dp), skin)
     }
 }
 
@@ -183,8 +276,13 @@ private fun TituloBloque(@StringRes texto: Int) {
     Text(
         stringResource(texto).uppercase(),
         fontSize = 12.sp, fontWeight = FontWeight.Bold, color = DoradoLegendario,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp)
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp)
     )
+}
+
+@Composable
+private fun SubtituloFamilia(texto: String) {
+    Text(texto, fontSize = 12.sp, color = Ivory.copy(alpha = 0.8f), modifier = Modifier.padding(start = 16.dp, top = 8.dp))
 }
 
 @Composable
@@ -202,96 +300,7 @@ private fun nombreFamilia(f: FamiliaSkin): String = stringResource(
     }
 )
 
-/** El d20 en 3D con la skin, el nombre debajo y un aro dorado si está marcada. */
-@Composable
-private fun FichaDado3D(skin: SkinDado, nombre: String, marcada: Boolean, conCandado: Boolean, onClick: () -> Unit) {
-    Column(
-        Modifier.width(76.dp).clickable(onClick = onClick).padding(vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            Modifier.size(60.dp).then(
-                if (marcada) Modifier.border(2.dp, DoradoLegendario, RoundedCornerShape(12.dp)) else Modifier
-            )
-        ) {
-            IconoDado3D(TipoDado.D20, RolDado.NORMAL, Modifier.size(60.dp).padding(4.dp), skin)
-            if (conCandado) Candado(Modifier.align(Alignment.BottomEnd))
-        }
-        Text(
-            nombre, fontSize = 11.sp, color = Ivory, textAlign = TextAlign.Center, maxLines = 2,
-            lineHeight = 13.sp, modifier = Modifier.padding(top = 2.dp)
-        )
-    }
-}
-
-/** Muestra circular con aro dorado si es la elegida y candado si es Pro. */
-@Composable
-private fun MuestraMarcada(skin: SkinDado, marcada: Boolean, conCandado: Boolean, tamano: Int) {
-    Box {
-        Box(
-            Modifier.size((tamano + 6).dp).then(
-                if (marcada) Modifier.border(2.dp, DoradoLegendario, CircleShape) else Modifier
-            ),
-            contentAlignment = Alignment.Center
-        ) { MuestraSkin(skin, tamano.dp) }
-        if (conCandado) Candado(Modifier.align(Alignment.BottomEnd).offset(x = 2.dp, y = 2.dp))
-    }
-}
-
-/** Fila de chips (muestra + nombre) que salta de línea. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun FilaChips(skins: List<SkinDado>, actual: SkinDado, bloqueada: (SkinDado) -> Boolean, onElegir: (SkinDado) -> Unit) {
-    FlowRow(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        skins.forEach { skin ->
-            val marcada = skin.id == actual.id
-            Row(
-                Modifier
-                    .border(1.dp, if (marcada) DoradoLegendario else Ivory.copy(alpha = 0.25f), RoundedCornerShape(20.dp))
-                    .clickable { onElegir(skin) }
-                    .padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                MuestraMarcada(skin, false, bloqueada(skin), 28)
-                Text(
-                    skin.nombreVisible(), fontSize = 13.sp,
-                    color = if (bloqueada(skin)) Ivory.copy(alpha = 0.6f) else Ivory,
-                    fontWeight = if (marcada) FontWeight.Bold else FontWeight.Normal,
-                    modifier = Modifier.padding(start = 6.dp)
-                )
-            }
-        }
-    }
-}
-
-/** La grilla de colores: 5 columnas, muestra y nombre chico. Todas gratis. */
-@Composable
-private fun GrillaColores(colores: List<SkinDado>, actual: SkinDado, onElegir: (SkinDado) -> Unit) {
-    Column(Modifier.padding(horizontal = 8.dp)) {
-        colores.chunked(5).forEach { fila ->
-            Row(Modifier.fillMaxWidth()) {
-                fila.forEach { skin ->
-                    val nombre = skin.nombreVisible()
-                    Column(
-                        Modifier.weight(1f).clickable { onElegir(skin) }.padding(vertical = 4.dp)
-                            .semantics { contentDescription = nombre },
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        MuestraMarcada(skin, skin.id == actual.id, false, 36)
-                        Text(nombre, fontSize = 10.sp, color = Ivory, textAlign = TextAlign.Center, maxLines = 2, lineHeight = 12.sp)
-                    }
-                }
-                repeat(5 - fila.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
-    }
-}
-
-/** Solo en debug (03/12): pegar una ficha del Laboratorio de dados y verla al instante. */
+/** Solo en debug (03/12): pegar una ficha del Laboratorio de dados y marcarla. */
 @Composable
 private fun BotonImportarFicha(onImportada: (SkinDado) -> Unit) {
     val contexto = LocalContext.current
@@ -306,3 +315,4 @@ private fun BotonImportarFicha(onImportada: (SkinDado) -> Unit) {
         modifier = Modifier.padding(horizontal = 16.dp)
     ) { Text(stringResource(R.string.ui_importar_ficha), color = DoradoLegendario, fontSize = 12.sp) }
 }
+

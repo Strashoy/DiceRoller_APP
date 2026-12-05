@@ -3,6 +3,8 @@ package com.rolesencia.diceroller.domain
 import com.rolesencia.diceroller.domain.apariencia.CatalogoSkins
 import com.rolesencia.diceroller.domain.apariencia.EstiloSkin
 import com.rolesencia.diceroller.domain.apariencia.SelectorCatalogo
+import com.rolesencia.diceroller.domain.dados.TipoDado
+import com.rolesencia.diceroller.domain.reglas.CatalogoSistemas
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -41,5 +43,14 @@ class SelectorCatalogoTest {
         assertEquals(listOf("v5_normal", "v5_hambre"), propias)
         assertTrue(SelectorCatalogo.deOtrosSistemas("v5").none { it.id in propias })
         assertTrue(SelectorCatalogo.delSistema("d20").isEmpty())
+    }
+
+    /** El dado de muestra es uno que el sistema usa (Lucas, 05/12). */
+    @Test fun el_dado_principal_es_del_sistema() {
+        CatalogoSistemas.todos.forEach { s ->
+            assertTrue(s.id, SelectorCatalogo.dadoPrincipal(s.id) in s.tiposDeDado)
+        }
+        assertEquals(TipoDado.D20, SelectorCatalogo.dadoPrincipal("d20"))
+        assertEquals(TipoDado.LEGENDARIO, SelectorCatalogo.dadoPrincipal("rolesencia"))
     }
 }
