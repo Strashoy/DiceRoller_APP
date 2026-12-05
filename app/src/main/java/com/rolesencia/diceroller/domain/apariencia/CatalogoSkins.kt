@@ -69,15 +69,12 @@ object CatalogoSkins {
         s("negro", "Negro", CLASICOS, 0xFF1C1C1CL, BLANCO),
         s("gris", "Gris", CLASICOS, 0xFF616161L, BLANCO),
         s("rojo", "Rojo", CLASICOS, 0xFFC62828L, BLANCO),
-        s("granate", "Granate", CLASICOS, 0xFF7B1E2BL, BLANCO),
         s("naranja", "Naranja", CLASICOS, 0xFFF57C00L, NEGRO),
         s("amarillo", "Amarillo", CLASICOS, 0xFFF9D71CL, NEGRO),
         s("lima", "Verde lima", CLASICOS, 0xFF9CCC65L, NEGRO),
         s("verde", "Verde", CLASICOS, 0xFF2E7D32L, BLANCO),
-        s("bosque", "Verde bosque", CLASICOS, 0xFF1B5E20L, BLANCO),
         s("turquesa", "Turquesa", CLASICOS, 0xFF26A69AL, NEGRO),
         s("celeste", "Celeste", CLASICOS, 0xFF4FC3F7L, NEGRO),
-        s("azul", "Azul", CLASICOS, 0xFF1565C0L, BLANCO),
         s("marino", "Azul marino", CLASICOS, 0xFF1A237EL, BLANCO),
         s("violeta", "Violeta", CLASICOS, 0xFF6A1B9AL, BLANCO),
         s("lavanda", "Lavanda", CLASICOS, 0xFFB39DDBL, NEGRO),
@@ -93,17 +90,13 @@ object CatalogoSkins {
         s("zafiro", "Zafiro", GEMAS, 0xFF0F52BAL, BLANCO, 0xFF06275AL),
         s("amatista", "Amatista", GEMAS, 0xFF7E57C2L, BLANCO, 0xFF3E2370L),
         s("topacio", "Topacio", GEMAS, 0xFFFFC87CL, NEGRO, 0xFFB07A2AL),
-        s("onix", "Ónix", GEMAS, 0xFF0B0B0BL, BLANCO, 0xFF5A5A5AL),
-        s("perla", "Perla", GEMAS, 0xFFEDE7E0L, NEGRO, 0xFFB8AFA4L),
         s("jade", "Jade", GEMAS, 0xFF00A86BL, NEGRO, 0xFF00573AL),
-        s("aguamarina", "Aguamarina", GEMAS, 0xFF7FFFD4L, NEGRO, 0xFF2E9C7FL),
-        s("citrino", "Citrino", GEMAS, 0xFFE4D00AL, NEGRO, 0xFF8A7C00L)
+        s("aguamarina", "Aguamarina", GEMAS, 0xFF7FFFD4L, NEGRO, 0xFF2E9C7FL)
     )
 
     val metales: List<SkinDado> = listOf(
         s("oro", "Oro", METALES, 0xFFD4AF37L, NEGRO, 0xFF8C6D1FL),
         s("plata", "Plata", METALES, 0xFFC0C0C0L, NEGRO, 0xFF7A7A7AL),
-        s("bronce", "Bronce", METALES, 0xFFCD7F32L, NEGRO, 0xFF7A4A1AL),
         s("cobre", "Cobre", METALES, 0xFFB87333L, NEGRO, 0xFF6E4019L),
         s("oro_rosa", "Oro rosa", METALES, 0xFFB76E79L, NEGRO, 0xFF6E3A42L),
         s("hierro", "Hierro", METALES, 0xFF434B4DL, BLANCO, 0xFF1F2324L)
@@ -112,7 +105,6 @@ object CatalogoSkins {
     /** Combinaciones con tinta de color: siguen cumpliendo el contraste mínimo. */
     val tematicos: List<SkinDado> = listOf(
         s("rolesencia", "Leyenda", TEMATICOS, 0xFF0D1B2AL, 0xFFFFD700L, 0xFFFFA000L),
-        s("vampiro", "Vampiro", TEMATICOS, 0xFF120A0AL, 0xFFFF5252L, 0xFF5C0000L),
         s("hielo", "Hielo", TEMATICOS, 0xFFE3F2FDL, 0xFF0D47A1L, 0xFF90CAF9L),
         s("fuego", "Fuego", TEMATICOS, 0xFFFF6F00L, 0xFF2B0A00L, 0xFFB71C1CL),
         s("elfico", "Bosque élfico", TEMATICOS, 0xFF1B5E20L, 0xFFE6C35CL, 0xFF0B2E0FL),
@@ -192,8 +184,28 @@ object CatalogoSkins {
 
     val predefinidas: List<SkinDado> = listOf(POR_TIPO) + setsPorTipo + clasicos + especiales + gemas + metales + tematicos + porSistema
 
-    /** Busca entre las predefinidas y las del usuario; si no existe, vuelve a "Por tipo". */
-    fun porId(id: String?, personalizadas: List<SkinDado> = emptyList()): SkinDado =
-        predefinidas.firstOrNull { it.id == id } ?: personalizadas.firstOrNull { it.id == id }
+    /**
+     * Reducción primaria del catálogo (05/12, Lucas; análisis en el Grimorio, `2026-12-04-dado-dice-poda-de-skins.md` §4.1 y §4.3).
+     * Estas skins casi repetían a otra (ΔE2000 < 10 en el cuerpo, o el mismo nombre) y dejan de verse en el selector.
+     * Su id viejo sigue funcionando: la skin activa, `skin_especial` y lo guardado pasan a usar la que queda.
+     * Todas eran gratis y la que queda también. Pergamino no se junta con Pergamino antiguo: ese usa la tipografía
+     * Antigua, que es Pro fuera de Fate, y le pondría candado a quien hoy la usa gratis.
+     */
+    val alias: Map<String, String> = mapOf(
+        "perla" to "marfil",
+        "onix" to "negro",
+        "granate" to "rubi",
+        "azul" to "zafiro",
+        "bosque" to "esmeralda",
+        "citrino" to "amarillo",
+        "bronce" to "cobre",
+        "vampiro" to "v5_normal"
+    )
+
+    /** Busca entre las predefinidas (resolviendo los alias) y las del usuario; si no existe, vuelve a "Por tipo". */
+    fun porId(id: String?, personalizadas: List<SkinDado> = emptyList()): SkinDado {
+        val real = alias[id] ?: id
+        return predefinidas.firstOrNull { it.id == real } ?: personalizadas.firstOrNull { it.id == id }
             ?: FichasV2.laboratorio.firstOrNull { it.id == id } ?: POR_TIPO
+    }
 }
