@@ -554,6 +554,8 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
             nombreEspecial = state.sistema.nombreEspecial?.texto(),
             tipos = state.sistema.tiposDeDado,
             sistemaId = state.sistema.id,
+            resaltarSkin = !state.selectorSkinDescubierto,
+            onAbrirSelectorSkin = viewModel::marcarSelectorSkinDescubierto,
             onToggleEspecial = viewModel::toggleEspecialSiguiente,
             onAgregar = viewModel::agregarDado,
             onQuitar = viewModel::quitarUnoDeTipo,

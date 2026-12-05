@@ -92,6 +92,9 @@ fun SolapaDados(
     tipos: List<TipoDado>,
     /** El sistema activo, para poner sus skins arriba en el selector. */
     sistemaId: String,
+    /** El botón de skin late hasta que se lo toca por primera vez (idea 4, 05/12). */
+    resaltarSkin: Boolean = false,
+    onAbrirSelectorSkin: () -> Unit = {},
     onAgregar: (TipoDado) -> Unit,
     onQuitar: (TipoDado) -> Unit,
     onElegirSkin: (SkinDado) -> Unit,
@@ -263,6 +266,10 @@ fun SolapaDados(
                     personalizadas = skinsPersonalizadas,
                     habilitado = habilitado,
                     sistemaId = sistemaId,
+                    etiquetaEspecial = if (especial) nombreEspecial else null,
+                    abierta = progreso >= 0.99f,
+                    resaltar = resaltarSkin,
+                    onAbrir = onAbrirSelectorSkin,
                     onElegir = onElegirSkin,
                     onCrear = onCrearSkin,
                     onEditar = onEditarSkin,

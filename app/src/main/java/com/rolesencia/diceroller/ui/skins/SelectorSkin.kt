@@ -2,7 +2,18 @@ package com.rolesencia.diceroller.ui.skins
 
 import android.content.ClipboardManager
 import android.content.Context
+import android.provider.Settings
 import android.widget.Toast
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
+import com.rolesencia.diceroller.domain.dados.RolDado
+import com.rolesencia.diceroller.ui.mesa3d.IconoDado3D
+import kotlinx.coroutines.delay
+import kotlin.math.PI
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.platform.LocalContext
 import com.rolesencia.diceroller.BuildConfig
@@ -113,7 +124,9 @@ fun MuestraSkin(skin: SkinDado, tamano: Dp = 26.dp) {
 
 /**
  * Botón de la solapa con la skin elegida: abre [HojaSkins] (selector nuevo, opción B, 05/12).
- * Antes era un desplegable con las 85 skins en una columna.
+ * Desde el 05/12 (ideas 1 + 4 de las maquetas): un mini d20 con la skin y "Skin ›" en dorado.
+ * Cada vez que la solapa termina de abrirse, el d20 da una vuelta pasando por cuatro skins y frena en la tuya;
+ * y hasta el primer toque el borde late, como el atajo de Historial.
  */
 @Composable
 fun SelectorSkin(
@@ -127,19 +140,61 @@ fun SelectorSkin(
     onEditar: (SkinDado) -> Unit,
     onBorrar: (SkinDado) -> Unit,
     /** true = sin Pro no se puede usar: lleva candado y tocarla abre la hoja Pro (lo decide la pantalla). */
-    bloqueada: (SkinDado) -> Boolean = { false }
+    bloqueada: (SkinDado) -> Boolean = { false },
+    /** Con los especiales prendidos: "Skin de Miedo ›". */
+    etiquetaEspecial: String? = null,
+    /** La solapa terminó de abrirse: dispara la vuelta del mini d20. */
+    abierta: Boolean = true,
+    /** Late hasta que se lo toca por primera vez. */
+    resaltar: Boolean = false,
+    onAbrir: () -> Unit = {}
 ) {
     var abierto by remember { mutableStateOf(false) }
+    val contexto = LocalContext.current
+    // Con las animaciones del sistema apagadas no hay vuelta ni latido.
+    val sinAnimar = remember {
+        Settings.Global.getFloat(contexto.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+    }
+    var vuelta by remember { mutableStateOf<Pair<SkinDado, Float>?>(null) }
+    LaunchedEffect(abierta) {
+        vuelta = null
+        if (!abierta || sinAnimar) return@LaunchedEffect
+        val otras = SECUENCIA_VUELTA.map { CatalogoSkins.porId(it) }.filter { it.id != skinActual.id }
+        if (otras.isEmpty()) return@LaunchedEffect
+        for (k in 0 until CUADROS_VUELTA) {
+            vuelta = otras[k * otras.size / CUADROS_VUELTA] to (2f * PI.toFloat() * k / CUADROS_VUELTA)
+            delay(70)
+        }
+        vuelta = null
+    }
+    val latido by rememberInfiniteTransition(label = "latidoSkin").animateFloat(
+        initialValue = 1f, targetValue = 0.35f,
+        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "latido"
+    )
+    val late = resaltar && habilitado && !sinAnimar
     Column(
         Modifier
-            .clickable(enabled = habilitado) { abierto = true }
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
-            .padding(horizontal = 8.dp, vertical = 8.dp),
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(enabled = habilitado) { onAbrir(); abierto = true }
+            .border(
+                BorderStroke(if (late) 2.dp else 1.5.dp, DoradoLegendario.copy(alpha = if (late) latido else 1f)),
+                RoundedCornerShape(12.dp)
+            )
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f))
+            .padding(horizontal = 6.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            MuestraSkin(skinActual)
-            Text(" ▾", color = DoradoLegendario)
+            IconoDado3D(
+                TipoDado.D20, RolDado.NORMAL, Modifier.size(26.dp),
+                skin = vuelta?.first ?: skinActual, giro = vuelta?.second ?: 0f
+            )
+            Spacer(Modifier.width(4.dp))
+            Text(
+                if (etiquetaEspecial == null) stringResource(R.string.hs_boton)
+                else stringResource(R.string.hs_boton_de, etiquetaEspecial),
+                color = DoradoLegendario, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 2
+            )
         }
         Text(skinActual.nombreVisible(), fontSize = 11.sp, color = Ivory, textAlign = TextAlign.Center, maxLines = 2)
     }
@@ -155,6 +210,10 @@ fun SelectorSkin(
         onCerrar = { abierto = false }
     )
 }
+
+/** Las cuatro skins de la vuelta del botón (bien distintas entre sí: color, mármol, metal, brillo). */
+private val SECUENCIA_VUELTA = listOf("rojo", "marmol_negro", "oro_pulido", "fantasma")
+private const val CUADROS_VUELTA = 16
 
 /** El título de cada grupo del selector, en el idioma de la app. */
 @StringRes

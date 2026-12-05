@@ -165,6 +165,7 @@ class DiceRollerViewModel(
                     pistasQuitar = prefs.pistasQuitar,
                     pistasGuardar = prefs.pistasGuardar,
                     historialDescubierto = prefs.historialDescubierto,
+                    selectorSkinDescubierto = prefs.selectorSkinDescubierto,
                     historial = prefs.historial,
                     tiradasGuardadas = prefs.tiradasGuardadas
                 )
@@ -210,7 +211,8 @@ class DiceRollerViewModel(
                     manoIzquierda = s.manoIzquierda,
                     pistasQuitar = s.pistasQuitar,
                     pistasGuardar = s.pistasGuardar,
-                    historialDescubierto = s.historialDescubierto
+                    historialDescubierto = s.historialDescubierto,
+                    selectorSkinDescubierto = s.selectorSkinDescubierto
                 )
             )
         }
@@ -825,6 +827,13 @@ class DiceRollerViewModel(
     fun marcarHistorialDescubierto() {
         if (_uiState.value.historialDescubierto) return
         _uiState.update { it.copy(historialDescubierto = true) }
+        guardar()
+    }
+
+    /** Se tocó el botón de skin de la solapa: deja de latir (y no vuelve a hacerlo). */
+    fun marcarSelectorSkinDescubierto() {
+        if (_uiState.value.selectorSkinDescubierto) return
+        _uiState.update { it.copy(selectorSkinDescubierto = true) }
         guardar()
     }
 

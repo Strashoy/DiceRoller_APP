@@ -129,6 +129,8 @@ data class DiceRollerUiState(
     val pistaGuardar: Boolean = false,
     /** La persona ya abrió el historial alguna vez: el chip deja de resaltarse. */
     val historialDescubierto: Boolean = false,
+    /** La persona ya tocó el botón de skin de la solapa: deja de latir. */
+    val selectorSkinDescubierto: Boolean = false,
 
     // Historial (más reciente primero) y tiradas frecuentes guardadas con nombre
     val historial: List<EntradaHistorial> = emptyList(),

@@ -351,6 +351,8 @@
     <string name="hs_usar">✓ Usar</string>
     <string name="hs_probar">Probar</string>
     <string name="hs_en_uso">En uso</string>
+    <string name="hs_boton">Skin ›</string>
+    <string name="hs_boton_de">Skin de %1$s ›</string>
     <string name="fam_letras">Letras</string>
     <string name="cat_personalizadas">Mis skins</string>
 

@@ -26,15 +26,18 @@ fun IconoDado3D(
     tipo: TipoDado,
     rol: RolDado,
     modifier: Modifier = Modifier,
-    skin: SkinDado = CatalogoSkins.POR_TIPO
+    skin: SkinDado = CatalogoSkins.POR_TIPO,
+    /** Giro extra sobre el eje vertical, en radianes (el botón de skin da una vuelta al abrir la solapa). */
+    giro: Float = 0f
 ) {
     val contexto = LocalContext.current
     val ambiente = LocalAmbiente.current
     val pintor = remember { PintorDados(SimbolosLegendarios(contexto)) }
-    val dado = remember(tipo, rol, skin, ambiente) {
-        DadoVisual(DadoEnMesa(-1, tipo, rol, skin), Vec3.CERO, orientacionIcono(tipo), enReposo = true)
+    val dado = remember(tipo, rol, skin, ambiente, giro) {
+        val q = if (giro == 0f) orientacionIcono(tipo) else (Quat.desdeEjeAngulo(Vec3.ARRIBA, giro) * orientacionIcono(tipo)).normalizado()
+        DadoVisual(DadoEnMesa(-1, tipo, rol, skin), Vec3.CERO, q, enReposo = true)
     }
-    val vertices = remember(tipo) { Poliedros.de(tipo).vertices.map { dado.orientacion.rotar(it) } }
+    val vertices = remember(tipo, giro) { Poliedros.de(tipo).vertices.map { dado.orientacion.rotar(it) } }
     Canvas(modifier) {
         val camara = Camara(Vec3(0f, 6f, 5f), Vec3.CERO)
         camara.ajustar(vertices, size.width, size.height, margen = size.minDimension * 0.06f)

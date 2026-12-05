@@ -62,6 +62,8 @@ data class PreferenciasGuardadas(
     val pistasQuitar: Int = 0,
     val pistasGuardar: Int = 0,
     val historialDescubierto: Boolean = false,
+    /** Ya tocó el botón de skin de la solapa: deja de latir (05/12). */
+    val selectorSkinDescubierto: Boolean = false,
     /** Copia local de la compra Pro. Se lee con el resto pero se guarda aparte ([GestorPreferencias.guardarProComprado]). */
     val proComprado: Boolean = false,
     /** Tiradas de prueba de hoy (id de skin → día). Se guarda aparte ([GestorPreferencias.guardarPruebasPro]). */
@@ -99,6 +101,7 @@ class GestorPreferencias(private val context: Context) {
         val PISTAS_QUITAR = intPreferencesKey("pistas_quitar")
         val PISTAS_GUARDAR = intPreferencesKey("pistas_guardar")
         val HISTORIAL_DESCUBIERTO = booleanPreferencesKey("historial_descubierto")
+        val SELECTOR_SKIN_DESCUBIERTO = booleanPreferencesKey("selector_skin_descubierto")
         /** Formato viejo (textos ya traducidos): se borra al guardar el nuevo. */
         val HISTORIAL_VIEJO = stringPreferencesKey("historial")
         /** 02/12: título y detalle sin traducir, para que el historial salga en un solo idioma. */
@@ -141,6 +144,7 @@ class GestorPreferencias(private val context: Context) {
                 pistasQuitar = p[PISTAS_QUITAR] ?: 0,
                 pistasGuardar = p[PISTAS_GUARDAR] ?: 0,
                 historialDescubierto = p[HISTORIAL_DESCUBIERTO] ?: false,
+                selectorSkinDescubierto = p[SELECTOR_SKIN_DESCUBIERTO] ?: false,
                 proComprado = p[PRO_COMPRADO] ?: false,
                 pruebasPro = RegistroPruebas.decodificar(p[PRUEBAS_PRO].orEmpty()),
                 coloresPropios = ColoresPropios.decodificar(p[COLORES_PROPIOS].orEmpty()),
@@ -173,6 +177,7 @@ class GestorPreferencias(private val context: Context) {
             p[PISTAS_QUITAR] = prefs.pistasQuitar
             p[PISTAS_GUARDAR] = prefs.pistasGuardar
             p[HISTORIAL_DESCUBIERTO] = prefs.historialDescubierto
+            p[SELECTOR_SKIN_DESCUBIERTO] = prefs.selectorSkinDescubierto
         }
     }
 
