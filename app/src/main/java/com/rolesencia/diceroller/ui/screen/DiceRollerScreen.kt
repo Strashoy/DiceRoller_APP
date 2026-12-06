@@ -495,6 +495,17 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                     val quitado = viewModel.dadoAQuitar(tipo)
                     viewModel.quitarUnoDeTipo(tipo)
                     if (quitado != null) avisarQuitado(quitado)
+                },
+                onAgregarComo = { tipo, rol, skin ->
+                    FeedbackTactil.clickBoton(vista)
+                    viewModel.agregarDadoComo(tipo, rol, skin)
+                },
+                onQuitarDeGrupo = { tipo, rol, skinId ->
+                    val quitado = viewModel.dadoAQuitarEnGrupo(tipo, rol, skinId)
+                    if (quitado != null) {
+                        viewModel.quitarDado(quitado.id)
+                        avisarQuitado(quitado)
+                    }
                 }
             )
             Spacer(Modifier.height(8.dp))

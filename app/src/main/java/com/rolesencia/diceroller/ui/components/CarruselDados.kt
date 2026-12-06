@@ -38,6 +38,7 @@ import com.rolesencia.diceroller.domain.dados.ordenParaElegir
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -58,26 +59,83 @@ import androidx.compose.ui.unit.sp
 import com.rolesencia.diceroller.domain.apariencia.SkinDado
 import com.rolesencia.diceroller.domain.dados.DadoEnMesa
 import com.rolesencia.diceroller.domain.dados.ResultadoDado
+import com.rolesencia.diceroller.domain.dados.RolDado
 import com.rolesencia.diceroller.domain.dados.TipoDado
 import com.rolesencia.diceroller.domain.reglas.sistemas.SimboloLegendario
 import com.rolesencia.diceroller.ui.mesa3d.IconoDado3D
 import com.rolesencia.diceroller.ui.mesa3d.SimbolosLegendarios
-import com.rolesencia.diceroller.ui.mesa3d.colorCuerpo
-import com.rolesencia.diceroller.ui.mesa3d.colorTinta
-import com.rolesencia.diceroller.ui.mesa3d.legendarioDorado
 import com.rolesencia.diceroller.ui.theme.LocalAcento
 import com.rolesencia.diceroller.ui.theme.LocalAmbiente
 import com.rolesencia.diceroller.ui.theme.Ivory
 
 /**
+ * Una tarjeta del carrusel. Si en la mesa hay dados del mismo [TipoDado] pero con distinta
+ * `(rol, skin.id)` (ej. Dual d12 Esperanza + Miedo, V5 Normal + Hambre, o varios d20 con skins
+ * distintas), cada combinación aparece como tarjeta independiente con su propio `+` y `−`.
+ */
+internal data class EntradaCarrusel(
+    val key: String,
+    val tipo: TipoDado,
+    val muestra: DadoEnMesa,
+    val cantidad: Int,
+    val resultados: List<ResultadoDado>,
+    val esGrupoActivo: Boolean
+)
+
+/** Construye las tarjetas del carrusel separando por `(tipo, rol, skin.id)` sin depender del sistema. */
+internal fun construirEntradasCarrusel(
+    orden: List<TipoDado>,
+    pool: List<DadoEnMesa>,
+    resultados: List<ResultadoDado>,
+    estaRodando: Boolean,
+    skinActual: SkinDado
+): List<EntradaCarrusel> = buildList {
+    for (tipo in orden) {
+        val enMesa = pool.filter { it.tipo == tipo }
+        val resTipo = if (estaRodando) emptyList() else resultados.filter { it.dado.tipo == tipo }
+        if (enMesa.isEmpty()) {
+            add(
+                EntradaCarrusel(
+                    key = tipo.name,
+                    tipo = tipo,
+                    muestra = DadoEnMesa(-1, tipo, skin = skinActual),
+                    cantidad = 0,
+                    resultados = resTipo,
+                    esGrupoActivo = false
+                )
+            )
+        } else {
+            // Primero los normales y luego los especiales; dentro de cada rol, en orden de aparición de skin.
+            val grupos = enMesa
+                .groupBy { it.rol to it.skin.id }
+                .entries
+                .sortedBy { (clave, _) -> if (clave.first == RolDado.NORMAL) 0 else 1 }
+            grupos.forEachIndexed { idx, (clave, dadosGrupo) ->
+                val (rol, skinId) = clave
+                add(
+                    EntradaCarrusel(
+                        key = if (idx == 0) tipo.name else "${tipo.name}|${rol.name}|$skinId",
+                        tipo = tipo,
+                        muestra = dadosGrupo.first(),
+                        cantidad = dadosGrupo.size,
+                        resultados = resTipo.filter { it.dado.rol == rol && it.dado.skin.id == skinId },
+                        esGrupoActivo = true
+                    )
+                )
+            }
+        }
+    }
+}
+
+/**
  * Fila de dados en la zona del pulgar, como la barra de dados de las apps de rol más usadas:
- * **tocar un dado suma uno, mantenerlo quita uno**.
+ * **tocar un dado suma uno, mantenerlo (o tocar el "−") quita uno**.
  *
- * - Antes de tirar, cada tipo se ve como su **dado en 3D** (el mismo de la solapa y de la mesa) con
- *   un contador dorado de cuántos hay.
- * - Después de tirar, el número ocupa el lugar del dado: cada dado de ese tipo es una **ficha con su
- *   valor grande**, en el color de su skin, y las fichas del mismo tipo van agrupadas bajo su
- *   nombre. La que decide el resultado lleva borde dorado.
+ * - Antes de tirar, cada grupo `(tipo, rol, skin)` se ve como su **dado en 3D** con un contador
+ *   en el acento del ambiente. Si hay dados del mismo tipo con distinta skin o rol, se separan
+ *   en tarjetas propias para verlos y sumarlos/quitarlos individualmente.
+ * - Después de tirar, cada dado muestra su **poliedro 3D real** rotado con el resultado arriba
+ *   y el valor exacto en limpio justo debajo (en acento si decidió la tirada).
  *
  * La fila se desplaza de costado: el elemento cortado en el borde avisa que hay más.
  */
@@ -93,6 +151,10 @@ fun CarruselDados(
     onAgregar: (TipoDado) -> Unit,
     onQuitar: (TipoDado) -> Unit,
     modifier: Modifier = Modifier,
+    /** Agregar replicando la skin y rol propios de una tarjeta ya activa (si es null, usa [onAgregar]). */
+    onAgregarComo: ((TipoDado, RolDado, SkinDado) -> Unit)? = null,
+    /** Quitar un dado específico del grupo `(tipo, rol, skinId)` (si es null, usa [onQuitar]). */
+    onQuitarDeGrupo: ((TipoDado, RolDado, String) -> Unit)? = null,
     /** Al cambiar de sistema de juego la fila se reordena (ver más abajo). */
     sistemaId: String = "",
     /** Los dados que usa el sistema (03/12); los que ya están en la mesa se muestran igual. */
@@ -113,6 +175,10 @@ fun CarruselDados(
         estado.animateScrollToItem(0)
     }
 
+    val entradas = remember(orden, pool, resultados, estaRodando, skinActual) {
+        construirEntradasCarrusel(orden, pool, resultados, estaRodando, skinActual)
+    }
+
     LazyRow(
         // Mientras ruedan los dados la fila se aparta, como el resto de los controles.
         modifier.fillMaxWidth().height(ALTO_FILA).alpha(if (habilitado) 1f else 0.4f),
@@ -121,20 +187,29 @@ fun CarruselDados(
         contentPadding = PaddingValues(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        items(orden, key = { it.name }) { tipo ->
-            val enMesa = pool.filter { it.tipo == tipo }
-            val valores = if (estaRodando) emptyList() else resultados.filter { it.dado.tipo == tipo }
+        items(entradas, key = { it.key }) { entrada ->
             GrupoTipo(
                 modifier = Modifier.animateItem(),
-                tipo = tipo,
-                // El ícono toma la skin del dado de ese tipo que ya está en la mesa, o la elegida.
-                muestra = enMesa.firstOrNull() ?: DadoEnMesa(-1, tipo, skin = skinActual),
-                cantidad = enMesa.size,
-                resultados = valores,
+                tipo = entrada.tipo,
+                muestra = entrada.muestra,
+                cantidad = entrada.cantidad,
+                resultados = entrada.resultados,
                 destacados = destacados,
                 habilitado = habilitado,
-                onAgregar = { onAgregar(tipo) },
-                onQuitar = { onQuitar(tipo) }
+                onAgregar = {
+                    if (entrada.esGrupoActivo && onAgregarComo != null) {
+                        onAgregarComo(entrada.tipo, entrada.muestra.rol, entrada.muestra.skin)
+                    } else {
+                        onAgregar(entrada.tipo)
+                    }
+                },
+                onQuitar = {
+                    if (entrada.esGrupoActivo && onQuitarDeGrupo != null) {
+                        onQuitarDeGrupo(entrada.tipo, entrada.muestra.rol, entrada.muestra.skin.id)
+                    } else {
+                        onQuitar(entrada.tipo)
+                    }
+                }
             )
         }
     }
@@ -224,7 +299,8 @@ private fun GrupoTipo(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (conResultado) {
-                // El número toma el lugar del dado: una ficha por dado, en su color.
+                // Cada dado tirado mantiene su poliedro 3D real (con su propia skin y el resultado arriba)
+                // y muestra el valor en limpio justo debajo, sin repetir la etiqueta del tipo.
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     resultados.forEach { r ->
                         FichaValor(r, destacado = r.dado.id in destacados)
@@ -232,13 +308,14 @@ private fun GrupoTipo(
                 }
             } else {
                 IconoDado3D(muestra.tipo, muestra.rol, Modifier.size(44.dp), muestra.skin)
+                Text(
+                    if (tipo == TipoDado.LEGENDARIO) "dL" else tipo.etiqueta,
+                    color = Ivory.copy(alpha = 0.85f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold
+                )
             }
-            Text(
-                if (tipo == TipoDado.LEGENDARIO) "dL" else tipo.etiqueta,
-                color = Ivory.copy(alpha = 0.85f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold
-            )
         }
-        if (cantidad > 0 && !conResultado) Box(
+        // El badge aparece recién desde 2: un solo dado activo ya se distingue por opacidad, borde y "−".
+        if (cantidad >= 2 && !conResultado) Box(
             Modifier
                 .align(Alignment.TopEnd)
                 .offset(x = 4.dp, y = (-4).dp)
@@ -252,36 +329,47 @@ private fun GrupoTipo(
     }
 }
 
-/** Un dado ya tirado: su valor grande sobre el color de su skin (el Legendario, con su símbolo). */
+/** Un dado ya tirado: su poliedro 3D real con su skin propia y el valor en limpio debajo. */
 @Composable
 private fun FichaValor(resultado: ResultadoDado, destacado: Boolean) {
     val dado = resultado.dado
-    val borde = if (destacado) BorderStroke(3.dp, LocalAcento.current) else BorderStroke(1.dp, Color.White.copy(alpha = 0.25f))
-    Box(
+    val acento = LocalAcento.current
+    Column(
         Modifier
-            .size(width = 38.dp, height = 42.dp)
-            .background(colorCuerpo(dado), RoundedCornerShape(10.dp))
-            .border(borde, RoundedCornerShape(10.dp))
-            // Anillo oscuro por dentro del acento: el resaltado se lee aun sobre dados claros
-            // (un acento crema sobre un dado marfil, por ejemplo).
-            .then(if (destacado) Modifier.padding(4.dp).border(1.dp, Color.Black.copy(alpha = 0.55f), RoundedCornerShape(7.dp)) else Modifier),
-        contentAlignment = Alignment.Center
+            .widthIn(min = 44.dp)
+            .then(
+                if (destacado) Modifier
+                    .background(acento.copy(alpha = 0.16f), RoundedCornerShape(10.dp))
+                    .border(BorderStroke(1.5.dp, acento.copy(alpha = 0.85f)), RoundedCornerShape(10.dp))
+                    .padding(horizontal = 3.dp, vertical = 2.dp)
+                else Modifier.padding(horizontal = 2.dp, vertical = 2.dp)
+            ),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        IconoDado3D(
+            tipo = dado.tipo,
+            rol = dado.rol,
+            modifier = Modifier.size(40.dp),
+            skin = dado.skin,
+            valor = resultado.valor,
+            destacado = destacado
+        )
         if (dado.tipo == TipoDado.LEGENDARIO) {
             val simbolo = SimboloLegendario.de(resultado.valor)
             Icon(
                 painterResource(SimbolosLegendarios.recurso(simbolo)),
                 contentDescription = simbolo.nombre.texto(),
-                tint = if (legendarioDorado(dado)) SimbolosLegendarios.color(simbolo) else colorTinta(dado),
-                modifier = Modifier.size(26.dp)
+                tint = if (destacado) acento else Ivory.copy(alpha = 0.92f),
+                modifier = Modifier.size(14.dp)
             )
         } else {
             val texto = textoValor(dado.tipo, resultado.valor)
             Text(
                 texto,
-                color = colorTinta(dado),
-                fontSize = if (texto.length >= 3) 15.sp else 22.sp,
-                fontWeight = FontWeight.Black,
+                color = if (destacado) acento else Ivory.copy(alpha = 0.92f),
+                fontSize = 12.sp,
+                fontWeight = if (destacado) FontWeight.Black else FontWeight.Bold,
+                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                 maxLines = 1
             )
         }

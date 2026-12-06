@@ -309,6 +309,13 @@ class DiceRollerViewModel(
         estado.copy(pool = estado.pool + DadoEnMesa(id, tipo, rol, skinPara(estado, estado.sistema, rol)))
     }
 
+    /** Agrega un dado replicando exactamente [rol] y [skin] (ej. al tocar una tarjeta específica del carrusel). */
+    fun agregarDadoComo(tipo: TipoDado, rol: RolDado, skin: SkinDado) = editarMesa { estado ->
+        if (estado.pool.size >= DiceRollerUiState.MAX_DADOS) return@editarMesa estado
+        val id = (estado.pool.maxOfOrNull { it.id } ?: -1) + 1
+        estado.copy(pool = estado.pool + DadoEnMesa(id, tipo, rol, skin))
+    }
+
     fun quitarDado(id: Int) = editarMesa { estado -> estado.copy(pool = estado.pool.filterNot { it.id == id }) }
 
     /** Quita el último dado agregado de ese tipo, prefiriendo uno con el rol que se está agregando. */
@@ -319,6 +326,10 @@ class DiceRollerViewModel(
 
     /** Qué dado quitaría [quitarUnoDeTipo] (para ofrecer "Deshacer"). */
     fun dadoAQuitar(tipo: TipoDado): DadoEnMesa? = dadoAQuitar(_uiState.value, tipo)
+
+    /** Qué dado quitaría dentro del grupo exacto `(tipo, rol, skinId)` (para ofrecer "Deshacer"). */
+    fun dadoAQuitarEnGrupo(tipo: TipoDado, rol: RolDado, skinId: String): DadoEnMesa? =
+        _uiState.value.pool.lastOrNull { it.tipo == tipo && it.rol == rol && it.skin.id == skinId }
 
     private fun dadoAQuitar(estado: DiceRollerUiState, tipo: TipoDado): DadoEnMesa? {
         val rol = if (estado.especialSiguiente) RolDado.ESPECIAL else RolDado.NORMAL

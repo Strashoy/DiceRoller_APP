@@ -251,8 +251,10 @@ class SistemasReglasTest {
     @Test fun daggerheart_esperanza_miedo_y_dobles() {
         fun v(h: Int, f: Int) = Daggerheart.evaluar(mesa().r(TipoDado.D12, h).e(TipoDado.D12, f).lista, ParametrosTirada(objetivo = 12))
         assertEquals(EXITO, v(9, 5).nivel)
+        assertEquals(1, v(9, 5).dadosDestacados.size)
         assertEquals(EXITO_PARCIAL, v(5, 9).nivel)
         assertEquals(EXITO_CRITICO, v(3, 3).nivel)
+        assertEquals(2, v(3, 3).dadosDestacados.size)
         assertEquals(FALLO_CRITICO, v(2, 4).nivel)
     }
 

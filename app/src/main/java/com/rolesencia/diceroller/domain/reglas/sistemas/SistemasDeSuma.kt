@@ -260,10 +260,14 @@ object Daggerheart : SistemaReglas {
             conEsperanza -> NivelResultado.FALLO to Texto.de(Clave.DH_FALLO_ESPERANZA)
             else -> NivelResultado.FALLO_CRITICO to Texto.de(Clave.DH_FALLO_MIEDO)
         }
-        val destacado = if (conEsperanza) esperanza else miedo
+        val destacados = when {
+            esperanza.valor == miedo.valor -> setOf(esperanza.dado.id, miedo.dado.id)
+            conEsperanza -> setOf(esperanza.dado.id)
+            else -> setOf(miedo.dado.id)
+        }
         return Veredicto(
             nivel, titulo, Texto.Literal(cuenta("${esperanza.valor} + ${miedo.valor}", parametros.modificador, total, 2)),
-            total, setOf(destacado.dado.id)
+            total, destacados
         )
     }
 }
