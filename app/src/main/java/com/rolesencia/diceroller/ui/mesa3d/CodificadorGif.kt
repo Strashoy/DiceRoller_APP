@@ -143,7 +143,15 @@ class PaletaGif private constructor(val colores: IntArray) {
  * fracción de la imagen completa. La compresión es LZW, la que define el formato.
  */
 class CodificadorGif(
-    private val ancho: Int, private val alto: Int, private val paleta: PaletaGif, private val tramado: Boolean = true
+    private val ancho: Int,
+    private val alto: Int,
+    private val paleta: PaletaGif,
+    private val tramado: Boolean = true,
+    /**
+     * Repeticiones tras la primera pasada (`NETSCAPE2.0`): `0` = infinito, `2` = 3 pasadas totales
+     * y frena en el cuadro final con el resultado (F16), `null` = una sola pasada sin bloque Netscape.
+     */
+    private val repeticiones: Int? = REPETICIONES_POR_DEFECTO
 ) {
     private val salida = ByteArrayOutputStream(256 * 1024)
     private var anterior: ByteArray? = null
@@ -157,10 +165,15 @@ class CodificadorGif(
             val c = if (i < paleta.colores.size) paleta.colores[i] else 0
             salida.write((c shr 16) and 0xFF); salida.write((c shr 8) and 0xFF); salida.write(c and 0xFF)
         }
-        // Extensión de Netscape: repetir para siempre.
-        salida.write(byteArrayOf(0x21, 0xFF.toByte(), 0x0B))
-        salida.write("NETSCAPE2.0".toByteArray(Charsets.US_ASCII))
-        salida.write(byteArrayOf(0x03, 0x01, 0x00, 0x00, 0x00))
+        // Extensión de Netscape (F16): por defecto 2 repeticiones (3 pasadas totales) y frena en el resultado.
+        if (repeticiones != null) {
+            val n = repeticiones.coerceIn(0, 65535)
+            salida.write(byteArrayOf(0x21, 0xFF.toByte(), 0x0B))
+            salida.write("NETSCAPE2.0".toByteArray(Charsets.US_ASCII))
+            salida.write(byteArrayOf(0x03, 0x01))
+            corto(n)
+            salida.write(0x00)
+        }
     }
 
     /** Agrega un cuadro ([pixeles] en ARGB, de [ancho] × [alto]) que dura [centesimas] de segundo. */
@@ -273,10 +286,12 @@ class CodificadorGif(
         if (enBloque == 255) { salida.write(255); salida.write(bloque, 0, 255); enBloque = 0 }
     }
 
-    private companion object {
-        const val TRANSPARENTE = 255
-        const val LIMPIAR = 256
-        const val FIN = 257
-        const val TABLA = 5003
+    companion object {
+        /** 2 repeticiones tras la primera pasada = 3 reproducciones totales en Discord (F16). */
+        const val REPETICIONES_POR_DEFECTO = 2
+        private const val TRANSPARENTE = 255
+        private const val LIMPIAR = 256
+        private const val FIN = 257
+        private const val TABLA = 5003
     }
 }

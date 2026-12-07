@@ -96,7 +96,7 @@
     <string name="ui_borraste_x">Borraste «%1$s»</string>
     <string name="ui_deshacer">Deshacer</string>
     <string name="ui_historial_vacio_titulo">Todavía no hay tiradas</string>
-    <string name="ui_historial_vacio_texto">Cada tirada queda acá con su resultado, para repetirla con un toque.</string>
+    <string name="ui_historial_vacio_texto">Cada tirada queda acá con su resultado, para repetirla con un toque</string>
     <plurals name="ui_tiradas_n">
         <item quantity="one">%1$d tirada</item>
         <item quantity="many">%1$d tiradas</item>
@@ -112,7 +112,7 @@
     <string name="ui_guardar">Guardar</string>
     <string name="ui_guardada_x">Guardada: %1$s</string>
     <string name="ui_guardadas_vacio_titulo">Sin tiradas guardadas</string>
-    <string name="ui_guardadas_vacio_texto">Guardá las que repetís siempre: el ataque de tu espada, una tirada de daño, la de iniciativa.</string>
+    <string name="ui_guardadas_vacio_texto">Guardá las que repetís siempre: el ataque de tu espada, una tirada de daño, la de iniciativa</string>
     <string name="ui_lanzar">Lanzar</string>
     <string name="ui_borrar_x">Borrar %1$s</string>
     <string name="ui_lanzar_x">Lanzar %1$s</string>
@@ -136,7 +136,7 @@
     <string name="ui_normal">Normal</string>
     <string name="ui_ventaja">Ventaja</string>
     <string name="ui_desventaja">Desventaja</string>
-    <string name="ui_ventaja_explicacion">Ventaja se queda con el dado mayor; desventaja, con el menor.</string>
+    <string name="ui_ventaja_explicacion">Ventaja se queda con el dado mayor; desventaja, con el menor</string>
     <string name="ui_paso_restar">%1$s: restar %2$d</string>
     <string name="ui_paso_sumar">%1$s: sumar %2$d</string>
 
@@ -158,8 +158,8 @@
     <string name="ui_tienda_compra_lista">¡Listo! Ya tenés todo lo Pro.</string>
     <string name="ui_tienda_pago_pendiente">El pago está en proceso. Cuando Google lo confirme, el Pro se activa solo.</string>
     <string name="ui_tienda_error">No se pudo completar la compra. No se te cobró nada.</string>
-    <string name="ui_tienda_restaurada">Listo: recuperamos tu Pro.</string>
-    <string name="ui_tienda_nada">No encontramos una compra de Pro en esta cuenta de Google.</string>
+    <string name="ui_tienda_restaurada">Listo: recuperamos tu Pro</string>
+    <string name="ui_tienda_nada">No encontramos una compra de Pro en esta cuenta de Google</string>
     <string name="ui_asi_se_ve_con">Así se ve con %1$s. Para quedártelo, Pro.</string>
     <string name="ui_ver_pro">Ver Pro</string>
     <string name="ui_tirada">Tirada</string>
@@ -275,7 +275,7 @@
     <string name="ui_dc_prueba_llego">Llegó. Fijate en el canal.</string>
     <string name="ui_dc_prueba_sin_conexion">No hay conexión. Probá de nuevo.</string>
     <string name="ui_dc_prueba_webhook_invalido">Discord no reconoce ese webhook. Copialo de nuevo.</string>
-    <string name="ui_dc_prueba_rechazada">Discord rechazó el mensaje.</string>
+    <string name="ui_dc_prueba_rechazada">Discord rechazó el mensaje</string>
     <string name="ui_dc_pie">Las tiradas se guardan siempre en el teléfono. Sin conexión esperan hasta 10 minutos para publicarse; pasado ese tiempo no se envían. Las tiradas ocultas (mantené LANZAR) y las de valores elegidos a mano nunca se publican.</string>
 
     <!-- Tanda 4b: modos (quién decide el número) -->
@@ -292,7 +292,7 @@
     <string name="ui_m2_p4">Se reproduce la grabación con esa rotación aplicada desde el primer cuadro: mismos choques y sonidos, otro número impreso arriba.</string>
     <string name="ui_m2_elegidos">Valores elegidos (tocá un dado para cambiarlo)</string>
     <string name="ui_m2_azar">Valores sorteados al azar</string>
-    <string name="ui_met_lanza">Lanzá para medir la demora y ver el detalle.</string>
+    <string name="ui_met_lanza">Lanzá para medir la demora y ver el detalle</string>
     <string name="ui_met_titulo">Medición de la última tirada</string>
     <string name="ui_met_presim">Pre-simulación: %1$d ms de cálculo</string>
     <string name="ui_met_preparacion">Preparación (del toque a la sesión lista): %1$s ms</string>
@@ -311,8 +311,8 @@
     <string name="pro_ayuda_agotado">Mirarla es ilimitado. Mañana podés volver a tirar con ella.</string>
     <string name="pro_volver">Volver</string>
     <string name="pro_etiqueta">DADO DICE PRO</string>
-    <string name="pro_titulo">Tu mesa, a tu manera.</string>
-    <string name="pro_bajada">Desbloqueá %1$s, 5 tipografías más y todo lo Pro.</string>
+    <string name="pro_titulo">Tu mesa, a tu manera</string>
+    <string name="pro_bajada">Desbloqueá %1$s, 5 tipografías más y todo lo Pro</string>
     <string name="pro_beneficio_gemas">Dados de gema, metal y mármol</string>
     <string name="pro_beneficio_imagenes">Tus imágenes en cada cara</string>
     <string name="pro_beneficio_torres">Torres de castillo y cuero</string>
@@ -325,7 +325,7 @@
     <string name="pro_cargando_precio">Cargando precio…</string>
     <string name="pro_mas_abajo">Deslizá para ver más</string>
     <string name="pro_pago_pendiente">Pago en proceso…</string>
-    <string name="pro_ayuda_pendiente">Cuando Google lo confirme, el Pro se activa solo.</string>
+    <string name="pro_ayuda_pendiente">Cuando Google lo confirme, el Pro se activa solo</string>
     <string name="pro_sin_producto">No disponible por ahora</string>
 
     <!-- Tanda 4b: selector de skins -->
@@ -366,7 +366,7 @@
     <string name="ui_detalle_con_objetivo">%1$s · %2$s %3$d</string>
 
     <!-- Feedback 02/12: qué son los atajos ↻ -->
-    <string name="ui_atajos_recientes_explicacion">Los atajos con ↻ de la pantalla principal son tus últimas tiradas distintas de las guardadas: repetilas con un toque.</string>
+    <string name="ui_atajos_recientes_explicacion">Los atajos con ↻ de la pantalla principal son tus últimas tiradas distintas de las guardadas: repetilas con un toque</string>
 
     <!-- Tanda 3: sistemas de suma, Percentil y Dado Legendario -->
     <string name="sistema_suma">Suma libre</string>
@@ -591,27 +591,27 @@
     <string name="cr_estilo_explicado">%1$s: %2$s</string>
     <string name="cr_elegir_imagenes">Elegir imágenes</string>
     <string name="cr_cambiar_imagenes">Cambiar imágenes (%1$d)</string>
-    <string name="cr_borrar_color">Mantené apretado un color tuyo para borrarlo.</string>
+    <string name="cr_borrar_color">Mantené apretado un color tuyo para borrarlo</string>
     <string name="cr_numeros_auto">  Números automáticos (negro o blanco)</string>
     <string name="cr_aristas_auto">  Aristas automáticas (cuerpo oscurecido)</string>
     <string name="cr_ideas_ayuda">Cambian cuerpo, números y aristas. Si no te gusta, «Deshacer».</string>
-    <string name="cr_imagen_ayuda">Elegí una foto y tocá sus colores, o usá la paleta entera.</string>
+    <string name="cr_imagen_ayuda">Elegí una foto y tocá sus colores, o usá la paleta entera</string>
     <string name="cr_elegir_imagen">Elegir imagen</string>
     <string name="cr_paleta_imagen">la paleta de la imagen</string>
-    <string name="cr_opciones_ayuda">Son de la mesa, no del set: se aplican al instante.</string>
+    <string name="cr_opciones_ayuda">Son de la mesa, no del set: se aplican al instante</string>
     <string name="cr_especial">Agregar como especial</string>
     <string name="cr_especial_detalle">Riesgo, Miedo, Estrés… (aristas rojas)</string>
     <string name="cr_skins_sistema">Sets del sistema de juego</string>
     <string name="cr_skins_sistema_detalle">Riesgo · Esperanza y Miedo…</string>
-    <string name="cr_aplicaste">Aplicaste «%1$s».</string>
-    <string name="cr_usa_pro">  Usa algo Pro: sin Pro queda con candado en «Mis sets».</string>
+    <string name="cr_aplicaste">Aplicaste «%1$s»</string>
+    <string name="cr_usa_pro">  Usa algo Pro: sin Pro queda con candado en «Mis sets»</string>
     <string name="cr_guardar_skin">Guardar set</string>
     <string name="cr_guardar_color">Guardar este color</string>
     <string name="cr_tono">Tono</string>
     <string name="cr_saturacion">Saturación</string>
     <string name="cr_brillo">Brillo</string>
-    <string name="cr_brillo_cero">Con brillo en 0 todo es negro: subí el brillo.</string>
-    <string name="cr_saturacion_cero">Con saturación en 0 el tono no se ve: subí la saturación.</string>
+    <string name="cr_brillo_cero">Con brillo en 0 todo es negro: subí el brillo</string>
+    <string name="cr_saturacion_cero">Con saturación en 0 el tono no se ve: subí la saturación</string>
     <string name="cr_hex">Código hex</string>
     <string name="cr_imagen_referencia">Imagen de referencia</string>
     <string name="cr_usar_paleta">Usar la paleta completa</string>

@@ -35,7 +35,7 @@ class CodificadorGifTest {
         val gif = codificar(ancho, alto, listOf(a, b, b), listOf(8, 8, 250))
         val leido = GifDePrueba.leer(gif)
         assertEquals(ancho to alto, leido.ancho to leido.alto)
-        assertTrue("se repite para siempre", leido.repite)
+        assertEquals("por defecto 2 repeticiones (3 pasadas totales)", 2, leido.repeticiones)
         assertEquals(listOf(8, 8, 250), leido.centesimas)
         assertArrayEquals(a, leido.cuadros[0])
         assertArrayEquals(b, leido.cuadros[1])
@@ -133,6 +133,19 @@ class CodificadorGifTest {
         assertTrue("el segundo cuadro pesó ${dos - uno} bytes de $uno", dos - uno < uno / 8)
     }
 
+    @Test fun las_repeticiones_se_escriben_en_el_bloque_netscape() {
+        val cuadro = IntArray(16) { color(10, 20, 30) }
+        val paleta = PaletaGif.de(listOf(cuadro))
+        fun generar(rep: Int?): Int? {
+            val c = CodificadorGif(4, 4, paleta, repeticiones = rep)
+            c.agregar(cuadro, 10)
+            return GifDePrueba.leer(c.terminar()).repeticiones
+        }
+        assertEquals(2, generar(CodificadorGif.REPETICIONES_POR_DEFECTO))
+        assertEquals(0, generar(0))
+        assertEquals(null, generar(null))
+    }
+
     @Test fun la_paleta_no_pasa_de_255_colores_y_acerca_bien() {
         val azar = Random(3)
         val muchos = IntArray(40_000) { (0xFF shl 24) or azar.nextInt(0x1000000) }
@@ -149,7 +162,7 @@ class CodificadorGifTest {
 }
 
 /** Decodificador mínimo de GIF89a para las pruebas: tabla global, control gráfico, LZW y transparencia. */
-private class GifDePrueba(val ancho: Int, val alto: Int, val repite: Boolean, val centesimas: List<Int>, val cuadros: List<IntArray>) {
+private class GifDePrueba(val ancho: Int, val alto: Int, val repeticiones: Int?, val centesimas: List<Int>, val cuadros: List<IntArray>) {
     companion object {
         fun leer(b: ByteArray): GifDePrueba {
             fun u(i: Int) = b[i].toInt() and 0xFF
@@ -160,7 +173,7 @@ private class GifDePrueba(val ancho: Int, val alto: Int, val repite: Boolean, va
             check(u(10) == 0xF7) { "se espera una tabla global de 256 colores" }
             val paleta = IntArray(256) { (0xFF shl 24) or (u(13 + it * 3) shl 16) or (u(14 + it * 3) shl 8) or u(15 + it * 3) }
             var p = 13 + 768
-            var repite = false
+            var repeticiones: Int? = null
             var transparente = -1
             var demora = 0
             val lienzo = IntArray(ancho * alto)
@@ -168,13 +181,17 @@ private class GifDePrueba(val ancho: Int, val alto: Int, val repite: Boolean, va
             val cuadros = ArrayList<IntArray>()
             while (true) {
                 when (u(p)) {
-                    0x3B -> return GifDePrueba(ancho, alto, repite, demoras, cuadros)
+                    0x3B -> return GifDePrueba(ancho, alto, repeticiones, demoras, cuadros)
                     0x21 -> {
                         if (u(p + 1) == 0xF9) {
                             transparente = if (u(p + 3) and 1 == 1) u(p + 6) else -1
                             demora = corto(p + 4)
                         }
-                        if (u(p + 1) == 0xFF && String(b, p + 3, 11, Charsets.US_ASCII) == "NETSCAPE2.0") repite = true
+                        if (u(p + 1) == 0xFF && String(b, p + 3, 11, Charsets.US_ASCII) == "NETSCAPE2.0") {
+                            // Sub-bloque: [0x03, 0x01, lo, hi, 0x00] a partir de p + 14.
+                            check(u(p + 14) == 3 && u(p + 15) == 1)
+                            repeticiones = corto(p + 16)
+                        }
                         p += 2
                         while (u(p) != 0) p += u(p) + 1
                         p++

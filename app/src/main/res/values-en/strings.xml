@@ -85,7 +85,7 @@
     <string name="ui_borraste_x">Deleted “%1$s”</string>
     <string name="ui_deshacer">Undo</string>
     <string name="ui_historial_vacio_titulo">No rolls yet</string>
-    <string name="ui_historial_vacio_texto">Every roll is kept here with its result, so you can repeat it with one tap.</string>
+    <string name="ui_historial_vacio_texto">Every roll is kept here with its result, so you can repeat it with one tap</string>
     <plurals name="ui_tiradas_n">
         <item quantity="one">%1$d roll</item>
         <item quantity="other">%1$d rolls</item>
@@ -100,7 +100,7 @@
     <string name="ui_guardar">Save</string>
     <string name="ui_guardada_x">Saved: %1$s</string>
     <string name="ui_guardadas_vacio_titulo">No saved rolls</string>
-    <string name="ui_guardadas_vacio_texto">Save the ones you always repeat: your sword attack, a damage roll, initiative.</string>
+    <string name="ui_guardadas_vacio_texto">Save the ones you always repeat: your sword attack, a damage roll, initiative</string>
     <string name="ui_lanzar">Roll</string>
     <string name="ui_borrar_x">Delete %1$s</string>
     <string name="ui_lanzar_x">Roll %1$s</string>
@@ -124,7 +124,7 @@
     <string name="ui_normal">Normal</string>
     <string name="ui_ventaja">Advantage</string>
     <string name="ui_desventaja">Disadvantage</string>
-    <string name="ui_ventaja_explicacion">Advantage keeps the higher die; disadvantage, the lower.</string>
+    <string name="ui_ventaja_explicacion">Advantage keeps the higher die; disadvantage, the lower</string>
     <string name="ui_paso_restar">%1$s: minus %2$d</string>
     <string name="ui_paso_sumar">%1$s: plus %2$d</string>
 
@@ -146,8 +146,8 @@
     <string name="ui_tienda_compra_lista">Done! You now have everything Pro.</string>
     <string name="ui_tienda_pago_pendiente">Your payment is being processed. Pro turns on by itself once Google confirms it.</string>
     <string name="ui_tienda_error">The purchase could not be completed. You were not charged.</string>
-    <string name="ui_tienda_restaurada">Done: your Pro is back.</string>
-    <string name="ui_tienda_nada">We found no Pro purchase on this Google account.</string>
+    <string name="ui_tienda_restaurada">Done: your Pro is back</string>
+    <string name="ui_tienda_nada">We found no Pro purchase on this Google account</string>
     <string name="ui_asi_se_ve_con">This is how it looks with %1$s. To keep it, go Pro.</string>
     <string name="ui_ver_pro">See Pro</string>
     <string name="ui_tirada">Roll</string>
@@ -262,7 +262,7 @@
     <string name="ui_dc_prueba_llego">It arrived. Check the channel.</string>
     <string name="ui_dc_prueba_sin_conexion">No connection. Try again.</string>
     <string name="ui_dc_prueba_webhook_invalido">Discord does not recognize that webhook. Copy it again.</string>
-    <string name="ui_dc_prueba_rechazada">Discord rejected the message.</string>
+    <string name="ui_dc_prueba_rechazada">Discord rejected the message</string>
     <string name="ui_dc_pie">Rolls are always saved on the phone. Offline, they wait up to 10 minutes to be posted; after that they are not sent. Hidden rolls (hold ROLL) and rolls with hand-picked values are never posted.</string>
 
     <!-- Tanda 4b: modos (quién decide el número) -->
@@ -279,7 +279,7 @@
     <string name="ui_m2_p4">The recording plays with that rotation applied from the first frame: same hits and sounds, a different number on top.</string>
     <string name="ui_m2_elegidos">Chosen values (tap a die to change it)</string>
     <string name="ui_m2_azar">Random values</string>
-    <string name="ui_met_lanza">Roll to measure the delay and see the details.</string>
+    <string name="ui_met_lanza">Roll to measure the delay and see the details</string>
     <string name="ui_met_titulo">Last roll measurements</string>
     <string name="ui_met_presim">Pre-simulation: %1$d ms of computing</string>
     <string name="ui_met_preparacion">Setup (from tap to session ready): %1$s ms</string>
@@ -298,8 +298,8 @@
     <string name="pro_ayuda_agotado">Looking is unlimited. Tomorrow you can roll with it again.</string>
     <string name="pro_volver">Back</string>
     <string name="pro_etiqueta">DADO DICE PRO</string>
-    <string name="pro_titulo">Your table, your way.</string>
-    <string name="pro_bajada">Unlock %1$s, 5 more fonts and everything Pro.</string>
+    <string name="pro_titulo">Your table, your way</string>
+    <string name="pro_bajada">Unlock %1$s, 5 more fonts and everything Pro</string>
     <string name="pro_beneficio_gemas">Gem, metal and marble dice</string>
     <string name="pro_beneficio_imagenes">Your images on every face</string>
     <string name="pro_beneficio_torres">Castle and leather towers</string>
@@ -312,7 +312,7 @@
     <string name="pro_cargando_precio">Loading price…</string>
     <string name="pro_mas_abajo">Swipe to see more</string>
     <string name="pro_pago_pendiente">Payment in progress…</string>
-    <string name="pro_ayuda_pendiente">Pro turns on by itself once Google confirms it.</string>
+    <string name="pro_ayuda_pendiente">Pro turns on by itself once Google confirms it</string>
     <string name="pro_sin_producto">Not available right now</string>
 
     <!-- Tanda 4b: selector de skins -->
@@ -353,7 +353,7 @@
     <string name="ui_detalle_con_objetivo">%1$s · %2$s %3$d</string>
 
     <!-- Feedback 02/12: qué son los atajos ↻ -->
-    <string name="ui_atajos_recientes_explicacion">The ↻ shortcuts on the main screen are your latest rolls that are not saved yet: repeat them with one tap.</string>
+    <string name="ui_atajos_recientes_explicacion">The ↻ shortcuts on the main screen are your latest rolls that are not saved yet: repeat them with one tap</string>
 
     <!-- Tanda 3: sistemas de suma, Percentil y Dado Legendario -->
     <string name="sistema_suma">Free sum</string>
@@ -578,27 +578,27 @@
     <string name="cr_estilo_explicado">%1$s: %2$s</string>
     <string name="cr_elegir_imagenes">Choose images</string>
     <string name="cr_cambiar_imagenes">Change images (%1$d)</string>
-    <string name="cr_borrar_color">Hold one of your colors to delete it.</string>
+    <string name="cr_borrar_color">Hold one of your colors to delete it</string>
     <string name="cr_numeros_auto">  Automatic numbers (black or white)</string>
     <string name="cr_aristas_auto">  Automatic edges (darkened body)</string>
     <string name="cr_ideas_ayuda">They change body, numbers and edges. If you do not like it, “Undo”.</string>
-    <string name="cr_imagen_ayuda">Choose a photo and tap its colors, or use the whole palette.</string>
+    <string name="cr_imagen_ayuda">Choose a photo and tap its colors, or use the whole palette</string>
     <string name="cr_elegir_imagen">Choose image</string>
     <string name="cr_paleta_imagen">the image palette</string>
-    <string name="cr_opciones_ayuda">These belong to the table, not the skin: they apply right away.</string>
+    <string name="cr_opciones_ayuda">These belong to the table, not the skin: they apply right away</string>
     <string name="cr_especial">Add as special</string>
     <string name="cr_especial_detalle">Risk, Fear, Stress… (red edges)</string>
     <string name="cr_skins_sistema">Game system skins</string>
     <string name="cr_skins_sistema_detalle">Risk · Hope and Fear…</string>
-    <string name="cr_aplicaste">Applied “%1$s”.</string>
-    <string name="cr_usa_pro">  Uses something Pro: without Pro it stays locked in “My skins”.</string>
+    <string name="cr_aplicaste">Applied “%1$s”</string>
+    <string name="cr_usa_pro">  Uses something Pro: without Pro it stays locked in “My skins”</string>
     <string name="cr_guardar_skin">Save skin</string>
     <string name="cr_guardar_color">Save this color</string>
     <string name="cr_tono">Hue</string>
     <string name="cr_saturacion">Saturation</string>
     <string name="cr_brillo">Brightness</string>
-    <string name="cr_brillo_cero">With brightness at 0 everything is black: raise the brightness.</string>
-    <string name="cr_saturacion_cero">With saturation at 0 the hue does not show: raise the saturation.</string>
+    <string name="cr_brillo_cero">With brightness at 0 everything is black: raise the brightness</string>
+    <string name="cr_saturacion_cero">With saturation at 0 the hue does not show: raise the saturation</string>
     <string name="cr_hex">Hex code</string>
     <string name="cr_imagen_referencia">Reference image</string>
     <string name="cr_usar_paleta">Use the whole palette</string>
