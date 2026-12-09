@@ -116,6 +116,7 @@ fun HojaHistorial(
         sheetState = estadoHoja,
         containerColor = MaterialTheme.colorScheme.surfaceVariant
     ) {
+        OcultarBarrasEnHoja()
         // Con el teclado abierto la hoja sube entera y la lista se achica (en vez de quedar tapada).
         Column(Modifier.imePadding()) {
         PrimaryTabRow(selectedTabIndex = pestana, containerColor = MaterialTheme.colorScheme.surfaceVariant) {

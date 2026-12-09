@@ -105,6 +105,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import com.rolesencia.diceroller.ui.components.barrasOcultas
+import androidx.compose.runtime.SideEffect
 import androidx.core.view.WindowInsetsControllerCompat
 import com.rolesencia.diceroller.domain.dados.DadoEnMesa
 import com.rolesencia.diceroller.R
@@ -1154,15 +1156,24 @@ private fun contenidoDe(veredicto: Veredicto, traducir: Traductor): ContenidoMar
 @Composable
 private fun ModoInmersivo(activo: Boolean) {
     val vista = LocalView.current
+    SideEffect { barrasOcultas = activo }
     DisposableEffect(activo) {
         val ventana = vista.context.buscarActivity()?.window
         val control = ventana?.let { WindowCompat.getInsetsController(it, vista) }
-        if (control != null) {
+        fun aplicar() {
+            if (control == null) return
             control.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             if (activo) control.hide(WindowInsetsCompat.Type.systemBars())
             else control.show(WindowInsetsCompat.Type.systemBars())
         }
-        onDispose { control?.show(WindowInsetsCompat.Type.systemBars()) }
+        aplicar()
+        // Al cerrarse una hoja (otra ventana) la principal recupera el foco con las barras a la vista: se ocultan de nuevo.
+        val observador = android.view.ViewTreeObserver.OnWindowFocusChangeListener { conFoco -> if (conFoco) aplicar() }
+        vista.viewTreeObserver.addOnWindowFocusChangeListener(observador)
+        onDispose {
+            vista.viewTreeObserver.removeOnWindowFocusChangeListener(observador)
+            control?.show(WindowInsetsCompat.Type.systemBars())
+        }
     }
 }
 

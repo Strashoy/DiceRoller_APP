@@ -97,6 +97,7 @@ fun HojaParametros(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surfaceVariant
     ) {
+        OcultarBarrasEnHoja()
         TituloHoja(stringResource(R.string.ui_tirada))
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp),
@@ -193,6 +194,7 @@ fun HojaAjustes(
         sheetState = estadoHoja,
         containerColor = MaterialTheme.colorScheme.surfaceVariant
     ) {
+        OcultarBarrasEnHoja()
         TituloHoja(stringResource(R.string.ui_ajustes))
         Column(
             Modifier

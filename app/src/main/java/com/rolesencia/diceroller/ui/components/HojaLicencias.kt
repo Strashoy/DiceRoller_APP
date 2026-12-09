@@ -40,6 +40,7 @@ fun HojaLicencias(onCerrar: () -> Unit) {
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surfaceVariant
     ) {
+        OcultarBarrasEnHoja()
         Column(
             Modifier
                 .fillMaxWidth()

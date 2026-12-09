@@ -1298,32 +1298,74 @@ diciendo "BORRADOR".
 
 **De acá salió…** Un build con todo lo posterior al versionCode 4 y las pruebas de Discord sin conexión, gama baja y TalkBack.
 
-## Capítulo 28 · La caja de cuero opaca en el Galaxy A12 (F1)
+## Capítulo 28 · La caja de cuero opaca en el Galaxy A12 (F1): lo que se probó y se descartó
 
 **El pedido.** Una tester de México vio las torres negras en su Galaxy A12; con el AAB 4 el castillo
 quedó bien, pero la caja de cuero seguía oscura y sin el brillo violeta de las velas.
 
-**La solución.** Se dejó de usar `drawVertices` con colores por vértice. Cada baldosa lisa se pinta con
-`drawPath` y un degradado lineal entre dos esquinas opuestas (más un trazo del mismo degradado que tapa
-las juntas). Es un camino de dibujo común, igual en todos los drivers, así que también se quitó la
-condición `SDK_INT >= 33` y el `Paint` blanco, y las torres se ven igual en todas las versiones.
+**Lo que se probó.** Se sospechó de `drawVertices` (colores por vértice) en la GPU Mali-G52 y se lo
+reemplazó por dibujo con `drawPath`: primero un degradado entre dos esquinas (se veían cuadros en los
+bordes de las baldosas) y después una grilla de sub-baldosas con color bilineal (suave, sin cuadros).
+
+**Por qué se descartó.** Midiendo en el Realme (build debug, 12 tiradas de 6 dados con la caja de
+cuero): con `drawVertices` la mediana de un cuadro fue de **48 ms** (17,8 % de cuadros lentos); con la
+grilla de sub-baldosas, **400 ms** (86 %). Cada baldosa pasaba de 2 a hasta 18 llamadas de dibujo. Un
+arreglo especulativo para un teléfono que no se puede probar no justifica volver 8 veces más lenta la
+torre en todos los demás. Se volvió al código anterior (`drawVertices` con `Paint` blanco, y desde
+Android 13).
+
+**Estado.** F1 sigue abierto: es estético (la caja se ve con color, solo más apagada) y la causa en la
+Mali-G52 es una hipótesis sin verificar. Para cerrarlo hace falta una prueba en ese teléfono (por
+ejemplo, la tester instalando un build de prueba, o el informe previo al lanzamiento de Play). Mientras
+tanto, la caja de cuero se ve bien en Adreno (Realme) y en la A33.
 
 **Problemas y soluciones.**
 
 | Problema | Causa | Solución |
 |---|---|---|
-| Torres negras y luego cuero opaco en el A12 | El A12 tiene Android 13 y usaba `drawVertices`; con su GPU Mali-G52 los colores por vértice se combinan distinto del resto (hipótesis, no medida en ese teléfono) | Degradado con `drawPath`, sin colores por vértice |
-| El arreglo no se pudo comprobar en la GPU del problema | Los teléfonos de prueba son Adreno (Realme) y la A33; ninguno es Mali | Se verificó que se ve bien y sin cierres en el Realme; falta que la tester lo confirme con el AAB nuevo |
+| Cuadros visibles entre baldosas con el degradado de dos esquinas | El degradado no coincide con el color de las otras dos esquinas, que comparten las baldosas vecinas | Grilla de sub-baldosas con color bilineal |
+| Esa grilla multiplicó por 8 el tiempo por cuadro | De 2 a hasta 18 dibujos por baldosa | Descartada; se volvió a `drawVertices` |
 
-**Lo que no se pudo verificar.** Que el cuero se vea bien en el A12. El degradado usa solo dos de las
-cuatro esquinas, así que en superficies muy iluminadas por una luz puntual el cambio de color puede ser
-algo menos fino que antes.
+**Lo que aprendimos.** Medir antes de dar un arreglo visual por bueno: la captura se veía perfecta y
+el teléfono andaba a 2 cuadros por segundo. Y un arreglo que depende del driver no se cierra sin la GPU
+del problema.
 
-**Lo que aprendimos.** Un arreglo que depende del driver (aquí, qué hace la GPU con los colores por
-vértice) no se puede dar por cerrado sin la GPU del problema: conviene elegir el camino de dibujo más
-común, que se comporta igual en todos.
+**De acá salió…** Pedirle a la tester una prueba del cuero en su A12 con un build de prueba, o dejarlo
+como detalle estético conocido.
 
-**De acá salió…** Pedirle a la tester que pruebe el AAB nuevo en su A12.
+## Capítulo 29 · Cierre de pendientes en el teléfono: Discord sin conexión y barra de estado
+
+**El pedido.** Antes de producción, probar en un teléfono real lo que solo cubrían los tests (la
+bandeja de salida de Discord sin red) y cerrar el pendiente de la barra de estado en pantalla completa.
+
+**Discord sin conexión (Realme, 320 dp, webhook de mentira con formato válido para no tocar ningún canal).**
+- Sin red, la tirada sale en el historial y queda "Discord · esperando para enviarse"; arriba aparece
+  "Discord · en cola, sin conexión" (con "· 2 tiradas" si hay más). La cola se guarda en el teléfono.
+- A los 10 minutos las tiradas en cola caducan: el indicador desaparece y el historial dice
+  "Discord · no se envió".
+- Al volver la red la app se despierta sola, intenta enviar, Discord contesta que el webhook no existe y
+  la app apaga el envío con el aviso "Discord ya no reconoce el webhook…". La cola queda vacía.
+- Lo que no se probó: la entrega real con varias tiradas en cola (necesita un webhook real; el envío real
+  se había verificado en el capítulo 21 y el orden está cubierto por tests).
+
+**Barra de estado en pantalla completa.** Las hojas inferiores son ventanas aparte y no heredaban las
+barras ocultas: la barra de estado reaparecía al abrir una hoja y se quedaba al cerrarla. Ahora
+`OcultarBarrasEnHoja()` (primera línea de cada `ModalBottomSheet`) la oculta también en la hoja, y el modo
+inmersivo vuelve a ocultar las barras cuando la ventana principal recupera el foco.
+
+**Problemas y soluciones.**
+
+| Problema | Causa | Solución |
+|---|---|---|
+| El "modo avión" por `adb` no cortaba la red (el ping seguía andando) | ColorOS vuelve a prender el Wi-Fi | `svc wifi disable` y `svc data disable`, y comprobar con ping |
+| Con la red apagada el teléfono pidió confirmar la instalación y no dejó instalar por cable | La verificación de riesgos del instalador necesita internet | Aprobar el aviso en el teléfono, o volver a prender la red antes de instalar |
+| Un toque ciego cayó en Opciones de desarrollador y cambió "tiempo límite de autorización de adb" | La app había salido al frente por dos "atrás" seguidos | Se restauró el valor por defecto (7 días); desde entonces cada toque comprueba que la app esté al frente |
+
+**Lo que aprendimos.** Un "modo avión" simulado por línea de comandos hay que verificarlo con un ping, y
+conviene que el script de pruebas se niegue a tocar la pantalla si la app no está al frente.
+
+**De acá salió…** Probar la entrega real con tiradas en cola y un webhook propio, y repetir la
+prueba de la barra de estado en el A33 (botones de navegación).
 
 ## Árbol de ideas: cómo una feature trajo la siguiente
 
@@ -1378,11 +1420,9 @@ Auditoría en un teléfono de 320 dp ──► hallazgos medidos (contraste del 
 | Otras aberturas para el cuero (ojos de buey con aro de latón, calado, escudo) | Capítulo 11 (opciones no elegidas). |
 | Que en la bandeja los dados también entren desde fuera de la pantalla | Capítulo 14. |
 | Sugerir skins que contrasten con cada escenario | Capítulo 16. |
-| Probar Discord sin conexión en el teléfono (cola, reintentos y caducidad sólo están cubiertos por tests) | Capítulo 19; el envío real se verificó en el capítulo 21. |
 | "Conectar con Discord" sin copiar un webhook: el permiso `webhook.incoming` de OAuth2 deja elegir servidor y canal en la propia pantalla de Discord, y el webhook nace con el nombre y la imagen de la aplicación. Hace falta registrar una aplicación en Discord, y resolver dónde guardar su clave: la documentación pide la clave secreta para canjear el código | Capítulo 22. |
 | Probar la tirada animada en "Críticos", con una tirada salteada, en la bandeja y en un teléfono de gama baja; decidir si "Críticos" debería venir por defecto | Capítulo 23 (lo que no se pudo verificar). |
 | Compartir la tarjeta de la tirada con cualquier app (WhatsApp, Telegram): la última ya queda guardada en la caché | Capítulo 22. |
-| Que la barra de estado no reaparezca al abrir una hoja en modo inmersivo | Capítulos 19 y 20 (auditoría). |
 | Que el desglose del marcador siga el orden de las fichas del carrusel | Capítulo 20. |
 | Probar la pantalla nueva en un teléfono ancho y con TalkBack | Capítulo 20 (lo que no se pudo verificar). |
 | Tiradas con muchos dados: las fichas con resultado todavía pueden pasarse del ancho en 320 dp | Capítulo 20 (con seis dados, la del d20 queda cortada). |

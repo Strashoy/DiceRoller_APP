@@ -62,6 +62,7 @@ import com.rolesencia.diceroller.domain.dados.RolDado
 import com.rolesencia.diceroller.domain.dados.TipoDado
 import com.rolesencia.diceroller.ui.components.TituloHoja
 import com.rolesencia.diceroller.ui.mesa3d.IconoDado3D
+import com.rolesencia.diceroller.ui.components.OcultarBarrasEnHoja
 import com.rolesencia.diceroller.ui.theme.DoradoLegendario
 import com.rolesencia.diceroller.ui.theme.Ivory
 import com.rolesencia.pro.ui.Candado
@@ -98,6 +99,7 @@ fun HojaSkins(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surfaceVariant
     ) {
+        OcultarBarrasEnHoja()
         Column(Modifier.fillMaxHeight(0.92f)) {
             LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
                 item {

@@ -55,6 +55,7 @@ fun SelectorSistema(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
         containerColor = MaterialTheme.colorScheme.surfaceVariant
     ) {
+        OcultarBarrasEnHoja()
         TituloHoja(stringResource(R.string.ui_sistema_de_juego))
         // El elegido va primero (pedido de Lucas, 03/12); los demás siguen en el orden de siempre.
         val orden = listOf(actual) + CatalogoSistemas.todos.filterNot { it.id == actual.id }
