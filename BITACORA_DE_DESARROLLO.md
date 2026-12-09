@@ -1274,6 +1274,30 @@ acotarse siempre en cero: el primer cuadro de Compose se mide antes que las barr
 
 **De acá salió…** Probar el consejo con una instalación limpia y con una persona nueva.
 
+## Capítulo 27 · Auditoría de licencias y de la hoja Pro antes de producción
+
+**El pedido.** Con 7 de los 14 días de prueba cerrada cumplidos, cerrar lo que bloquea la publicación:
+el aviso de licencia de Cypher y los textos "borrador" de la hoja Pro.
+
+**La solución.** Se auditó en vez de agregar. Cypher no necesita aviso: el 29/11 Lucas decidió
+nombrar el modo por su mecánica ("d20 × 3 con intrusión") y no adherir a la Cypher Open License. Ningún
+sistema con licencia se nombra en la interfaz salvo Forged in the Dark y Fate, que ya tienen su aviso
+literal en Ajustes → Licencias. Daggerheart e Ironsworn aparecen como "Dual d12" y "Acción contra desafío".
+La hoja Pro ya tenía la opción A elegida; se contrastó con el código (7 tipografías − 2 gratis = "5 más",
+torres de castillo y cuero Pro, estilos gema/metal/mármol Pro) y se corrigió el comentario que seguía
+diciendo "BORRADOR".
+
+**Problemas y soluciones.**
+
+| Problema | Causa | Solución |
+|---|---|---|
+| Se creyó que faltaba el aviso de Cypher | Una nota vieja de la bitácora lo daba por pendiente | Se leyó `HojaLicencias.kt` y `SistemasDeSuma.kt`: la decisión ya estaba tomada y aplicada |
+| El comentario de `HojaPro.kt` decía "BORRADOR" | Nadie lo actualizó tras elegir la opción A | Comentario corregido, sin cambios de comportamiento |
+
+**Lo que aprendimos.** Antes de dar un pendiente por cierto, verificarlo en el código: las notas envejecen más rápido que las decisiones aplicadas.
+
+**De acá salió…** Un build con todo lo posterior al versionCode 4 y las pruebas de Discord sin conexión, gama baja y TalkBack.
+
 ## Árbol de ideas: cómo una feature trajo la siguiente
 
 ```

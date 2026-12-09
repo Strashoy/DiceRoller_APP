@@ -62,8 +62,9 @@ fun textosProbadorDadoDice() = TextosProbador(
 )
 
 /**
- * Hoja de venta de Dado Dice. **Textos: BORRADOR 29/11** (Grimorio,
- * OUTPUTS/2026-11-29-dado-dice-texto-venta-pro.md); la versión final la decide Lucas.
+ * Hoja de venta de Dado Dice. **Textos: opción A elegida por Lucas el 29/11**, revisados contra el
+ * código el 09/12 (3 beneficios, "5 tipografías más" = 7 − 2 gratis de [ReglasPro], pago único).
+ * Origen: Grimorio, OUTPUTS/2026-11-29-dado-dice-texto-venta-pro.md.
  */
 @Composable
 fun ofertaDadoDice(objetivo: ObjetivoPro, porcentajeDescuento: Int? = null) = OfertaPro(
