@@ -1367,6 +1367,22 @@ conviene que el script de pruebas se niegue a tocar la pantalla si la app no est
 **De acá salió…** Probar la entrega real con tiradas en cola y un webhook propio, y repetir la
 prueba de la barra de estado en el A33 (botones de navegación).
 
+## Capítulo 30 · Decisiones de lanzamiento: edad y copia de seguridad
+
+**Edad.** La audiencia declarada en Play será 13–15, 16–17 y 18+, sin menores de 13. Así no entra la
+política de Familias (más revisión y límites de anuncios y SDKs), y coincide con la edad mínima de
+Discord (13, o 16 en algunos países), que es una función opcional de la app.
+
+**Copia de seguridad.** Se mantiene `allowBackup="true"`. Las reglas (`backup_rules.xml` para Android 11
+o anterior y `data_extraction_rules.xml` para Android 12 o superior) ya excluyen
+`datastore/discord.preferences_pb`, donde está la URL secreta del webhook; en un teléfono nuevo se vuelve
+a pegar. Historial, ajustes y skins sí se respaldan.
+
+**Falta (a mano, en Play Console y en la web).** Que la política de privacidad
+(rolesencia.com/privacidad/dado-dice) y la declaración de seguridad de datos digan lo mismo: el webhook
+queda solo en el teléfono, no se respalda y se envía únicamente a Discord. Y cargar la audiencia
+13–15, 16–17 y 18+.
+
 ## Árbol de ideas: cómo una feature trajo la siguiente
 
 ```
