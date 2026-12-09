@@ -12,7 +12,6 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
-import android.os.Build
 import com.rolesencia.diceroller.fisica.Poliedros
 import com.rolesencia.diceroller.fisica.Vec3
 import com.rolesencia.diceroller.tirada.torre.Abertura
@@ -437,23 +436,23 @@ class EscenaTorre(val modelo: ModeloTorre) {
             resta.op(path, camino(h.map { camara.proyectar(it) }), PathOperation.Difference)
             path = resta
         }
-        // Sombreado suave sólo en Android 13+ (02/12): en Skia viejo drawVertices salió negro en un Galaxy A12.
-        // Las caras planas se ven casi igual (OUTPUTS/2026-12-02-dado-dice-torres-suave-vs-plano.jpg del Grimorio).
-        val suave = t.colores != null && t.huecos.isEmpty() && t.alfa >= 1f && Build.VERSION.SDK_INT >= 33
-        if (suave) {
-            // Colores por vértice: la luz de velas y antorchas se degrada sin escalones.
-            val v = FloatArray(8) { k -> if (k % 2 == 0) pts[k / 2].x else pts[k / 2].y }
-            drawContext.canvas.nativeCanvas.drawVertices(
-                android.graphics.Canvas.VertexMode.TRIANGLE_FAN, 8, v, 0, null, 0, t.colores, 0, null, 0, 0, pinturaVertices
-            )
-        } else drawPath(path, t.color.copy(alpha = t.alfa))
+        // Sombreado suave (F1, 09/12): un degradado lineal entre las esquinas opuestas de la baldosa, con
+        // drawPath y un shader común. Antes se usaba drawVertices con colores por vértice, que el driver
+        // Mali-G52 de un Galaxy A12 (Android 13) mezclaba con el Paint: las torres salían negras y, tras
+        // ponerle Paint blanco, la caja de cuero seguía opaca. Un degradado no depende de ese camino.
+        val cs = t.colores
+        val suave = cs != null && t.huecos.isEmpty() && t.alfa >= 1f
+        val pincel = if (suave) Brush.linearGradient(listOf(Color(cs!![0]), Color(cs[2])), pts[0], pts[2]) else null
+        if (pincel != null) drawPath(path, pincel) else drawPath(path, t.color.copy(alpha = t.alfa))
         if (t.veta != null) drawLine(
             lerp(t.color, Color.Black, 0.35f).copy(alpha = 0.6f),
             camara.proyectar(t.veta.first), camara.proyectar(t.veta.second), 1.2f
         )
         if (t.juntas != null) drawPath(path, t.juntas.copy(alpha = 0.6f * t.alfa), style = Stroke(width = 1.1f))
         // Superficies lisas: un trazo del mismo color tapa la junta entre baldosas vecinas.
-        else if (t.alfa >= 1f && !suave) drawPath(path, t.color, style = Stroke(width = 1.5f))
+        else if (t.alfa >= 1f) {
+            if (pincel != null) drawPath(path, pincel, style = Stroke(width = 1.5f)) else drawPath(path, t.color, style = Stroke(width = 1.5f))
+        }
     }
 
     fun dibujables(camara: Camara): List<Dibujable> {
@@ -512,14 +511,6 @@ class EscenaTorre(val modelo: ModeloTorre) {
         drawPath(lagrima(0.55f), lerp(color, Color.White, 0.75f))
     }
 }
-
-/**
- * Blanco a propósito. `drawVertices` con colores por vértice y sin shader: en Skia viejo (Android 10–12)
- * los colores se MULTIPLICAN por el color del Paint, que de fábrica es negro → paredes y piso negros
- * (Galaxy A12 de una tester, 02/12). En Android 13+ el color del Paint se ignora; con blanco se ve
- * igual en todas las versiones.
- */
-private val pinturaVertices = android.graphics.Paint().apply { color = android.graphics.Color.WHITE }
 
 private fun camino(pts: List<Offset>) = Path().apply {
     pts.forEachIndexed { i, o -> if (i == 0) moveTo(o.x, o.y) else lineTo(o.x, o.y) }

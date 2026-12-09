@@ -1298,6 +1298,33 @@ diciendo "BORRADOR".
 
 **De acá salió…** Un build con todo lo posterior al versionCode 4 y las pruebas de Discord sin conexión, gama baja y TalkBack.
 
+## Capítulo 28 · La caja de cuero opaca en el Galaxy A12 (F1)
+
+**El pedido.** Una tester de México vio las torres negras en su Galaxy A12; con el AAB 4 el castillo
+quedó bien, pero la caja de cuero seguía oscura y sin el brillo violeta de las velas.
+
+**La solución.** Se dejó de usar `drawVertices` con colores por vértice. Cada baldosa lisa se pinta con
+`drawPath` y un degradado lineal entre dos esquinas opuestas (más un trazo del mismo degradado que tapa
+las juntas). Es un camino de dibujo común, igual en todos los drivers, así que también se quitó la
+condición `SDK_INT >= 33` y el `Paint` blanco, y las torres se ven igual en todas las versiones.
+
+**Problemas y soluciones.**
+
+| Problema | Causa | Solución |
+|---|---|---|
+| Torres negras y luego cuero opaco en el A12 | El A12 tiene Android 13 y usaba `drawVertices`; con su GPU Mali-G52 los colores por vértice se combinan distinto del resto (hipótesis, no medida en ese teléfono) | Degradado con `drawPath`, sin colores por vértice |
+| El arreglo no se pudo comprobar en la GPU del problema | Los teléfonos de prueba son Adreno (Realme) y la A33; ninguno es Mali | Se verificó que se ve bien y sin cierres en el Realme; falta que la tester lo confirme con el AAB nuevo |
+
+**Lo que no se pudo verificar.** Que el cuero se vea bien en el A12. El degradado usa solo dos de las
+cuatro esquinas, así que en superficies muy iluminadas por una luz puntual el cambio de color puede ser
+algo menos fino que antes.
+
+**Lo que aprendimos.** Un arreglo que depende del driver (aquí, qué hace la GPU con los colores por
+vértice) no se puede dar por cerrado sin la GPU del problema: conviene elegir el camino de dibujo más
+común, que se comporta igual en todos.
+
+**De acá salió…** Pedirle a la tester que pruebe el AAB nuevo en su A12.
+
 ## Árbol de ideas: cómo una feature trajo la siguiente
 
 ```
