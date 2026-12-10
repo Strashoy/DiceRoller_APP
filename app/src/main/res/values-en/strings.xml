@@ -236,7 +236,7 @@
 
     <!-- Tanda 4b: apartado Discord -->
     <string name="ui_dc_enviar">Send rolls to Discord</string>
-    <string name="ui_dc_enviar_detalle">Every result shows up in your table\'s channel</string>
+    <string name="ui_dc_enviar_detalle">Posts your name, the roll and, if enabled, the dice image</string>
     <string name="ui_dc_webhook">Channel webhook</string>
     <string name="ui_cambiar">Change</string>
     <string name="ui_dc_no_parece">That does not look like a Discord webhook</string>

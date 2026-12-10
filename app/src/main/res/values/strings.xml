@@ -249,7 +249,7 @@
 
     <!-- Tanda 4b: apartado Discord -->
     <string name="ui_dc_enviar">Enviar las tiradas a Discord</string>
-    <string name="ui_dc_enviar_detalle">Cada resultado aparece en el canal de la mesa</string>
+    <string name="ui_dc_enviar_detalle">Se publica tu nombre, la tirada y, si lo activás, la imagen de los dados</string>
     <string name="ui_dc_webhook">Webhook del canal</string>
     <string name="ui_cambiar">Cambiar</string>
     <string name="ui_dc_no_parece">No parece un webhook de Discord</string>
