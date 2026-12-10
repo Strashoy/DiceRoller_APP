@@ -277,6 +277,8 @@ object Daggerheart : SistemaReglas {
 /**
  * Ironsworn / Starforged: dado de acción (d6 + modificador, tope 10) contra dos d10 de desafío.
  * Superar ambos = golpe fuerte, uno = golpe débil, ninguno = fallo. d10 iguales = "coincidencia".
+ * Dados ESPECIALES = Desafío (Lucas, 10/12): los d10 entran con ese rol para llevar su propia skin.
+ * Las reglas siguen leyendo los dados por tipo (d6 y d10), así que el rol no cambia el resultado.
  */
 object Ironsworn : SistemaReglas {
     override val id = "ironsworn"
@@ -284,10 +286,11 @@ object Ironsworn : SistemaReglas {
     override val nombreCorto = Texto.de(Clave.SISTEMA_IRONSWORN_CORTO)
     override val descripcion = Texto.de(Clave.IS_REGLAS)
     override val usaModificador = true
+    override val nombreEspecial = Texto.de(Clave.ESPECIAL_DESAFIO)
 
     override fun tiradaSugerida() = pool {
         agregar(TipoDado.D6)
-        agregar(TipoDado.D10, 2)
+        agregar(TipoDado.D10, 2, RolDado.ESPECIAL)
     }
 
     override fun evaluar(resultados: List<ResultadoDado>, parametros: ParametrosTirada): Veredicto {

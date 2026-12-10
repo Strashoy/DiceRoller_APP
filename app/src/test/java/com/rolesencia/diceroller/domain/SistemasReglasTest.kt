@@ -258,6 +258,17 @@ class SistemasReglasTest {
         assertEquals(FALLO_CRITICO, v(2, 4).nivel)
     }
 
+    /** Rol Desafío (10/12): los d10 entran como especiales y el resultado es el mismo que sin rol. */
+    @Test fun ironsworn_desafio_es_especial_y_no_cambia_el_resultado() {
+        val sugerida = Ironsworn.tiradaSugerida()
+        assertEquals(listOf(RolDado.NORMAL), sugerida.filter { it.tipo == TipoDado.D6 }.map { it.rol })
+        assertEquals(listOf(RolDado.ESPECIAL, RolDado.ESPECIAL), sugerida.filter { it.tipo == TipoDado.D10 }.map { it.rol })
+        assertEquals(
+            Ironsworn.evaluar(mesa().r(TipoDado.D6, 5).r(TipoDado.D10, 3, 7).lista, ParametrosTirada(1)).nivel,
+            Ironsworn.evaluar(mesa().r(TipoDado.D6, 5).e(TipoDado.D10, 3, 7).lista, ParametrosTirada(1)).nivel
+        )
+    }
+
     @Test fun ironsworn_golpes() {
         fun v(d6: Int, a: Int, b: Int, mod: Int = 2) =
             Ironsworn.evaluar(mesa().r(TipoDado.D6, d6).r(TipoDado.D10, a, b).lista, ParametrosTirada(mod)).nivel

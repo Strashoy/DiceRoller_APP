@@ -106,6 +106,7 @@ private fun Clave.res(): Int = when (this) {
     Clave.ESPECIAL_HAMBRE -> R.string.especial_hambre
     Clave.ESPECIAL_ESTRES -> R.string.especial_estres
     Clave.ESPECIAL_MIEDO -> R.string.especial_miedo
+    Clave.ESPECIAL_DESAFIO -> R.string.especial_desafio
     Clave.CAMPO_DIFICULTAD -> R.string.campo_dificultad
     Clave.CAMPO_DIFICULTAD_CORTO -> R.string.campo_dificultad_corto
     Clave.CAMPO_HABILIDAD -> R.string.campo_habilidad

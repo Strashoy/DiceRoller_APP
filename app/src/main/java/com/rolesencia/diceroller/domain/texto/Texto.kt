@@ -117,6 +117,7 @@ enum class Clave {
     ESPECIAL_HAMBRE,
     ESPECIAL_ESTRES,
     ESPECIAL_MIEDO,
+    ESPECIAL_DESAFIO,
 
     // Etiquetas de los campos de cada sistema (tanda 4)
     CAMPO_DIFICULTAD,

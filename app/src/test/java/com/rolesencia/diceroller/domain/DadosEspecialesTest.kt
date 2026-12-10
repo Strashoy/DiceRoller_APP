@@ -8,9 +8,9 @@ import org.junit.Test
 /** 03/12: el interruptor "Agregar como …" sólo aparece en los sistemas con dados especiales. */
 class DadosEspecialesTest {
 
-    @Test fun estres_hambre_y_miedo_tienen_nombre() {
+    @Test fun estres_hambre_miedo_y_desafio_tienen_nombre() {
         val conNombre = CatalogoSistemas.todos.filter { it.nombreEspecial != null }.map { it.id }.toSet()
-        assertEquals(setOf("v5", "yze", "daggerheart"), conNombre)
+        assertEquals(setOf("v5", "yze", "daggerheart", "ironsworn"), conNombre)   // 10/12: Desafío
     }
 
     @Test fun los_sistemas_que_sugieren_especiales_muestran_el_interruptor() {

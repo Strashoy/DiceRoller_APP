@@ -73,6 +73,7 @@
     <string name="especial_hambre">Hunger</string>
     <string name="especial_estres">Stress</string>
     <string name="especial_miedo">Fear</string>
+    <string name="especial_desafio">Challenge</string>
     <string name="ui_agregar_como">Add as</string>
 
     <!-- Historial: hora de una tirada del último minuto -->
