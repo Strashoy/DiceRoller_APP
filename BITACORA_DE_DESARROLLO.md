@@ -1383,6 +1383,40 @@ a pegar. Historial, ajustes y skins sí se respaldan.
 queda solo en el teléfono, no se respalda y se envía únicamente a Discord. Y cargar la audiencia
 13–15, 16–17 y 18+.
 
+## Capítulo 31 · Capturas de la ficha para celular, tablet y plegable
+
+**El pedido.** La ficha de Play tenía 8 capturas de teléfono y ninguna de tablet de 7"/10" ni de
+plegable. No hay tablets ni plegables a mano: había que simularlos, validar tamaño y aspecto, y no
+subir nada todavía.
+
+**La solución.** Todo por adb, sin tocar el código. En el Realme, `wm size 1240x2480` para que la app
+se arme en 1:2 exacto (después `wm size reset`; la densidad 620 es del usuario y no se toca). Para el
+resto, el AVD `Resizable_Experimental` (API 36) con `wm size`/`wm density` por formato: tablet 10"
+2560x1440 a 180 dpi (1422x800 dp), tablet 7" 1920x1080 a 288 dpi (1067x600 dp), plegable 1840x1840 y
+2208x1656 a 420 dpi, pantalla exterior 1080x1728. La app va en español con
+`cmd locale set-app-locales com.rolesencia.diceroller.debug --locales es-AR`. Las escenas se arman
+tocando por texto (`uiautomator dump`) y se tira en bucle hasta que el volcado muestre el resultado
+buscado (¡20 natural!, ¡Crítico!, ¡Éxito legendario!). Un script final comprueba lados, relación y peso
+y arma una hoja de contactos por formato. Las imágenes quedan en `store_assets/`, que no entra al repo.
+El procedimiento para rehacerlas, con los scripts, está versionado como skill en
+`herramientas/capturas-play/` (`SKILL.md` + `scripts/`).
+
+**Problemas y soluciones.**
+
+| Problema | Causa | Solución |
+|---|---|---|
+| El Realme mide 1240x2772 y la ficha pide 1:2 | Recortar cortaba la barra superior o los botones | `wm size 1240x2480` y escalar a 1200x2400 |
+| `screencap` del emulador traía texto antes del PNG | El AVD redimensionable tiene varias pantallas y avisa | Cortar todo lo anterior a la firma `\x89PNG` |
+| Los toques por coordenadas fallaban en tablet | Las hojas se mueven al primer toque y el centro de la pantalla no es el fondo | Buscar por texto en cada paso y cerrar con BACK |
+| Pantallas verticales anchas (tablet 9:16, plegable 3:4) | La cámara de la mesa se acerca: dados gigantes, paredes de la torre fuera de cuadro | Las capturas de tablet se hicieron en horizontal; queda anotado como pendiente de diseño |
+
+**Lo que aprendimos.** Un emulador redimensionable con `wm size` alcanza para mirar una app en
+cualquier forma de pantalla, y ahí aparece lo que el teléfono esconde: el encuadre de la mesa depende
+de la forma, no solo del ancho.
+
+**De acá salió…** Revisar el encuadre de la cámara en pantallas verticales anchas y el creador de sets
+en horizontal (queda casi vacío).
+
 ## Árbol de ideas: cómo una feature trajo la siguiente
 
 ```

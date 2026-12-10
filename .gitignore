@@ -19,3 +19,6 @@ local.properties
 /app/release/
 # Caché de Kotlin 2.x
 /.kotlin/
+
+# Capturas para la ficha de Play (no van al repo)
+/store_assets/
