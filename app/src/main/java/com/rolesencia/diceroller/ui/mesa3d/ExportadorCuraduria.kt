@@ -44,6 +44,7 @@ object ExportadorCuraduria {
         val skins = CatalogoSkins.predefinidas + FichasV2.laboratorio
         val indice = JSONArray()
         skins.forEach { skin ->
+            esperarTexturas(skin)
             guardar(fila(pintor, skin), File(carpeta, "${skin.id}-set.png"))
             guardar(giro(pintor, skin), File(carpeta, "${skin.id}-giro.png"))
             indice.put(JSONObject().apply {
@@ -58,6 +59,23 @@ object ExportadorCuraduria {
         }
         File(carpeta, "indice.json").writeText(indice.toString(1))
         Log.i("Curaduria", "listo: ${skins.size} skins en $carpeta")
+    }
+
+    /**
+     * Las skins del laboratorio (SkinV2) generan sus texturas en segundo plano y, mientras tanto, la
+     * mesa las dibuja lisas. Al exportar se espera a que estén listas (10/12): si no, la página de
+     * curaduría mostraba sólo el color del cuerpo, sin vetas, capas, purpurina ni foil.
+     */
+    private fun esperarTexturas(skin: SkinDado) {
+        val ficha = FichasV2.de(skin.id) ?: return
+        SET.forEach { tipo ->
+            repeat(1200) {
+                val caras = TexturasV2.caras(skin.id, ficha, tipo)
+                if (caras != null && caras.all { it != null }) return@forEach
+                Thread.sleep(50)
+            }
+            Log.w("Curaduria", "texturas sin terminar: ${skin.id} ${tipo.name}")
+        }
     }
 
     private fun fila(pintor: PintorDados, skin: SkinDado): Bitmap {
