@@ -105,6 +105,17 @@ data class SkinDado(
      */
     fun necesitaContorno(fondo: Long): Boolean = ColorArgb.contraste(tintaEfectiva(fondo), fondo) < 4.5
 
+    /**
+     * Bordes parejos por set (Lucas, 10/12): si alguna cara de algún dado del set necesita contorno,
+     * lo llevan todos los números del set; si ninguna, ninguno. Antes se decidía cara por cara y en
+     * un mismo set unos números tenían borde y otros no. Depende del ambiente en los sets "Por tipo".
+     */
+    fun necesitaContornoEnElSet(): Boolean = TipoDado.entries.filter { it != TipoDado.LEGENDARIO }.any { tipo ->
+        val caras = if (estilo == EstiloSkin.BICOLOR) 0..1 else 0..0
+        val alturas = if (estilo == EstiloSkin.DEGRADADO) listOf(-1f, -0.5f, 0f, 0.5f, 1f) else listOf(0f)
+        caras.any { i -> alturas.any { h -> necesitaContorno(colorCara(tipo, i, h)) } }
+    }
+
     val esPersonalizada: Boolean get() = categoria == CategoriaSkin.PERSONALIZADAS
 }
 

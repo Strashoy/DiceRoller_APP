@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import com.rolesencia.diceroller.domain.apariencia.CatalogoSkins
 import com.rolesencia.diceroller.domain.apariencia.EstiloSkin
 import com.rolesencia.diceroller.domain.apariencia.FichasV2
 import com.rolesencia.diceroller.domain.apariencia.SkinDado
@@ -48,6 +49,11 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
     private val origen = floatArrayOf(-50f, -50f, 50f, -50f, 50f, 50f, -50f, 50f)
     private val destino = FloatArray(8)
     private val pintorV2 = PintorV2(simbolos)
+    /** [SkinDado.necesitaContornoEnElSet] por skin y ambiente: se calcula una vez, no en cada cara. */
+    private val contornoPorSet = HashMap<Pair<SkinDado, String>, Boolean>()
+
+    private fun contornoParejo(skin: SkinDado): Boolean =
+        contornoPorSet.getOrPut(skin to CatalogoSkins.ambienteActivo) { skin.necesitaContornoEnElSet() }
 
     /**
      * Sombra con la forma del dado (04/12, decisión de Lucas): cada vértice se proyecta al piso siguiendo
@@ -237,7 +243,7 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
         val brilloTinta = if (estilo == EstiloSkin.BRILLO_NOCTURNO) Color(skin.color2Para(tipo)) else null
         val contorno = when {
             estilo == EstiloSkin.IMAGEN -> Color.Black
-            !dorado && skin.necesitaContorno(baseLong) ->
+            !dorado && contornoParejo(skin) ->
                 if (tintaBase.luminance() > 0.5f) Color.Black.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.8f)
             else -> null
         }

@@ -16,6 +16,7 @@ import com.rolesencia.diceroller.domain.dados.DadoEnMesa
 import com.rolesencia.diceroller.domain.dados.RolDado
 import com.rolesencia.diceroller.domain.dados.TipoDado
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
@@ -39,6 +40,18 @@ class SkinsTest {
                     assertTrue("${skin.nombre} ${tipo.etiqueta} cara $i: ${"%.2f".format(c)}", c >= 4.5 || (c >= 3.0 && skin.necesitaContorno(fondo)))
                 }
             }
+        }
+    }
+
+    /** Bordes parejos por set (10/12): si una cara de un dado lo necesita, el set entero lleva contorno. */
+    @Test fun bordes_parejos_por_set() {
+        val nitida = SkinDado("t", "t", CategoriaSkin.CLASICOS, cuerpo = 0xFF000000L, tinta = 0xFFFFFFFFL)
+        assertFalse(nitida.necesitaContornoEnElSet())
+        CatalogoSkins.predefinidas.forEach { skin ->
+            val algunaCara = TipoDado.entries.filter { it != TipoDado.LEGENDARIO }.any { tipo ->
+                (0 until tipo.caras).any { i -> listOf(-1f, 0f, 1f).any { h -> skin.necesitaContorno(skin.colorCara(tipo, i, h)) } }
+            }
+            if (algunaCara) assertTrue(skin.nombre, skin.necesitaContornoEnElSet())
         }
     }
 
