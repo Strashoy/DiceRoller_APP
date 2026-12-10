@@ -60,6 +60,8 @@ enum class Tipografia(val titulo: String) {
  * @param imagenes rutas de imágenes guardadas por la app (estilo IMAGEN).
  * @param porTipo sets de colores (F3, 03/12): un color fijo para cada tipo de dado, que no cambia
  *   con el ambiente. Sólo cuenta si [cuerpo] es `null`; el tipo que falte usa la paleta del ambiente.
+ * @param contorno borde de los números, sólo si la skin lo pide (10/12: no hay borde automático).
+ *   Con contorno, los números van siempre en [tinta].
  */
 data class SkinDado(
     val id: String,
@@ -72,7 +74,8 @@ data class SkinDado(
     val color2: Long? = null,
     val tipografia: Tipografia = Tipografia.CLASICA,
     val imagenes: List<String> = emptyList(),
-    val porTipo: Map<TipoDado, Long>? = null
+    val porTipo: Map<TipoDado, Long>? = null,
+    val contorno: Long? = null
 ) {
     fun cuerpoPara(tipo: TipoDado): Long = cuerpo ?: porTipo?.get(tipo) ?: CatalogoSkins.colorPorTipo(tipo)
 
@@ -105,15 +108,39 @@ data class SkinDado(
      */
     fun necesitaContorno(fondo: Long): Boolean = ColorArgb.contraste(tintaEfectiva(fondo), fondo) < 4.5
 
-    /**
-     * Bordes parejos por set (Lucas, 10/12): si alguna cara de algún dado del set necesita contorno,
-     * lo llevan todos los números del set; si ninguna, ninguno. Antes se decidía cara por cara y en
-     * un mismo set unos números tenían borde y otros no. Depende del ambiente en los sets "Por tipo".
-     */
-    fun necesitaContornoEnElSet(): Boolean = TipoDado.entries.filter { it != TipoDado.LEGENDARIO }.any { tipo ->
-        val caras = if (estilo == EstiloSkin.BICOLOR) 0..1 else 0..0
+    /** Colores base de todas las caras de un dado (en el degradado, varias alturas por cara). */
+    private fun fondosDe(tipo: TipoDado): List<Long> {
         val alturas = if (estilo == EstiloSkin.DEGRADADO) listOf(-1f, -0.5f, 0f, 0.5f, 1f) else listOf(0f)
-        caras.any { i -> alturas.any { h -> necesitaContorno(colorCara(tipo, i, h)) } }
+        return (0 until tipo.caras).flatMap { i -> alturas.map { h -> colorCara(tipo, i, h) } }
+    }
+
+    private fun peorContraste(tinta: Long, fondos: List<Long>): Double = fondos.minOf { ColorArgb.contraste(tinta, it) }
+
+    /**
+     * Una sola tinta para todas las caras del dado (Lucas, 10/12): el número no cambia de color de
+     * cara a cara. Es la tinta de la skin si se lee en todas; si no, la que mejor se lea en la peor
+     * cara (en orden: la de la skin, negro, blanco, negro puro). Con [contorno] pedido, siempre la de la skin.
+     * Excepción: BICOLOR (Ajedrez, Arlequín), donde las caras alternan a propósito y se usa
+     * [tintaEfectiva] cara por cara.
+     */
+    fun tintaDelDado(tipo: TipoDado): Long {
+        if (contorno != null) return tinta
+        val fondos = fondosDe(tipo)
+        // En orden: la de la skin, el negro de la app, blanco y, como último recurso, negro puro.
+        val candidatas = listOf(tinta, ColorArgb.NEGRO, ColorArgb.BLANCO, 0xFF000000L)
+        return candidatas.firstOrNull { peorContraste(it, fondos) >= 4.5 } ?: candidatas.maxBy { peorContraste(it, fondos) }
+    }
+
+    /**
+     * Borde de los números del dado: el que pide la skin, o ninguno. Sólo si ninguna tinta llega a
+     * 3:1 en todas las caras (puede pasar en una skin hecha por el usuario) va un borde del tono
+     * opuesto en todo el dado, para que el número nunca quede ilegible.
+     */
+    fun contornoDelDado(tipo: TipoDado): Long? {
+        if (contorno != null) return contorno
+        val t = tintaDelDado(tipo)
+        if (peorContraste(t, fondosDe(tipo)) >= 3.0) return null
+        return if (ColorArgb.luminancia(t) > 0.5) 0xCC000000L else 0xCCFFFFFFL
     }
 
     val esPersonalizada: Boolean get() = categoria == CategoriaSkin.PERSONALIZADAS

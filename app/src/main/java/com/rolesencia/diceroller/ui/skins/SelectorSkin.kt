@@ -116,7 +116,7 @@ fun MuestraSkin(skin: SkinDado, tamano: Dp = 26.dp) {
         }
         Text(
             if (skin.tipografia == Tipografia.ROMANA) "VI" else "6",
-            color = Color(skin.tintaEfectiva(skin.cuerpoPara(TipoDado.D6))),
+            color = Color(skin.tintaDelDado(TipoDado.D6)),
             fontSize = (tamano.value * if (skin.tipografia == Tipografia.ROMANA) 0.36f else 0.5f).sp,
             fontWeight = FontWeight.Bold,
             fontFamily = FontFamily(Fuentes.de(skin.tipografia))

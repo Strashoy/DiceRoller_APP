@@ -117,15 +117,16 @@ object CatalogoSkins {
     )
 
     private fun e(id: String, nombre: String, estilo: EstiloSkin, cuerpo: Long, tinta: Long, color2: Long? = null,
-                  borde: Long? = null, tipografia: Tipografia = Tipografia.CLASICA, categoria: CategoriaSkin = CategoriaSkin.ESPECIALES) =
-        SkinDado(id, nombre, categoria, cuerpo, tinta, borde, estilo, color2, tipografia)
+                  borde: Long? = null, tipografia: Tipografia = Tipografia.CLASICA, categoria: CategoriaSkin = CategoriaSkin.ESPECIALES,
+                  contorno: Long? = null) =
+        SkinDado(id, nombre, categoria, cuerpo, tinta, borde, estilo, color2, tipografia, contorno = contorno)
 
     /** Un ejemplo (o más) de cada estilo de la hoja de ruta: punto de partida para el creador. */
     val especiales: List<SkinDado> = listOf(
         e("ajedrez", "Ajedrez", EstiloSkin.BICOLOR, 0xFFF3EEDFL, NEGRO, color2 = 0xFF1C1C1CL),
         e("arlequin", "Arlequín", EstiloSkin.BICOLOR, 0xFFC62828L, BLANCO, color2 = 0xFF1A237EL),
-        e("atardecer", "Atardecer", EstiloSkin.DEGRADADO, 0xFFFFA726L, NEGRO, color2 = 0xFF6A1B9AL),
-        e("oceano", "Océano", EstiloSkin.DEGRADADO, 0xFF4DD0E1L, NEGRO, color2 = 0xFF0D2A5CL),
+        e("atardecer", "Atardecer", EstiloSkin.DEGRADADO, 0xFFB8400AL, BLANCO, color2 = 0xFF6A1B9AL),   // 10/12: variante B, oscura
+        e("oceano", "Océano", EstiloSkin.DEGRADADO, 0xFF00707AL, BLANCO, color2 = 0xFF0D2A5CL),   // 10/12: variante B, oscura
         e("rubi_cristal", "Rubí translúcido", EstiloSkin.GEMA, 0xFFD50032L, BLANCO),
         e("zafiro_cristal", "Zafiro translúcido", EstiloSkin.GEMA, 0xFF1E63E9L, BLANCO),
         e("cristal", "Cristal de hielo", EstiloSkin.GEMA, 0xFFB3E5FCL, 0xFF0D2A5CL),
@@ -154,7 +155,9 @@ object CatalogoSkins {
         e("sr_matriz", "Matriz", EstiloSkin.BRILLO_NOCTURNO, 0xFF07110FL, 0xFFA7FFEBL, color2 = 0xFF00E5FFL, tipografia = Tipografia.TECNICA, categoria = CategoriaSkin.SISTEMA),
         e("coc_mythos", "Mythos", EstiloSkin.MARMOL, 0xFF1B3A2FL, 0xFFE3DAC9L, color2 = 0xFF4DB6ACL, categoria = CategoriaSkin.SISTEMA),
         e("fate_pergamino", "Pergamino antiguo", EstiloSkin.SOLIDO, 0xFFF2E8D5L, 0xFF3E2723L, tipografia = Tipografia.ANTIGUA, categoria = CategoriaSkin.SISTEMA),
-        e("pbta_apocalipsis", "Apocalipsis", EstiloSkin.DEGRADADO, 0xFFFFB300L, NEGRO, color2 = 0xFF6D2E00L, categoria = CategoriaSkin.SISTEMA),
+        // 10/12 (Lucas): algo de oscuro, número claro y borde del marrón más oscuro del degradado.
+        e("pbta_apocalipsis", "Apocalipsis", EstiloSkin.DEGRADADO, 0xFFC77800L, 0xFFFFE7B0L, color2 = 0xFF6D2E00L, categoria = CategoriaSkin.SISTEMA,
+            contorno = 0xFF6D2E00L),
         e("fitd_humo", "Humo y acero", EstiloSkin.METALICO, 0xFF5E6870L, BLANCO, categoria = CategoriaSkin.SISTEMA),
         // 03/12, del Laboratorio de dados (ficha completa en el Grimorio: skins-candidatas). Hasta SkinV2
         // pierde la translucidez, las capas y la veta: queda violeta con purpurina magenta.

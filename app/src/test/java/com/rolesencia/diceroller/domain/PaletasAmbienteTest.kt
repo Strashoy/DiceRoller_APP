@@ -40,8 +40,8 @@ class PaletasAmbienteTest {
             CatalogoSkins.ambienteActivo = clave
             for (tipo in tipos) {
                 val fondo = skin.cuerpoPara(tipo)
-                val c = ColorArgb.contraste(fondo, skin.tintaEfectiva(fondo))
-                assertTrue("$clave ${tipo.etiqueta}: contraste ${"%.2f".format(c)}", c >= 4.5 || (c >= 3.0 && skin.necesitaContorno(fondo)))
+                val c = ColorArgb.contraste(fondo, skin.tintaDelDado(tipo))
+                assertTrue("$clave ${tipo.etiqueta}: contraste ${"%.2f".format(c)}", c >= 4.5)
             }
         }
     }

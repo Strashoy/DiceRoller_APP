@@ -49,11 +49,11 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
     private val origen = floatArrayOf(-50f, -50f, 50f, -50f, 50f, 50f, -50f, 50f)
     private val destino = FloatArray(8)
     private val pintorV2 = PintorV2(simbolos)
-    /** [SkinDado.necesitaContornoEnElSet] por skin y ambiente: se calcula una vez, no en cada cara. */
-    private val contornoPorSet = HashMap<Pair<SkinDado, String>, Boolean>()
+    /** Tinta y borde de cada dado ([SkinDado.tintaDelDado]), por skin, ambiente y tipo: se calculan una vez, no en cada cara. */
+    private val numerosPorDado = HashMap<Triple<SkinDado, String, TipoDado>, Pair<Long, Long?>>()
 
-    private fun contornoParejo(skin: SkinDado): Boolean =
-        contornoPorSet.getOrPut(skin to CatalogoSkins.ambienteActivo) { skin.necesitaContornoEnElSet() }
+    private fun numerosDe(skin: SkinDado, tipo: TipoDado): Pair<Long, Long?> =
+        numerosPorDado.getOrPut(Triple(skin, CatalogoSkins.ambienteActivo, tipo)) { skin.tintaDelDado(tipo) to skin.contornoDelDado(tipo) }
 
     /**
      * Sombra con la forma del dado (04/12, decisión de Lucas): cada vértice se proyecta al piso siguiendo
@@ -237,15 +237,18 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
         val tintaBase = when {
             dorado -> Color(0xFF2B1D05)
             estilo == EstiloSkin.IMAGEN -> Color.White
-            else -> Color(skin.tintaEfectiva(baseLong))
+            // Bicolor: las caras alternan a propósito y la tinta va cara por cara. El resto, una por dado (10/12).
+            estilo == EstiloSkin.BICOLOR -> Color(skin.tintaEfectiva(baseLong))
+            else -> Color(numerosDe(skin, tipo).first)
         }
         val tinta = if (estilo == EstiloSkin.BRILLO_NOCTURNO) tintaBase else lerp(lerp(Color.Black, tintaBase, 0.7f), tintaBase, luz)
         val brilloTinta = if (estilo == EstiloSkin.BRILLO_NOCTURNO) Color(skin.color2Para(tipo)) else null
         val contorno = when {
             estilo == EstiloSkin.IMAGEN -> Color.Black
-            !dorado && contornoParejo(skin) ->
-                if (tintaBase.luminance() > 0.5f) Color.Black.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.8f)
-            else -> null
+            dorado -> null
+            estilo == EstiloSkin.BICOLOR -> if (skin.necesitaContorno(baseLong))
+                (if (tintaBase.luminance() > 0.5f) Color.Black.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.8f)) else null
+            else -> numerosDe(skin, tipo).second?.let { Color(it) }
         }
         val tipografia = if (legendario) Tipografia.CLASICA else skin.tipografia
         // Números con la misma regla que SkinV2 y el laboratorio (decisión de Lucas, 04/12).

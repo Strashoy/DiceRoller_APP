@@ -32,27 +32,33 @@ class SkinsTest {
                     val c = ColorArgb.contraste(skin.cuerpoPara(tipo), skin.tinta)
                     assertTrue("${skin.nombre} en ${tipo.etiqueta}: contraste ${"%.2f".format(c)}", c >= 4.5)
                 }
-                // …y en TODAS las caras la tinta efectiva se lee: contraste 4,5 o, en tonos medios,
-                // al menos 3 y con contorno.
-                for (i in 0 until tipo.caras) for (altura in listOf(-1f, 0f, 1f)) {
+                // …y en TODAS las caras se lee la tinta. Bicolor: cara por cara (4,5, o 3 con contorno).
+                // El resto: UNA tinta por dado (10/12) con 4,5 en todas las caras, o 2,5 si la skin pide borde.
+                for (i in 0 until tipo.caras) for (altura in listOf(-1f, -0.5f, 0f, 0.5f, 1f)) {
                     val fondo = skin.colorCara(tipo, i, altura)
-                    val c = ColorArgb.contraste(fondo, skin.tintaEfectiva(fondo))
-                    assertTrue("${skin.nombre} ${tipo.etiqueta} cara $i: ${"%.2f".format(c)}", c >= 4.5 || (c >= 3.0 && skin.necesitaContorno(fondo)))
+                    if (skin.estilo == EstiloSkin.BICOLOR) {
+                        val c = ColorArgb.contraste(fondo, skin.tintaEfectiva(fondo))
+                        assertTrue("${skin.nombre} ${tipo.etiqueta} cara $i: ${"%.2f".format(c)}", c >= 4.5 || (c >= 3.0 && skin.necesitaContorno(fondo)))
+                    } else {
+                        val c = ColorArgb.contraste(fondo, skin.tintaDelDado(tipo))
+                        val minimo = if (skin.contorno != null) 2.5 else 4.5
+                        assertTrue("${skin.nombre} ${tipo.etiqueta} cara $i: ${"%.2f".format(c)}", c >= minimo)
+                    }
                 }
             }
         }
     }
 
-    /** Bordes parejos por set (10/12): si una cara de un dado lo necesita, el set entero lleva contorno. */
-    @Test fun bordes_parejos_por_set() {
-        val nitida = SkinDado("t", "t", CategoriaSkin.CLASICOS, cuerpo = 0xFF000000L, tinta = 0xFFFFFFFFL)
-        assertFalse(nitida.necesitaContornoEnElSet())
-        CatalogoSkins.predefinidas.forEach { skin ->
-            val algunaCara = TipoDado.entries.filter { it != TipoDado.LEGENDARIO }.any { tipo ->
-                (0 until tipo.caras).any { i -> listOf(-1f, 0f, 1f).any { h -> skin.necesitaContorno(skin.colorCara(tipo, i, h)) } }
+    /** Sin borde automático (10/12): en el catálogo, sólo lleva borde la skin que lo pide. */
+    @Test fun sin_borde_automatico_en_el_catalogo() {
+        CatalogoSkins.predefinidas.filter { it.estilo != EstiloSkin.BICOLOR }.forEach { skin ->
+            TipoDado.entries.filter { it != TipoDado.LEGENDARIO }.forEach { tipo ->
+                assertEquals("${skin.nombre} ${tipo.etiqueta}", skin.contorno, skin.contornoDelDado(tipo))
             }
-            if (algunaCara) assertTrue(skin.nombre, skin.necesitaContornoEnElSet())
         }
+        // Una skin del usuario ilegible con cualquier tinta sí lleva borde, para no quedar ilegible.
+        val gris = SkinDado("u", "u", CategoriaSkin.PERSONALIZADAS, cuerpo = 0xFF767676L, tinta = 0xFF808080L)
+        assertFalse(gris.contornoDelDado(TipoDado.D6) == null && ColorArgb.contraste(gris.tintaDelDado(TipoDado.D6), 0xFF767676L) < 3.0)
     }
 
     @Test fun numeros_romanos() {
