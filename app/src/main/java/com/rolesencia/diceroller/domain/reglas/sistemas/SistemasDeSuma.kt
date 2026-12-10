@@ -10,6 +10,7 @@ import com.rolesencia.diceroller.domain.reglas.Conservar
 import com.rolesencia.diceroller.domain.reglas.NivelResultado
 import com.rolesencia.diceroller.domain.reglas.ParametrosTirada
 import com.rolesencia.diceroller.domain.reglas.SistemaReglas
+import kotlin.math.abs
 import com.rolesencia.diceroller.domain.reglas.Veredicto
 import com.rolesencia.diceroller.domain.reglas.pool
 
@@ -213,12 +214,13 @@ object FateCore : SistemaReglas {
         }
         return Veredicto(
             nivel, titulo,
-            // "+2 + 1 = Grande (+3) · +1 shifts": el nombre de la escalera se traduce; los números no.
+            // "+2 + 1 = Grande (+3) · +1 aumento": la escalera y los aumentos ("shifts" en inglés) se traducen.
             detalle = Texto.unido(
                 listOf(
                     Texto.Literal(conModificador(conSigno(dados), parametros.modificador) + " = "),
                     nombreEscalera(total),
-                    Texto.Literal(" ($total) · ${conSigno(shifts)} shifts")
+                    Texto.Literal(" ($total) · "),
+                    Texto.Plural(Clave.FATE_AUMENTOS, abs(shifts), listOf(conSigno(shifts)))
                 ),
                 separador = ""
             ),

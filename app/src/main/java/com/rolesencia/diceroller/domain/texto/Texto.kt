@@ -154,6 +154,8 @@ enum class Clave {
     FATE_REGLAS,
     FATE_EXITO_ESTILO,
     FATE_EMPATE,
+    /** `<plurals>`: "%1$s aumentos" (la diferencia contra la oposición, con signo). */
+    FATE_AUMENTOS,
     FATE_8,
     FATE_7,
     FATE_6,

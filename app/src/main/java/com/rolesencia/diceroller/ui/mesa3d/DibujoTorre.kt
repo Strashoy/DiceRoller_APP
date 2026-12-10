@@ -439,7 +439,11 @@ class EscenaTorre(val modelo: ModeloTorre) {
         }
         // Sombreado suave sólo en Android 13+ (02/12): en Skia viejo drawVertices salió negro en un Galaxy A12.
         // Las caras planas se ven casi igual (OUTPUTS/2026-12-02-dado-dice-torres-suave-vs-plano.jpg del Grimorio).
-        val suave = t.colores != null && t.huecos.isEmpty() && t.alfa >= 1f && Build.VERSION.SDK_INT >= 33
+        // La caja de cuero va siempre plana (F1, 10/12): en la Mali-G52 de un Galaxy A12 con Android 13 se veía
+        // opaca con el Pro activo. Hipótesis sin confirmar: drawVertices. Ojo: la vista previa de la hoja Pro
+        // usa este mismo dibujo (no es plana), así que la diferencia que vio la tester puede venir de otro lado.
+        val suave = t.colores != null && t.huecos.isEmpty() && t.alfa >= 1f && Build.VERSION.SDK_INT >= 33 &&
+            modelo.id != "cuero"
         if (suave) {
             // Colores por vértice: la luz de velas y antorchas se degrada sin escalones.
             val v = FloatArray(8) { k -> if (k % 2 == 0) pts[k / 2].x else pts[k / 2].y }

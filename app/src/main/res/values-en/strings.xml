@@ -379,6 +379,10 @@
     <string name="fate_reglas">4 Fate dice (−, 0, +) + skill vs opposition. Tie: success at a minor cost. 3 or more over: success with style.</string>
     <string name="fate_exito_estilo">Success with style</string>
     <string name="fate_empate">Tie</string>
+    <plurals name="fate_aumentos">
+        <item quantity="one">%1$s shift</item>
+        <item quantity="other">%1$s shifts</item>
+    </plurals>
     <string name="fate_8">Legendary</string>
     <string name="fate_7">Epic</string>
     <string name="fate_6">Fantastic</string>

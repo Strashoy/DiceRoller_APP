@@ -1417,6 +1417,37 @@ de la forma, no solo del ancho.
 **De acá salió…** Revisar el encuadre de la cámara en pantallas verticales anchas y el creador de sets
 en horizontal (queda casi vacío).
 
+## Capítulo 32 · Caja de cuero sin sombreado por vértice y Fate con "aumentos"
+
+**El pedido.** Dos arreglos para el AAB 5, cerrados el 10/12. Una tester con un Galaxy A12 (Mali-G52,
+Android 13) vio la caja de cuero opaca con el Pro activo, y en cambio bien en la vista previa de la
+hoja Pro (F1). Y Fate mostraba "shifts" en inglés con la interfaz en español.
+
+**La solución.** La caja de cuero ya no usa `drawVertices` en ningún teléfono: sus caras van con
+`drawPath` y un color liso (`DibujoTorre.kt`, `suave` exige `modelo.id != "cuero"`). Madera y castillo
+siguen con sombreado suave en Android 13+. Fate usa un plural propio, `fate_aumentos`: "+1 aumento",
+"+2 aumentos" en español; "+1 shift", "+2 shifts" en inglés.
+
+**Problemas y soluciones.**
+
+| Problema | Causa | Solución |
+|---|---|---|
+| Cuero opaco en el A12 solo con el Pro activo | Sin confirmar. La hipótesis es `drawVertices` en la Mali-G52 | Cuero siempre plano |
+| La primera explicación decía que la vista previa usaba el dibujo plano | Falso: la vista previa de la hoja Pro pasa por el mismo `EscenaTorre.dibujarTesela` | Se corrigió el comentario; la diferencia que vio la tester puede venir de otro lado |
+| "shifts" en español | El texto del resultado de Fate estaba fijo en inglés | Clave `Clave.FATE_AUMENTOS` con plurales en `values` y `values-en` |
+
+En el Realme (10/12), contra el build del 09/12 con la misma tirada en la caja de cuero, cambia el 0,4 %
+de los píxeles y ninguno de forma marcada. Gfxinfo en dos lanzamientos de 6 dados: mediana de 69 y 85 ms
+por cuadro, sin el salto a 400 ms del intento por sub-baldosas (no se midió una base vieja en las mismas
+condiciones). Imagen: `OUTPUTS/2026-12-10-f1-cuero-antes-despues-realme.jpg` del Grimorio. Tests: 251/251.
+
+**F1 queda "probable, sin confirmar"** hasta que la tester del A12 pruebe el AAB 5.
+
+**Lo que aprendimos.** Antes de usar una diferencia como pista ("en la vista previa se ve bien"),
+conviene leer en el código si de verdad son dos caminos distintos. Acá eran el mismo.
+
+**De acá salió…** Confirmar F1 con la tester del A12 en el AAB 5.
+
 ## Árbol de ideas: cómo una feature trajo la siguiente
 
 ```

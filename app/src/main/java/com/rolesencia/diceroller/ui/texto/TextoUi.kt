@@ -139,6 +139,7 @@ private fun Clave.res(): Int = when (this) {
     Clave.FATE_REGLAS -> R.string.fate_reglas
     Clave.FATE_EXITO_ESTILO -> R.string.fate_exito_estilo
     Clave.FATE_EMPATE -> R.string.fate_empate
+    Clave.FATE_AUMENTOS -> R.plurals.fate_aumentos
     Clave.FATE_8 -> R.string.fate_8
     Clave.FATE_7 -> R.string.fate_7
     Clave.FATE_6 -> R.string.fate_6

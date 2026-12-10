@@ -392,6 +392,11 @@
     <string name="fate_reglas">4 dados Fate (−, 0, +) + habilidad contra oposición. Empate: éxito con coste menor. 3 o más de diferencia: éxito con estilo.</string>
     <string name="fate_exito_estilo">Éxito con estilo</string>
     <string name="fate_empate">Empate</string>
+    <plurals name="fate_aumentos">
+        <item quantity="one">%1$s aumento</item>
+        <item quantity="many">%1$s aumentos</item>
+        <item quantity="other">%1$s aumentos</item>
+    </plurals>
     <string name="fate_8">Legendario</string>
     <string name="fate_7">Épico</string>
     <string name="fate_6">Fantástico</string>

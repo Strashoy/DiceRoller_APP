@@ -147,7 +147,7 @@ class SistemasReglasTest {
         assertEquals("Éxito · +1 de daño", es.traducir(cypher.titulo))
         assertEquals("Success · +1 damage", en.traducir(cypher.titulo))
         val fate = FateCore.evaluar(mesa().r(TipoDado.FATE, 1, 1, 0, 0).lista, ParametrosTirada(1, 1))
-        assertEquals("+2 + 1 = Bueno (3) · +2 shifts", es.traducir(fate.detalle))
+        assertEquals("+2 + 1 = Bueno (3) · +2 aumentos", es.traducir(fate.detalle))
         assertEquals("+2 + 1 = Good (3) · +2 shifts", en.traducir(fate.detalle))
         val iron = Ironsworn.evaluar(mesa().r(TipoDado.D6, 1).r(TipoDado.D10, 8, 8).lista, ParametrosTirada(2))
         assertEquals("Miss · match!", en.traducir(iron.titulo))
