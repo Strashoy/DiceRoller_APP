@@ -58,6 +58,9 @@ class SkinsTest {
         // Tampoco en las skins del usuario: se ven como las armó, aunque se lean poco (10/12).
         val gris = SkinDado("u", "u", CategoriaSkin.PERSONALIZADAS, cuerpo = 0xFF767676L, tinta = 0xFF808080L)
         assertEquals(null, gris.contornoDelDado(TipoDado.D6))
+        // …y con la tinta que eligió, aunque casi no se lea.
+        assertEquals(0xFF808080L, gris.tintaDelDado(TipoDado.D6))
+        assertEquals(0xFF808080L, gris.tintaEfectiva(0xFF767676L))
     }
 
     @Test fun numeros_romanos() {

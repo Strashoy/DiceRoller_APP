@@ -98,15 +98,18 @@ data class SkinDado(
         else -> cuerpoPara(tipo)
     }
 
-    /** La tinta de la skin si se lee sobre [fondo]; si no, negro o blanco. Nunca un número ilegible. */
+    /**
+     * La tinta de la skin si se lee sobre [fondo]; si no, negro o blanco. En las skins del usuario,
+     * siempre la suya: los colores los decide él (10/12).
+     */
     fun tintaEfectiva(fondo: Long): Long =
-        if (ColorArgb.contraste(tinta, fondo) >= 4.5) tinta else ColorArgb.tintaLegible(fondo)
+        if (esPersonalizada || ColorArgb.contraste(tinta, fondo) >= 4.5) tinta else ColorArgb.tintaLegible(fondo)
 
     /**
      * En tonos medios (el centro de un degradado, por ejemplo) ni el negro ni el blanco llegan a 4,5:
      * en esas caras los números se dibujan con un contorno del color opuesto.
      */
-    fun necesitaContorno(fondo: Long): Boolean = ColorArgb.contraste(tintaEfectiva(fondo), fondo) < 4.5
+    fun necesitaContorno(fondo: Long): Boolean = !esPersonalizada && ColorArgb.contraste(tintaEfectiva(fondo), fondo) < 4.5
 
     /** Colores base de todas las caras de un dado (en el degradado, varias alturas por cara). */
     private fun fondosDe(tipo: TipoDado): List<Long> {
@@ -119,12 +122,13 @@ data class SkinDado(
     /**
      * Una sola tinta para todas las caras del dado (Lucas, 10/12): el número no cambia de color de
      * cara a cara. Es la tinta de la skin si se lee en todas; si no, la que mejor se lea en la peor
-     * cara (en orden: la de la skin, negro, blanco, negro puro). Con [contorno] pedido, siempre la de la skin.
+     * cara (en orden: la de la skin, negro, blanco, negro puro). Con [contorno] pedido o en una skin
+     * del usuario, siempre la de la skin.
      * Excepción: BICOLOR (Ajedrez, Arlequín), donde las caras alternan a propósito y se usa
      * [tintaEfectiva] cara por cara.
      */
     fun tintaDelDado(tipo: TipoDado): Long {
-        if (contorno != null) return tinta
+        if (contorno != null || esPersonalizada) return tinta
         val fondos = fondosDe(tipo)
         // En orden: la de la skin, el negro de la app, blanco y, como último recurso, negro puro.
         val candidatas = listOf(tinta, ColorArgb.NEGRO, ColorArgb.BLANCO, 0xFF000000L)
