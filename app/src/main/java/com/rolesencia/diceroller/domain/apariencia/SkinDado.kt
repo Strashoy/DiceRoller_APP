@@ -132,16 +132,11 @@ data class SkinDado(
     }
 
     /**
-     * Borde de los números del dado: el que pide la skin, o ninguno. Sólo si ninguna tinta llega a
-     * 3:1 en todas las caras (puede pasar en una skin hecha por el usuario) va un borde del tono
-     * opuesto en todo el dado, para que el número nunca quede ilegible.
+     * Borde de los números del dado: el que pide la skin, o ninguno. Nunca automático (10/12): en
+     * las skins del usuario los colores los decide él y la legibilidad no se fuerza.
      */
-    fun contornoDelDado(tipo: TipoDado): Long? {
-        if (contorno != null) return contorno
-        val t = tintaDelDado(tipo)
-        if (peorContraste(t, fondosDe(tipo)) >= 3.0) return null
-        return if (ColorArgb.luminancia(t) > 0.5) 0xCC000000L else 0xCCFFFFFFL
-    }
+    @Suppress("UNUSED_PARAMETER")
+    fun contornoDelDado(tipo: TipoDado): Long? = contorno
 
     val esPersonalizada: Boolean get() = categoria == CategoriaSkin.PERSONALIZADAS
 }

@@ -16,7 +16,6 @@ import com.rolesencia.diceroller.domain.dados.DadoEnMesa
 import com.rolesencia.diceroller.domain.dados.RolDado
 import com.rolesencia.diceroller.domain.dados.TipoDado
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
@@ -56,9 +55,9 @@ class SkinsTest {
                 assertEquals("${skin.nombre} ${tipo.etiqueta}", skin.contorno, skin.contornoDelDado(tipo))
             }
         }
-        // Una skin del usuario ilegible con cualquier tinta sí lleva borde, para no quedar ilegible.
+        // Tampoco en las skins del usuario: se ven como las armó, aunque se lean poco (10/12).
         val gris = SkinDado("u", "u", CategoriaSkin.PERSONALIZADAS, cuerpo = 0xFF767676L, tinta = 0xFF808080L)
-        assertFalse(gris.contornoDelDado(TipoDado.D6) == null && ColorArgb.contraste(gris.tintaDelDado(TipoDado.D6), 0xFF767676L) < 3.0)
+        assertEquals(null, gris.contornoDelDado(TipoDado.D6))
     }
 
     @Test fun numeros_romanos() {
