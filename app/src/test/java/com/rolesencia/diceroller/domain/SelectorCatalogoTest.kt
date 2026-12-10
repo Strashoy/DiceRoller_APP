@@ -42,7 +42,7 @@ class SelectorCatalogoTest {
         val propias = SelectorCatalogo.delSistema("v5").map { it.id }
         assertEquals(listOf("v5_normal", "v5_hambre"), propias)
         assertTrue(SelectorCatalogo.deOtrosSistemas("v5").none { it.id in propias })
-        assertTrue(SelectorCatalogo.delSistema("d20").isEmpty())
+        assertTrue(SelectorCatalogo.delSistema("inexistente").isEmpty())   // 10/12: todos los sistemas tienen la suya
     }
 
     /** El dado de muestra es uno que el sistema usa (Lucas, 05/12). */

@@ -48,11 +48,13 @@ object ReglasPro {
             // del sistema). Las de laboratorio solo existen en debug y no piden nada.
             (FichasV2.de(skin.id) != null && skin.categoria != CategoriaSkin.LABORATORIO)
 
-    /** Skin "del sistema" que ese sistema propone (para su dado normal o el especial). */
+    /**
+     * Skin que ese sistema propone (para su dado normal o el especial). 10/12 (Lucas): es gratis en
+     * su sistema aunque venga del catálogo general y use un material Pro; en los demás sigue siendo Pro.
+     */
     fun esDeSuSistema(skin: SkinDado, sistemaId: String): Boolean =
-        skin.categoria == CategoriaSkin.SISTEMA &&
-            (CatalogoSkins.sugeridaPara(sistemaId, especial = false)?.id == skin.id ||
-                CatalogoSkins.sugeridaPara(sistemaId, especial = true)?.id == skin.id)
+        CatalogoSkins.sugeridaPara(sistemaId, especial = false)?.id == skin.id ||
+            CatalogoSkins.sugeridaPara(sistemaId, especial = true)?.id == skin.id
 
     /** Si hace falta Pro para usar esta skin en este sistema. */
     fun esPro(skin: SkinDado, sistemaId: String): Boolean =

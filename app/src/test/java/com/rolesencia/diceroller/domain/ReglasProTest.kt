@@ -64,17 +64,20 @@ class ReglasProTest {
     @Test
     fun cada_skin_del_sistema_pertenece_a_un_sistema_del_catalogo() {
         // Si un sistema cambia de id, su skin dejaría de ser gratis en él sin que nadie lo note.
-        CatalogoSkins.porSistema.forEach { skin ->
+        // 10/12: estas dejaron de ser la propuesta de su sistema (prioridades 1 de Lucas) y siguen en el catálogo.
+        val retiradas = setOf("yze_base", "fitd_humo", "fate_pergamino", "pbta_apocalipsis", "coc_mythos")
+        CatalogoSkins.porSistema.filter { it.id !in retiradas }.forEach { skin ->
             assertTrue(skin.id, CatalogoSistemas.todos.any { ReglasPro.esDeSuSistema(skin, it.id) })
         }
     }
 
     @Test
     fun skin_del_sistema_es_gratis_en_su_sistema_y_pro_fuera() {
-        val humo = CatalogoSkins.porId("fitd_humo")
-        assertTrue(gratis.puedeUsar(humo, "fitd"))
-        assertFalse(gratis.puedeUsar(humo, "d20"))
-        assertTrue(pro.puedeUsar(humo, "d20"))
+        // 10/12: una skin del catálogo general (mármol, Pro) elegida para un sistema es gratis solo en él.
+        val marmol = CatalogoSkins.porId("marmol_blanco")
+        assertTrue(gratis.puedeUsar(marmol, "wod"))
+        assertFalse(gratis.puedeUsar(marmol, "d20"))
+        assertTrue(pro.puedeUsar(marmol, "d20"))
         // El especial también: Riesgo (gema) es del dado especial de V5.
         assertTrue(gratis.puedeUsar(CatalogoSkins.porId("v5_hambre"), "v5"))
     }
@@ -91,11 +94,11 @@ class ReglasProTest {
 
     @Test
     fun limpiar_pool_cambia_solo_los_dados_que_no_se_pueden_usar() {
-        val humo = CatalogoSkins.porId("fitd_humo")
+        val humo = CatalogoSkins.porId("marmol_blanco")
         val rojo = CatalogoSkins.clasicos.first()
         val pool = listOf(DadoEnMesa(0, TipoDado.D6, skin = humo), DadoEnMesa(1, TipoDado.D6, skin = rojo))
 
-        assertEquals(pool, gratis.limpiarPool(pool, "fitd", respaldo = rojo))
+        assertEquals(pool, gratis.limpiarPool(pool, "wod", respaldo = rojo))
         assertEquals(pool, pro.limpiarPool(pool, "d20", respaldo = rojo))
 
         val enD20 = gratis.limpiarPool(pool, "d20", respaldo = rojo)
@@ -112,8 +115,8 @@ class ReglasProTest {
 
     @Test
     fun limpiar_skin_elegida_solo_si_no_se_puede_usar_en_el_sistema() {
-        val humo = CatalogoSkins.porId("fitd_humo")
-        assertEquals(humo, gratis.limpiarSkin(humo, "fitd"))
+        val humo = CatalogoSkins.porId("marmol_blanco")
+        assertEquals(humo, gratis.limpiarSkin(humo, "wod"))
         assertEquals(CatalogoSkins.POR_TIPO, gratis.limpiarSkin(humo, "d20"))
         assertEquals(humo, pro.limpiarSkin(humo, "d20"))
     }

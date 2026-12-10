@@ -168,21 +168,38 @@ object CatalogoSkins {
     /**
      * Skin sugerida para un dado de un sistema según su rol, o null si el sistema no propone una.
      * Con la opción "Skins del sistema" activada, los dados se agregan con estas skins.
+     *
+     * 10/12: las prioridades 1 que Lucas marcó en la página de curaduría. Pueden ser del catálogo
+     * general (no solo de la categoría Sistema) y son gratis en su sistema ([ReglasPro.esDeSuSistema]).
+     * Los que no tenían prioridad 1, elegidos por los dados oficiales investigados
+     * (OUTPUTS/2026-12-10-dado-dice-guia-colores-rpg.md): Vampiro (negro + Hambre roja), Daggerheart
+     * (Esperanza dorada + Miedo oscuro) y Shadowrun con la regla del 6 (Matriz) ya coincidían; Cthulhu
+     * pasa a Bosque élfico (verde y oro, como los de Q-Workshop, y su prioridad 2) y Cypher a Topacio
+     * (el ámbar de Numenera, sin repetir los rojos de Blades y Vampiro). d20 usa Océano (su prioridad 2)
+     * hasta que Rubí hechizado, del laboratorio, pase al catálogo publicado.
      */
     fun sugeridaPara(sistemaId: String, especial: Boolean): SkinDado? {
         val id = when (sistemaId) {
             "v5" -> if (especial) "v5_hambre" else "v5_normal"
             "daggerheart" -> if (especial) "dh_miedo" else "dh_esperanza"
-            "yze" -> if (especial) "yze_estres" else "yze_base"
-            "shadowrun", "shadowrun_edge" -> "sr_matriz"
-            "coc" -> "coc_mythos"
-            "fate" -> "fate_pergamino"
-            "pbta" -> "pbta_apocalipsis"
-            "fitd" -> "fitd_humo"
+            "yze" -> if (especial) "yze_estres" else "brasa"
+            "ironsworn" -> if (especial) "plata_pulida" else "purpurina_rosa"   // especial = Desafío
+            "shadowrun" -> "fantasma"
+            "shadowrun_edge" -> "sr_matriz"
+            "coc" -> "elfico"
+            "cypher" -> "topacio"
+            "fate" -> "ajedrez"
+            "pbta" -> "cristal"
+            "fitd" -> "rojo"
+            "d20" -> "oceano"
+            "suma" -> "por_tipo"
+            "wod" -> "marmol_blanco"
+            "cofd" -> "marmol_negro"
+            "exalted" -> "abismo"
             "rolesencia" -> "dado_legendario"   // todos los dados del sistema, el dL y el de Atributo
             else -> null
         }
-        return id?.let { i -> porSistema.firstOrNull { it.id == i } }
+        return id?.let { i -> predefinidas.firstOrNull { it.id == i } }
     }
 
     val predefinidas: List<SkinDado> = listOf(POR_TIPO) + setsPorTipo + clasicos + especiales + gemas + metales + tematicos + porSistema
