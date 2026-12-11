@@ -30,14 +30,19 @@ import com.rolesencia.diceroller.ui.theme.LocalAcento
  * borde cortado. El lienzo ocupa el ancho del panel, con el dado de lado [ladoDado] en el centro.
  */
 @Composable
-internal fun FranjaQuitar(visible: Boolean, tipo: TipoDado, ladoDado: Dp, haciaLaDerecha: Boolean, modifier: Modifier = Modifier) {
+internal fun FranjaQuitar(
+    visible: Boolean, tipo: TipoDado, ladoDado: Dp, haciaLaDerecha: Boolean,
+    modifier: Modifier = Modifier,
+    /** Cuánto está corrido el dado respecto del centro. */
+    corrimiento: Dp = 0.dp
+) {
     val salida by animateFloatAsState(if (visible) 1f else 0f, tween(220), label = "franjaQuitar")
     val acento = LocalAcento.current
     Canvas(modifier) {
         if (salida <= 0f) return@Canvas
         val lado = ladoDado.toPx()
         val centro = Offset(size.width / 2f, size.height / 2f)
-        val silueta = siluetaIcono(tipo, Size(lado, lado), Offset(centro.x - lado / 2f, centro.y - lado / 2f))
+        val silueta = siluetaIcono(tipo, Size(lado, lado), Offset(centro.x - lado / 2f + corrimiento.toPx(), centro.y - lado / 2f))
         val alto = ALTO_FRANJA.toPx()
         val trazo = 2.dp.toPx()
         // Cuánto se aleja la punta del centro del dado: guardada queda entera detrás de él.
@@ -69,4 +74,4 @@ internal fun FranjaQuitar(visible: Boolean, tipo: TipoDado, ladoDado: Dp, haciaL
 }
 
 private val ALTO_FRANJA = 32.dp
-private val MARGEN_FRANJA = 2.dp
+private val MARGEN_FRANJA = 10.dp

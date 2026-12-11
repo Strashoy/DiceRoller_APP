@@ -56,6 +56,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -72,12 +73,23 @@ import com.rolesencia.diceroller.ui.theme.Ivory
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-private val ANCHO_PANEL = 116.dp
+private val ANCHO_PANEL = 132.dp
 private val LADO_DADO = 64.dp
 /** Lo que queda a cada lado del dado, centrado en el panel. */
 private val MARGEN_DADO = (ANCHO_PANEL - LADO_DADO) / 2
 /** Ancho de la zona de toque del "−". */
 private val LUGAR_QUITAR = 48.dp
+
+/**
+ * La luz viene de la izquierda: las caras de ese lado son claras, las otras se confunden con el panel y el
+ * dado, centrado justo, se ve corrido (Lucas, 11/12). Va a la derecha la mitad de lo que mide ese corrimiento.
+ */
+private fun ajusteVisual(tipo: TipoDado): Dp = when (tipo) {
+    TipoDado.D4 -> 3.dp
+    TipoDado.D8 -> 2.dp
+    TipoDado.D6, TipoDado.D12, TipoDado.D20 -> 1.dp
+    else -> 1.5.dp
+}
 
 /**
  * Solapa lateral con los dados, el Legendario, los especiales y las skins. Se abre con el botón
@@ -215,7 +227,8 @@ fun SolapaDados(
                         // El "−": una franja que sale de atrás del dado, hacia el lado de la mesa.
                         FranjaQuitar(
                             visible = cantidad > 0, tipo = tipo, ladoDado = LADO_DADO, haciaLaDerecha = aLaIzquierda,
-                            modifier = Modifier.padding(top = 2.dp).fillMaxWidth().height(LADO_DADO)
+                            modifier = Modifier.padding(top = 2.dp).fillMaxWidth().height(LADO_DADO),
+                            corrimiento = ajusteVisual(tipo)
                         )
                         // Sumar: el dado y todo lo que hay hasta el otro borde. El lado del "−" queda afuera.
                         val ladoQuitar = if (aLaIzquierda) PaddingValues(end = MARGEN_DADO) else PaddingValues(start = MARGEN_DADO)
@@ -232,7 +245,7 @@ fun SolapaDados(
                                 .padding(vertical = 2.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Box {
+                            Box(Modifier.offset(x = ajusteVisual(tipo))) {
                                 IconoDado3D(tipo, rol, Modifier.size(LADO_DADO), skinActual)
                                 if (cantidad > 0) {
                                     Box(
