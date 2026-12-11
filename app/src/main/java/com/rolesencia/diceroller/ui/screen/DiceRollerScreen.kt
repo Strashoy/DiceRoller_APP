@@ -579,6 +579,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
             onCrearSkin = { skinEnEdicion = null; mostrarCreador = true },
             onEditarSkin = { skinEnEdicion = it; mostrarCreador = true },
             onBorrarSkin = viewModel::borrarSkin,
+            onDeshacerBorrarSkin = viewModel::deshacerBorrarSkin,
             solicitudApertura = abrirSolapa,
             solicitudCierre = cerrarSolapa,
             aLaIzquierda = state.manoIzquierda

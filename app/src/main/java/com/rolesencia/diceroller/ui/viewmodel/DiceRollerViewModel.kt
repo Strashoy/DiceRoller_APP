@@ -427,14 +427,19 @@ class DiceRollerViewModel(
         viewModelScope.launch { gestorPreferencias.guardarColoresPropios(colores) }
     }
 
+    /** El último set propio que se borró, para poder deshacerlo. */
+    private var setBorrado: SetBorrado? = null
+
     fun borrarSkin(skin: SkinDado) {
-        _uiState.update { estado ->
-            estado.copy(
-                skinsPersonalizadas = estado.skinsPersonalizadas.filterNot { it.id == skin.id },
-                skinActual = if (estado.skinActual.id == skin.id) CatalogoSkins.POR_TIPO else estado.skinActual,
-                skinEspecial = estado.skinEspecial?.takeIf { it.id != skin.id }
-            )
-        }
+        setBorrado = _uiState.value.setABorrar(skin) ?: return
+        _uiState.update { it.sinSet(skin) }
+        guardar()
+    }
+
+    fun deshacerBorrarSkin() {
+        val borrado = setBorrado ?: return
+        setBorrado = null
+        _uiState.update { it.conSetRestaurado(borrado) }
         guardar()
     }
 

@@ -102,6 +102,7 @@ fun SolapaDados(
     onCrearSkin: () -> Unit,
     onEditarSkin: (SkinDado) -> Unit,
     onBorrarSkin: (SkinDado) -> Unit,
+    onDeshacerBorrarSkin: () -> Unit,
     modifier: Modifier = Modifier,
     /** Skins con candado (sin Pro): ver [SelectorSkin]. */
     skinBloqueada: (SkinDado) -> Boolean = { false },
@@ -278,6 +279,7 @@ fun SolapaDados(
                     onCrear = onCrearSkin,
                     onEditar = onEditarSkin,
                     onBorrar = onBorrarSkin,
+                    onDeshacerBorrar = onDeshacerBorrarSkin,
                     bloqueada = skinBloqueada
                 )
             }

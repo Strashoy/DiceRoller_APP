@@ -141,6 +141,7 @@ fun SelectorSkin(
     onCrear: () -> Unit,
     onEditar: (SkinDado) -> Unit,
     onBorrar: (SkinDado) -> Unit,
+    onDeshacerBorrar: () -> Unit,
     /** true = sin Pro no se puede usar: lleva candado y tocarla abre la hoja Pro (lo decide la pantalla). */
     bloqueada: (SkinDado) -> Boolean = { false },
     /** Con los especiales prendidos: "Skin de Miedo ›". */
@@ -208,6 +209,7 @@ fun SelectorSkin(
         onCrear = onCrear,
         onEditar = onEditar,
         onBorrar = onBorrar,
+        onDeshacerBorrar = onDeshacerBorrar,
         onCerrar = { abierto = false }
     )
 }

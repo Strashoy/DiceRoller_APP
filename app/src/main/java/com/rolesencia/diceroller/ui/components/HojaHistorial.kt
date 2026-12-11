@@ -158,7 +158,7 @@ fun HojaHistorial(
 
 /** "Borraste… · Deshacer": la pauta de Material para lo que se borra de un toque. */
 @Composable
-private fun FilaDeshacer(texto: String, onDeshacer: () -> Unit) {
+internal fun FilaDeshacer(texto: String, onDeshacer: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()

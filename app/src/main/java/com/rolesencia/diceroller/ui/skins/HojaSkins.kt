@@ -60,6 +60,7 @@ import com.rolesencia.diceroller.domain.apariencia.SelectorCatalogo
 import com.rolesencia.diceroller.domain.apariencia.SkinDado
 import com.rolesencia.diceroller.domain.dados.RolDado
 import com.rolesencia.diceroller.domain.dados.TipoDado
+import com.rolesencia.diceroller.ui.components.FilaDeshacer
 import com.rolesencia.diceroller.ui.components.TituloHoja
 import com.rolesencia.diceroller.ui.mesa3d.IconoDado3D
 import com.rolesencia.diceroller.ui.components.OcultarBarrasEnHoja
@@ -86,6 +87,7 @@ fun HojaSkins(
     onCrear: () -> Unit,
     onEditar: (SkinDado) -> Unit,
     onBorrar: (SkinDado) -> Unit,
+    onDeshacerBorrar: () -> Unit,
     onCerrar: () -> Unit
 ) {
     val dado = SelectorCatalogo.dadoPrincipal(sistemaId)
@@ -93,6 +95,9 @@ fun HojaSkins(
     val otros = SelectorCatalogo.deOtrosSistemas(sistemaId)
     var otrosAbiertos by remember { mutableStateOf(otros.any { it.id == skinActual.id }) }
     val marcar: (SkinDado) -> Unit = { marcada = it }
+    // El set propio recién borrado: hasta cerrar la hoja se puede deshacer (11/12). El aviso va adentro,
+    // porque los de la pantalla quedan tapados por la hoja.
+    var borrada by remember { mutableStateOf<SkinDado?>(null) }
 
     ModalBottomSheet(
         onDismissRequest = onCerrar,
@@ -155,13 +160,25 @@ fun HojaSkins(
                 item { Spacer(Modifier.size(16.dp)) }
             }
 
+            borrada?.let { set ->
+                FilaDeshacer(stringResource(R.string.ui_borraste_x, set.nombreVisible())) {
+                    onDeshacerBorrar()
+                    marcada = set
+                    borrada = null
+                }
+            }
             HorizontalDivider()
             BarraConfirmar(
                 skin = marcada, dado = dado, esLaActual = marcada.id == skinActual.id,
                 conCandado = bloqueada(marcada),
                 onUsar = { onCerrar(); onElegir(marcada) },
                 onEditar = { onCerrar(); onEditar(marcada) },
-                onBorrar = { onBorrar(marcada); marcada = skinActual }
+                onBorrar = {
+                    borrada = marcada
+                    onBorrar(marcada)
+                    // Si era el que estaba en uso, pasa a "Por tipo": [skinActual] todavía es el borrado.
+                    marcada = if (skinActual.id == marcada.id) CatalogoSkins.POR_TIPO else skinActual
+                }
             )
         }
     }
