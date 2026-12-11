@@ -357,36 +357,11 @@ class DiceRollerViewModel(
     }
 
     // --- SKINS ---
-    /**
-     * Elegir una skin a mano gana sobre las del sistema de juego (si no, el dado no saldría con ella)
-     * y repinta en el acto los dados que ya están en la mesa (P1-15). Solo cambia el color: no los
-     * mueve ni borra el resultado de la última tirada. El Legendario sigue dorado y los especiales
-     * conservan las aristas rojas, porque eso lo decide el dibujo según tipo y rol, no la skin.
-     */
+    /** Elegir un set de la lista: ver [conSetElegido]. */
     fun seleccionarSkin(skin: SkinDado): Boolean {
         // Sin Pro, una skin Pro no se elige: la pantalla muestra el candado y "Probar en una tirada".
         if (!_uiState.value.let { it.estadoPro.puedeUsar(skin, it.sistema.id) }) return false
-        _uiState.update { estado ->
-            // 03/12: con "Agregar como especial" prendido, la skin es la de los especiales y sólo
-            // repinta esos; si no, la de los normales. El otro rol se queda con el color que tenía
-            // (si lo ponía el sistema, esa skin pasa a ser la suya), así la mesa mezcla colores.
-            val sistema = estado.sistema.id
-            val nuevo = if (estado.especialSiguiente) estado.copy(
-                skinEspecial = skin,
-                skinActual = (if (estado.skinsDelSistema) CatalogoSkins.sugeridaPara(sistema, false) else null) ?: estado.skinActual
-            ) else estado.copy(
-                skinActual = skin,
-                skinEspecial = (if (estado.skinsDelSistema) CatalogoSkins.sugeridaPara(sistema, true) else null) ?: estado.skinEspecial
-            )
-            val pintar: (DadoEnMesa) -> Boolean = if (estado.especialSiguiente) { d -> d.rol == RolDado.ESPECIAL }
-                else { d -> d.rol == RolDado.NORMAL || nuevo.skinEspecial == null }
-            val listo = nuevo.copy(skinsDelSistema = false)
-            if (estado.mesaOcupada) listo
-            else listo.copy(
-                pool = estado.pool.map { if (pintar(it)) it.copy(skin = skin) else it },
-                dadosEnMesa = estado.dadosEnMesa.map { if (pintar(it.dado)) it.copy(dado = it.dado.copy(skin = skin)) else it }
-            )
-        }
+        _uiState.update { it.conSetElegido(skin) }
         guardar()
         return true
     }
@@ -400,16 +375,9 @@ class DiceRollerViewModel(
         _uiState.update { it.copy(especialSiguiente = !it.especialSiguiente) }
     }
 
-    /**
-     * Guarda (o reemplaza, si ya existe el id) una skin creada por el usuario y la selecciona. Una skin
-     * con algo Pro se guarda igual, pero sin Pro no se selecciona: queda en "Mis skins" con candado (28/11).
-     */
+    /** "Guardar set" del creador: ver [conSetGuardado]. */
     fun guardarSkin(skin: SkinDado) {
-        _uiState.update { estado ->
-            val lista = estado.skinsPersonalizadas.filterNot { it.id == skin.id } + skin
-            val usable = estado.estadoPro.puedeUsar(skin, estado.sistema.id)
-            estado.copy(skinsPersonalizadas = lista, skinActual = if (usable) skin else estado.skinActual)
-        }
+        _uiState.update { it.conSetGuardado(skin) }
         guardar()
     }
 
