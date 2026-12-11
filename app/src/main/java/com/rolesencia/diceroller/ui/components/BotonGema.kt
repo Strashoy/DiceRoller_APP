@@ -20,34 +20,50 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Density
 import com.rolesencia.diceroller.ui.theme.Ivory
 import com.rolesencia.diceroller.ui.theme.LocalAcento
 import com.rolesencia.diceroller.ui.theme.PiedraInactiva
+import kotlinx.coroutines.delay
 
 /**
- * El botón principal, tallado como una gema (opción C, Lucas, 11/12): facetas con la luz desde la izquierda,
- * igual que los dados, en el color de la torre. Al apretarlo se hunde; deshabilitado (con los dados rodando)
- * pierde el brillo.
+ * El botón principal: una gema del color de la torre montada en un engaste de metal (Lucas, 11/12).
+ *
+ * La tabla (la cara de arriba) es más clara que las facetas, para que las letras negras no queden sobre un
+ * tono que tira a negro. En vez de un halo afuera, la luz de la gema rebota en el metal del aro.
+ *
+ * El aro no se mueve nunca y la luz viene siempre de arriba a la izquierda, como en los dados: es contra esa
+ * referencia quieta que se nota cuánto baja la gema. Suelta sobresale y le hace sombra al aro; apretada queda
+ * en el fondo, tapada por el borde de abajo y a la sombra del de arriba. Con [trabado] (la mesa ocupada) se
+ * queda abajo y salta al soltarse.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun BotonGema(
     habilitado: Boolean,
+    trabado: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     etiquetaClick: String,
@@ -56,32 +72,50 @@ internal fun BotonGema(
     content: @Composable BoxScope.() -> Unit
 ) {
     val acento = LocalAcento.current
-    val color by animateColorAsState(if (habilitado) acento else lerp(acento, PiedraInactiva, 0.82f), tween(220), label = "colorGema")
-    val tinta by animateColorAsState(if (habilitado) Color.Black else Ivory.copy(alpha = 0.6f), tween(220), label = "tintaGema")
+    val color by animateColorAsState(
+        when {
+            habilitado -> acento
+            trabado -> lerp(acento, Color.Black, 0.40f)
+            else -> lerp(acento, PiedraInactiva, 0.82f)
+        }, tween(220), label = "colorGema"
+    )
+    val tinta by animateColorAsState(
+        when {
+            habilitado -> Color.Black
+            trabado -> TintaTrabada
+            else -> Ivory.copy(alpha = 0.6f)
+        }, tween(220), label = "tintaGema"
+    )
     val brillo by animateFloatAsState(if (habilitado) 1f else 0f, tween(220), label = "brilloGema")
 
-    // Cada toque hace el recorrido entero, aunque sea corto: baja, y recién entonces vuelve.
+    // Un toque corto igual llega al fondo: el dedo se da por levantado recién cuando la gema terminó de bajar.
     val toques = remember { MutableInteractionSource() }
-    val hundido = remember { Animatable(0f) }
+    var dedo by remember { mutableStateOf(false) }
     LaunchedEffect(toques) {
         toques.interactions.collect {
             when (it) {
-                is PressInteraction.Press -> hundido.animateTo(1f, tween(90))
-                is PressInteraction.Release, is PressInteraction.Cancel ->
-                    hundido.animateTo(0f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow))
+                is PressInteraction.Press -> dedo = true
+                is PressInteraction.Release, is PressInteraction.Cancel -> {
+                    delay(BAJADA_MS + 30L)
+                    dedo = false
+                }
             }
         }
+    }
+    val abajo = dedo || trabado
+    val hundido = remember { Animatable(if (abajo) 1f else 0f) }
+    LaunchedEffect(abajo) {
+        if (abajo) hundido.animateTo(1f, tween(BAJADA_MS))
+        else hundido.animateTo(0f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow))
     }
 
     Box(
         modifier
-            .graphicsLayer {
-                val escala = 1f - 0.05f * hundido.value
-                scaleX = escala
-                scaleY = escala
-                translationY = 2.dp.toPx() * hundido.value
+            .drawBehind {
+                engaste(acento)
+                luzEnElAro(acento, brillo * (1f - 0.55f * hundido.value.coerceIn(0f, 1f)))
+                gemaEngastada(acento, color, brillo, hundido.value.coerceIn(-0.15f, 1f))
             }
-            .drawBehind { resplandor(color, brillo * (1f - 0.8f * hundido.value.coerceIn(0f, 1f))) }
             .clip(CutCornerShape(CORTE))
             .combinedClickable(
                 interactionSource = toques,
@@ -93,63 +127,163 @@ internal fun BotonGema(
                 onLongClick = onLongClick,
                 onClick = onClick
             )
-            .drawBehind { gema(color, brillo, hundido.value.coerceIn(0f, 1f)) }
             .height(64.dp)
             .widthIn(min = 132.dp),
         contentAlignment = Alignment.Center
     ) {
-        CompositionLocalProvider(LocalContentColor provides tinta) { content() }
+        // El texto va tallado en la gema: baja y se aleja con ella.
+        Box(
+            Modifier.graphicsLayer {
+                val h = hundido.value.coerceIn(-0.15f, 1f)
+                val escala = 0.95f - 0.05f * h
+                scaleX = escala
+                scaleY = escala
+                translationY = desplazamiento(h) + 0.35f.dp.toPx()
+            },
+            contentAlignment = Alignment.Center
+        ) {
+            CompositionLocalProvider(LocalContentColor provides tinta) { content() }
+        }
     }
 }
 
+private const val BAJADA_MS = 90
+private const val TABLA_CLARA = 0.30f
 private val CORTE = 15.dp
+private val TintaTrabada = Color(0xFFFAECD6)
+private val Metal = Color(0xFF2E323C)
 
-/** Los ocho vértices de un rectángulo con las esquinas cortadas, desde arriba a la izquierda y en sentido horario. */
-private fun DrawScope.octogono(margen: Float, corte: Float): List<Offset> {
-    val x0 = margen; val y0 = margen; val x1 = size.width - margen; val y1 = size.height - margen
-    return listOf(
-        Offset(x0 + corte, y0), Offset(x1 - corte, y0), Offset(x1, y0 + corte), Offset(x1, y1 - corte),
-        Offset(x1 - corte, y1), Offset(x0 + corte, y1), Offset(x0, y1 - corte), Offset(x0, y0 + corte)
-    )
-}
+/** Cuánto sobresale del aro la gema suelta, y cuánto baja del aro apretada. */
+private val SOBRESALE = 6.2f.dp
+private val FONDO = 5.8f.dp
+
+private fun Density.desplazamiento(hundido: Float): Float = -SOBRESALE.toPx() + (SOBRESALE + FONDO).toPx() * hundido
+
+/** Los ocho vértices de [r] con las esquinas cortadas, desde arriba a la izquierda y en sentido horario. */
+private fun octogono(r: Rect, corte: Float): List<Offset> = listOf(
+    Offset(r.left + corte, r.top), Offset(r.right - corte, r.top), Offset(r.right, r.top + corte), Offset(r.right, r.bottom - corte),
+    Offset(r.right - corte, r.bottom), Offset(r.left + corte, r.bottom), Offset(r.left, r.bottom - corte), Offset(r.left, r.top + corte)
+)
 
 private fun camino(puntos: List<Offset>) = Path().apply {
     puntos.forEachIndexed { i, p -> if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) }
     close()
 }
 
-/** Luz del color de la torre alrededor del botón: trazos cada vez más anchos y tenues. */
-private fun DrawScope.resplandor(color: Color, fuerza: Float) {
+/** El borde de afuera del aro: se asoma un poco del área del botón. */
+private fun DrawScope.aro(): List<Offset> =
+    octogono(Rect(-3.5f.dp.toPx(), -1.dp.toPx(), size.width + 3.5f.dp.toPx(), size.height + 2.7f.dp.toPx()), 17.dp.toPx())
+
+private fun DrawScope.rectHueco() = Rect(2.7f.dp.toPx(), 5.2f.dp.toPx(), size.width - 2.7f.dp.toPx(), size.height - 3.5f.dp.toPx())
+
+private fun DrawScope.corteHueco() = 13.8f.dp.toPx()
+
+/** La luz de la gema sobre el metal: fuerte junto al hueco, se apaga hacia afuera. Nada sale del aro. */
+private fun DrawScope.luzEnElAro(acento: Color, fuerza: Float) {
     if (fuerza <= 0.01f) return
-    val borde = camino(octogono(0f, CORTE.toPx()))
-    for (i in 1..14) drawPath(borde, color.copy(alpha = 0.022f * fuerza), style = Stroke((i * 1.5f).dp.toPx(), join = StrokeJoin.Round))
+    val hueco = camino(octogono(rectHueco(), corteHueco()))
+    val luz = lerp(acento, Color.White, 0.15f)
+    clipPath(camino(aro())) {
+        clipPath(hueco, ClipOp.Difference) {
+            for (i in 1..10) drawPath(hueco, luz.copy(alpha = 0.11f * fuerza), style = Stroke((i * 0.9f).dp.toPx(), join = StrokeJoin.Round))
+        }
+    }
 }
 
-/** Cuánto aclara (+) u oscurece (−) la luz cada faceta del borde, en el orden de [octogono]: viene de arriba a la izquierda. */
+/** Cuánto aclara (+) u oscurece (−) la luz cada faceta, en el orden de [octogono]: viene de arriba a la izquierda. */
 private val LUZ_FACETAS = floatArrayOf(0.50f, 0.10f, -0.14f, -0.36f, -0.46f, -0.22f, 0.12f, 0.42f)
+
+/** Lo mismo para las paredes de la gema que sobresale; las tres de arriba no se ven. */
+private val LUZ_PAREDES = mapOf(2 to -0.40f, 3 to -0.58f, 4 to -0.66f, 5 to -0.50f, 6 to -0.28f)
 
 private fun tono(color: Color, luz: Float): Color =
     if (luz >= 0f) lerp(color, Color.White, luz) else lerp(color, Color.Black, -luz)
 
-private fun DrawScope.gema(color: Color, brillo: Float, hundido: Float) {
-    // Al hundirse el bisel se angosta y la luz se da vuelta a medias: la tapa queda más abajo que el canto.
-    val bisel = (9f - 3f * hundido).dp.toPx()
-    val corte = CORTE.toPx()
-    val afuera = octogono(0f, corte)
-    val adentro = octogono(bisel, corte - 2.dp.toPx())
-    val intensidad = (0.35f + 0.65f * brillo) * (1f - 1.35f * hundido)
-    val tapa = tono(color, -0.13f * hundido)
-    // Base del color del canto, para que el suavizado no deje ver el fondo entre faceta y faceta.
-    drawPath(camino(afuera), color)
+/** Las ocho caras entre dos octógonos. */
+private fun DrawScope.facetas(afuera: List<Offset>, adentro: List<Offset>, color: Color, intensidad: Float) {
     for (i in 0 until 8) {
         val j = (i + 1) % 8
         drawPath(camino(listOf(afuera[i], afuera[j], adentro[j], adentro[i])), tono(color, LUZ_FACETAS[i] * intensidad))
     }
-    drawPath(camino(adentro), tapa)
-    // El reflejo: un corte en diagonal sobre la mitad izquierda de la tapa.
-    val reflejo = listOf(adentro[0], Offset(size.width * 0.66f, bisel), Offset(size.width * 0.40f, size.height - bisel), adentro[5], adentro[6], adentro[7])
-    drawPath(camino(reflejo), Color.White.copy(alpha = 0.20f * brillo * (1f - 0.7f * hundido)))
-    val arista = Color.White.copy(alpha = 0.12f + 0.40f * brillo * (1f - 0.6f * hundido))
-    for (i in 0 until 8) drawLine(arista, afuera[i], adentro[i], 1.dp.toPx())
-    drawPath(camino(adentro), arista, style = Stroke(1.dp.toPx(), join = StrokeJoin.Round))
+}
+
+/** El aro de metal y el pozo. No depende de la animación: es la referencia quieta. */
+private fun DrawScope.engaste(acento: Color) {
+    val metal = lerp(Metal, acento, 0.16f)
+    val afuera = aro()
+    val hueco = octogono(rectHueco(), corteHueco())
+    drawPath(camino(afuera), metal)
+    facetas(afuera, hueco, metal, 0.8f)
+    drawPath(camino(afuera), tono(metal, 0.35f), style = Stroke(1.dp.toPx(), join = StrokeJoin.Round))
+    drawPath(camino(hueco), lerp(Color.Black, acento, 0.10f))
+}
+
+private fun DrawScope.gemaEngastada(acento: Color, color: Color, brillo: Float, hundido: Float) {
+    val rHueco = rectHueco()
+    val hueco = octogono(rHueco, corteHueco())
+    val y = desplazamiento(hundido)
+    val h = hundido.coerceIn(0f, 1f)
+    // Más lejos, más chica.
+    val mx = 0.45f.dp.toPx() + size.width * 0.03f * h
+    val my = 0.45f.dp.toPx() + rHueco.height * 0.015f * h
+    val r = Rect(rHueco.left + mx, rHueco.top + my + y, rHueco.right - mx, rHueco.bottom - my + y)
+
+    if (y < 0f) {
+        sombraSobreElAro(r, -y)
+        paredes(r, -y, color)
+        tapa(r, color, brillo)
+        return
+    }
+    val fondo = y / FONDO.toPx()
+    clipPath(camino(hueco)) {
+        tapa(r, tono(color, -0.12f * fondo), brillo)
+        // La sombra del borde: cae desde arriba a la izquierda, sobre el pozo y sobre la gema.
+        translate(1.5f.dp.toPx(), 3.5f.dp.toPx()) {
+            val borde = camino(hueco)
+            for (i in 1..8) drawPath(borde, Color.Black.copy(alpha = 0.11f * fondo), style = Stroke((i * 1.9f).dp.toPx(), join = StrokeJoin.Miter))
+        }
+    }
+    // El filo del borde de abajo, que queda por delante de la gema.
+    val filo = tono(lerp(Metal, acento, 0.16f), 0.5f).copy(alpha = fondo)
+    for (i in 2..5) drawLine(filo, hueco[i], hueco[i + 1], 1.3f.dp.toPx(), StrokeCap.Round)
+}
+
+private fun DrawScope.sombraSobreElAro(r: Rect, alto: Float) {
+    val fuerza = alto / SOBRESALE.toPx()
+    val base = Rect(r.left + 1.dp.toPx(), r.top + alto + 1.dp.toPx(), r.right + 1.dp.toPx(), r.bottom + alto + 1.5f.dp.toPx())
+    for (i in 0..4) drawPath(camino(octogono(base.inflate((i * 0.8f).dp.toPx()), corteHueco())), Color.Black.copy(alpha = 0.16f * fuerza))
+}
+
+private fun DrawScope.paredes(r: Rect, alto: Float, color: Color) {
+    val arriba = octogono(r, corteHueco())
+    val abajo = arriba.map { it + Offset(0f, alto) }
+    for ((i, luz) in LUZ_PAREDES) {
+        val j = (i + 1) % 8
+        drawPath(camino(listOf(arriba[i], arriba[j], abajo[j], abajo[i])), tono(color, luz))
+    }
+}
+
+/** La cara de arriba de la gema, tallada. */
+private fun DrawScope.tapa(r: Rect, color: Color, brillo: Float) {
+    val bisel = 8.dp.toPx()
+    val afuera = octogono(r, corteHueco())
+    val rTabla = r.deflate(bisel)
+    val corte = corteHueco() - 2.dp.toPx()
+    val tabla = octogono(rTabla, corte)
+    // Base del mismo color, para que el suavizado no deje ver el fondo entre faceta y faceta.
+    drawPath(camino(afuera), color)
+    facetas(afuera, tabla, color, 0.45f + 0.55f * brillo)
+    val arista = Color.White.copy(alpha = 0.15f + 0.35f * brillo)
+    for (i in 0 until 8) drawLine(arista, afuera[i], tabla[i], 1.dp.toPx())
+    // La tabla, más clara que las facetas, con un filo oscuro: más marcado abajo a la derecha, lejos de la luz.
+    val pTabla = camino(tabla)
+    drawPath(pTabla, lerp(color, Color.White, TABLA_CLARA))
+    val d = 0.7f.dp.toPx()
+    clipPath(pTabla) {
+        translate(d * 0.5f, d * 0.5f) { drawPath(pTabla, tono(color, -0.25f).copy(alpha = 0.7f), style = Stroke(2 * d)) }
+        translate(-d * 0.5f, -d * 0.5f) { drawPath(pTabla, tono(color, -0.45f).copy(alpha = 0.9f), style = Stroke(2 * d)) }
+    }
+    // El reflejo: un corte en diagonal sobre la mitad izquierda de la tabla.
+    val reflejo = listOf(tabla[0], Offset(r.left + r.width * 0.64f, rTabla.top), Offset(r.left + r.width * 0.40f, rTabla.bottom), tabla[5], tabla[6], tabla[7])
+    drawPath(camino(reflejo), Color.White.copy(alpha = 0.12f * brillo))
 }

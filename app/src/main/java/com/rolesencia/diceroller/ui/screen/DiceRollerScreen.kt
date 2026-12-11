@@ -543,6 +543,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                 if (state.manoIzquierda) botonDados() else botonTirada()
                 BotonLanzar(
                     ocupado = rodando,
+                    trabado = ocupado,
                     habilitado = !ocupado && state.pool.isNotEmpty(),
                     conservar = state.parametros.conservar,
                     discordActivo = state.discord.activo,
@@ -852,6 +853,8 @@ private fun PildoraSuperior(
 @Composable
 private fun BotonLanzar(
     ocupado: Boolean,
+    /** La mesa ocupada: la gema se queda hundida hasta que sale el resultado. */
+    trabado: Boolean,
     habilitado: Boolean,
     conservar: Conservar,
     discordActivo: Boolean,
@@ -866,6 +869,7 @@ private fun BotonLanzar(
     Box {
         BotonGema(
             habilitado = habilitado,
+            trabado = trabado,
             onClick = onLanzar,
             onLongClick = {
                 vista.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
