@@ -40,6 +40,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material3.ripple
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -68,6 +73,9 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 private val ANCHO_PANEL = 116.dp
+private val LADO_DADO = 60.dp
+/** La zona del "−", a la izquierda de cada dado: 48 dp, para que no se apriete por error. */
+private val LUGAR_QUITAR = 48.dp
 
 /**
  * Solapa lateral con los dados, el Legendario, los especiales y las skins. Se abre con el botón
@@ -75,7 +83,7 @@ private val ANCHO_PANEL = 116.dp
  * No tiene manija ni se abre desde el borde: con la navegación por gestos de Android, deslizar
  * desde un borde lateral es "Atrás", y el sistema sólo deja excluir los 200 dp de abajo de cada borde.
  * Los dados van de arriba hacia abajo en orden ascendente (con el Legendario al final) y entran
- * escalonados al abrirse. Tocar un dado lo agrega; el (−) de su esquina izquierda quita uno.
+ * escalonados al abrirse. Tocar un dado lo agrega; el (−) de su izquierda quita uno.
  *
  * Ocupa toda la pantalla: va encima del contenido, como última capa de un Box.
  */
@@ -193,44 +201,66 @@ fun SolapaDados(
                     // Cada dado aparece un poco después que el de arriba mientras la solapa se abre.
                     val aparicion = (progreso * 1.8f - i * 0.1f).coerceIn(0f, 1f)
                     val cantidad = pool.count { it.tipo == tipo }
-                    Column(
+                    val etiqueta = if (tipo == TipoDado.LEGENDARIO) "Legendario" else tipo.etiqueta
+                    Row(
                         Modifier
+                            .fillMaxWidth()
                             .graphicsLayer {
                                 alpha = aparicion
                                 translationY = (1f - aparicion) * -24.dp.toPx()
                             }
-                            .clickable(enabled = habilitado) {
-                                FeedbackTactil.clickBoton(vista)
-                                onAgregar(tipo)
-                            }
-                            .padding(horizontal = 8.dp, vertical = 2.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Box {
-                            IconoDado3D(tipo, rol, Modifier.size(64.dp), skinActual)
+                        // El "−" va a la izquierda del dado, en su propio lugar (Lucas, 11/12): encima le robaba
+                        // toques al de sumar. El lugar está siempre, así los dados no se corren cuando aparece.
+                        Box(Modifier.size(width = LUGAR_QUITAR, height = LADO_DADO), contentAlignment = Alignment.Center) {
                             if (cantidad > 0) {
-                                // Del otro lado del contador: quitar un dado de este tipo.
+                                val quitar = stringResource(R.string.ui_quitar_un_x, etiqueta)
                                 Box(
                                     Modifier
-                                        .align(Alignment.TopStart)
-                                        .size(22.dp)
-                                        .background(Color(0xFF8E2430), CircleShape)
-                                        .clickable(enabled = habilitado) {
+                                        .fillMaxSize()
+                                        .semantics { contentDescription = quitar }
+                                        .clickable(
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            indication = ripple(bounded = false, radius = 22.dp),
+                                            enabled = habilitado,
+                                            role = Role.Button
+                                        ) {
                                             FeedbackTactil.clickBoton(vista)
                                             onQuitar(tipo)
                                         },
                                     contentAlignment = Alignment.Center
-                                ) { Text("−", color = Ivory, fontWeight = FontWeight.Bold, style = estiloCentradoEnCirculo(15.sp)) }
-                                Box(
-                                    Modifier
-                                        .align(Alignment.TopEnd)
-                                        .size(20.dp)
-                                        .background(LocalAcento.current, CircleShape),
-                                    contentAlignment = Alignment.Center
-                                ) { Text("$cantidad", color = Color.Black, fontWeight = FontWeight.Bold, style = estiloCentradoEnCirculo(11.sp)) }
+                                ) {
+                                    Box(
+                                        Modifier.size(24.dp).background(Color(0xFF8E2430), CircleShape),
+                                        contentAlignment = Alignment.Center
+                                    ) { Text("−", color = Ivory, fontWeight = FontWeight.Bold, style = estiloCentradoEnCirculo(15.sp)) }
+                                }
                             }
                         }
-                        Text(if (tipo == TipoDado.LEGENDARIO) "Legendario" else tipo.etiqueta, color = Ivory, fontSize = 12.sp)
+                        Column(
+                            Modifier
+                                .weight(1f)
+                                .clickable(enabled = habilitado) {
+                                    FeedbackTactil.clickBoton(vista)
+                                    onAgregar(tipo)
+                                }
+                                .padding(vertical = 2.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Box {
+                                IconoDado3D(tipo, rol, Modifier.size(LADO_DADO), skinActual)
+                                if (cantidad > 0) {
+                                    Box(
+                                        Modifier
+                                            .align(Alignment.TopEnd)
+                                            .size(20.dp)
+                                            .background(LocalAcento.current, CircleShape),
+                                        contentAlignment = Alignment.Center
+                                    ) { Text("$cantidad", color = Color.Black, fontWeight = FontWeight.Bold, style = estiloCentradoEnCirculo(11.sp)) }
+                                }
+                            }
+                            Text(etiqueta, color = Ivory, fontSize = 12.sp, maxLines = 1)
+                        }
                     }
                 }
                 }
