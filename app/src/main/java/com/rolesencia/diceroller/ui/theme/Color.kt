@@ -44,6 +44,12 @@ val GrisContorno = Color(0xFF7C8EA3)
 val GrisContornoSuave = Color(0xFF33455A)
 
 /**
+ * El círculo del "−" que quita un dado, con borde [GrisContorno]. Era rojo, pero ese color es de "Fallo" y de
+ * borrar para siempre; quitar un dado se deshace con un toque (Lucas, 11/12).
+ */
+val FondoQuitar = AzulRealce
+
+/**
  * Color del veredicto **como texto** sobre el fondo oscuro de la app. Fallo y pifia usan sus
  * versiones claras: el rojo y el violeta saturados no llegan al contraste mínimo.
  */

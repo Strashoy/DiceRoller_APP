@@ -64,6 +64,8 @@ import com.rolesencia.diceroller.domain.dados.TipoDado
 import com.rolesencia.diceroller.domain.reglas.sistemas.SimboloLegendario
 import com.rolesencia.diceroller.ui.mesa3d.IconoDado3D
 import com.rolesencia.diceroller.ui.mesa3d.SimbolosLegendarios
+import com.rolesencia.diceroller.ui.theme.FondoQuitar
+import com.rolesencia.diceroller.ui.theme.GrisContorno
 import com.rolesencia.diceroller.ui.theme.LocalAcento
 import com.rolesencia.diceroller.ui.theme.LocalAmbiente
 import com.rolesencia.diceroller.ui.theme.Ivory
@@ -259,7 +261,7 @@ private fun GrupoTipo(
         contentAlignment = Alignment.Center
     ) {
         if (cantidad > 0 && habilitado) Box(
-            Modifier.size(24.dp).background(Color(0xFF8E2430), CircleShape),
+            Modifier.size(24.dp).background(FondoQuitar, CircleShape).border(1.dp, GrisContorno, CircleShape),
             contentAlignment = Alignment.Center
         ) { Text("−", color = Ivory, fontWeight = FontWeight.Bold, style = estiloCentradoEnCirculo(16.sp)) }
     }

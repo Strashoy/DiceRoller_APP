@@ -19,6 +19,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rolesencia.diceroller.domain.dados.TipoDado
 import com.rolesencia.diceroller.ui.mesa3d.siluetaIcono
+import com.rolesencia.diceroller.ui.theme.FondoQuitar
+import com.rolesencia.diceroller.ui.theme.GrisContorno
 import com.rolesencia.diceroller.ui.theme.Ivory
 import com.rolesencia.diceroller.ui.theme.LocalAcento
 
@@ -65,7 +67,8 @@ internal fun FranjaQuitar(
                 drawRoundRect(Color.Black.copy(alpha = 0.35f), esquina, medida, radio)
                 drawRoundRect(acento, esquina, medida, radio, style = Stroke(trazo))
                 val boton = Offset(x(largo - alto / 2f), centro.y)
-                drawCircle(Color(0xFF8E2430), 11.dp.toPx(), boton)
+                drawCircle(FondoQuitar, 11.dp.toPx(), boton)
+                drawCircle(GrisContorno, 10.5.dp.toPx(), boton, style = Stroke(1.dp.toPx()))
                 val medio = 3.5.dp.toPx()
                 drawLine(Ivory, boton - Offset(medio, 0f), boton + Offset(medio, 0f), 2.dp.toPx(), StrokeCap.Round)
             }
