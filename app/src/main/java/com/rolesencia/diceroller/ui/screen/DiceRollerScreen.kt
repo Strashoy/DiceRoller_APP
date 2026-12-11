@@ -19,6 +19,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.activity.compose.BackHandler
 import com.rolesencia.diceroller.BuildConfig
 import com.rolesencia.diceroller.ui.theme.ConAmbiente
+import com.rolesencia.diceroller.ui.components.BotonGema
 import com.rolesencia.diceroller.ui.theme.LocalAcento
 import com.rolesencia.diceroller.sensorial.MaterialMesa
 import com.rolesencia.diceroller.domain.apariencia.CatalogoSkins
@@ -860,30 +861,18 @@ private fun BotonLanzar(
 ) {
     val vista = LocalView.current
     var menu by remember { mutableStateOf(false) }
-    // El acento del ambiente, como Guardar y los dados elegidos (Lucas, 11/12): la torre tiñe toda la mesa.
-    val fondo = if (habilitado) LocalAcento.current else Ivory.copy(alpha = 0.12f)
-    val tinta = if (habilitado) Color.Black else Ivory.copy(alpha = 0.45f)
     val etiquetaLanzar = stringResource(R.string.ui_lanzar)
     val etiquetaElegir = stringResource(R.string.ui_elegir_ventaja)
     Box {
-        Surface(
-            shape = RoundedCornerShape(32.dp),
-            color = fondo,
-            contentColor = tinta,
-            modifier = Modifier
-                .height(64.dp)
-                .widthIn(min = 132.dp)
-                .clip(RoundedCornerShape(32.dp))
-                .combinedClickable(
-                    enabled = habilitado,
-                    onClickLabel = etiquetaLanzar,
-                    onLongClickLabel = etiquetaElegir,
-                    onLongClick = {
-                        vista.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                        menu = true
-                    },
-                    onClick = onLanzar
-                )
+        BotonGema(
+            habilitado = habilitado,
+            onClick = onLanzar,
+            onLongClick = {
+                vista.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                menu = true
+            },
+            etiquetaClick = etiquetaLanzar,
+            etiquetaLongClick = etiquetaElegir
         ) {
             Column(
                 Modifier.padding(horizontal = 16.dp),
