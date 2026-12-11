@@ -862,8 +862,9 @@ private fun BotonLanzar(
 ) {
     val vista = LocalView.current
     var menu by remember { mutableStateOf(false) }
-    val fondo = if (habilitado) MaterialTheme.colorScheme.primary else Ivory.copy(alpha = 0.12f)
-    val tinta = if (habilitado) MaterialTheme.colorScheme.onPrimary else Ivory.copy(alpha = 0.45f)
+    // El acento del ambiente, como Guardar y los dados elegidos (Lucas, 11/12): la torre tiñe toda la mesa.
+    val fondo = if (habilitado) LocalAcento.current else Ivory.copy(alpha = 0.12f)
+    val tinta = if (habilitado) Color.Black else Ivory.copy(alpha = 0.45f)
     val etiquetaLanzar = stringResource(R.string.ui_lanzar)
     val etiquetaElegir = stringResource(R.string.ui_elegir_ventaja)
     Box {

@@ -46,6 +46,14 @@ class PaletasAmbienteTest {
         }
     }
 
+    /** LANZAR va relleno con el acento y letra negra (Lucas, 11/12). */
+    @Test fun en_cada_ambiente_lanzar_se_lee() {
+        PaletasAmbiente.claves.forEach { clave ->
+            val c = ColorArgb.contraste(PaletasAmbiente.acento(clave), 0xFF000000L)
+            assertTrue("$clave: contraste ${"%.2f".format(c)}", c >= 7.0)
+        }
+    }
+
     @Test fun el_legendario_siempre_es_dorado() {
         val dorados = PaletasAmbiente.claves.map { PaletasAmbiente.porTipo(it, TipoDado.LEGENDARIO) }.toSet()
         assertTrue(dorados.size == 1)
