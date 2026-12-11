@@ -255,13 +255,8 @@ class DiceRollerViewModel(
     }
 
     // --- SISTEMA Y PARÁMETROS ---
-    /**
-     * La skin con que se agrega un dado: la del sistema (si la propone y está activado) o la elegida
-     * para su rol (los especiales tienen la suya, [DiceRollerUiState.skinEspecial]).
-     */
     private fun skinPara(estado: DiceRollerUiState, sistema: SistemaReglas, rol: RolDado): SkinDado =
-        (if (estado.skinsDelSistema) CatalogoSkins.sugeridaPara(sistema.id, rol == RolDado.ESPECIAL) else null)
-            ?: if (rol == RolDado.ESPECIAL) estado.skinEspecial ?: estado.skinActual else estado.skinActual
+        estado.skinPara(rol, sistema)
 
     fun seleccionarSistema(sistema: SistemaReglas) = editarMesa {
         it.copy(
@@ -295,7 +290,7 @@ class DiceRollerViewModel(
      */
     fun cambiarConservar(modo: Conservar) = editarMesa {
         it.copy(
-            pool = Ventaja.ajustarPool(it.sistema.id, it.pool, modo, it.skinActual),
+            pool = Ventaja.ajustarPool(it.sistema.id, it.pool, modo, it.skinPara(RolDado.NORMAL)),
             parametros = it.parametros.copy(conservar = modo)
         )
     }
@@ -557,7 +552,7 @@ class DiceRollerViewModel(
         if (ocupado) return
         editarMesa { estado ->
             estado.copy(
-                pool = Ventaja.ajustarPool(estado.sistema.id, estado.pool, conservar, estado.skinActual),
+                pool = Ventaja.ajustarPool(estado.sistema.id, estado.pool, conservar, estado.skinPara(RolDado.NORMAL)),
                 parametros = estado.parametros.copy(conservar = conservar)
             )
         }

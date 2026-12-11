@@ -10,6 +10,7 @@ import com.rolesencia.diceroller.domain.dados.DadoEnMesa
 import com.rolesencia.diceroller.data.discord.EstadoDiscord
 import com.rolesencia.diceroller.data.discord.FaseDiscord
 import com.rolesencia.diceroller.domain.dados.ResultadoDado
+import com.rolesencia.diceroller.domain.dados.RolDado
 import com.rolesencia.diceroller.domain.discord.ConfigDiscord
 import com.rolesencia.diceroller.domain.discord.EnvioDiscord
 import com.rolesencia.diceroller.domain.historial.EntradaHistorial
@@ -153,8 +154,19 @@ data class DiceRollerUiState(
     /** Discord rechazó el webhook y se apagó el envío: falta avisarle al usuario. */
     val avisoWebhookInvalido: Boolean = false
 ) {
-    /** La skin que se ve en la solapa y el carrusel: la de los especiales si se agregan especiales. */
-    val skinParaAgregar: SkinDado get() = if (especialSiguiente) skinEspecial ?: skinActual else skinActual
+    /**
+     * La skin con que entra un dado a la mesa según su rol: la del sistema (si la propone y los sets
+     * del sistema están activados) o la elegida por el usuario.
+     */
+    fun skinPara(rol: RolDado, enSistema: SistemaReglas = sistema): SkinDado =
+        (if (skinsDelSistema) CatalogoSkins.sugeridaPara(enSistema.id, rol == RolDado.ESPECIAL) else null)
+            ?: if (rol == RolDado.ESPECIAL) skinEspecial ?: skinActual else skinActual
+
+    /**
+     * La skin que se ve en la solapa y en los dados inactivos del carrusel: la misma con la que
+     * entrarían a la mesa. La normal, salvo con "Agregar como especial" prendido.
+     */
+    val skinParaAgregar: SkinDado get() = skinPara(if (especialSiguiente) RolDado.ESPECIAL else RolDado.NORMAL)
 
     companion object {
         const val MAX_DADOS = 30
