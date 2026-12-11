@@ -148,7 +148,7 @@ fun HojaSkins(
                             stringResource(R.string.hs_otros_sistemas) + if (otrosAbiertos) "  ▾" else "  ▸",
                             fontSize = 13.sp, fontWeight = FontWeight.Bold, color = DoradoLegendario,
                             modifier = Modifier.fillMaxWidth().clickable { otrosAbiertos = !otrosAbiertos }
-                                .padding(horizontal = 16.dp, vertical = 14.dp)
+                                .padding(horizontal = 16.dp, vertical = 16.dp)
                         )
                     }
                     if (otrosAbiertos) grilla(otros, 4, dado, marcada, bloqueada, marcar)
@@ -260,8 +260,8 @@ private fun BarraConfirmar(
             modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
         )
         if (skin.esPersonalizada) {
-            Text("✎", color = Ivory, fontSize = 18.sp, modifier = Modifier.clickable(onClick = onEditar).padding(10.dp))
-            Text("✕", color = Color(0xFFFF5252), fontSize = 18.sp, modifier = Modifier.clickable(onClick = onBorrar).padding(10.dp))
+            Text("✎", color = Ivory, fontSize = 18.sp, modifier = Modifier.clickable(onClick = onEditar).padding(12.dp))
+            Text("✕", color = Color(0xFFFF5252), fontSize = 18.sp, modifier = Modifier.clickable(onClick = onBorrar).padding(12.dp))
         }
         Button(
             onClick = onUsar,
@@ -299,7 +299,7 @@ private fun TituloBloque(@StringRes texto: Int) {
     Text(
         stringResource(texto).uppercase(),
         fontSize = 12.sp, fontWeight = FontWeight.Bold, color = DoradoLegendario,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp)
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)
     )
 }
 

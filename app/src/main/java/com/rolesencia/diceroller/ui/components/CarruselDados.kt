@@ -343,7 +343,7 @@ private fun FichaValor(resultado: ResultadoDado, destacado: Boolean) {
                 if (destacado) Modifier
                     .background(acento.copy(alpha = 0.16f), RoundedCornerShape(10.dp))
                     .border(BorderStroke(1.5.dp, acento.copy(alpha = 0.85f)), RoundedCornerShape(10.dp))
-                    .padding(horizontal = 3.dp, vertical = 2.dp)
+                    .padding(horizontal = 4.dp, vertical = 2.dp)
                 else Modifier.padding(horizontal = 2.dp, vertical = 2.dp)
             ),
         horizontalAlignment = Alignment.CenterHorizontally

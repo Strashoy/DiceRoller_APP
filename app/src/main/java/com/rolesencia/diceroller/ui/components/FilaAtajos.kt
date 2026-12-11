@@ -208,7 +208,7 @@ fun FilaAtajos(
                     stringResource(R.string.ui_guardar),
                     color = if (habilitado) Ivory else Ivory.copy(alpha = 0.45f),
                     fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1,
-                    modifier = Modifier.padding(start = 6.dp)
+                    modifier = Modifier.padding(start = 8.dp)
                 )
             }
         }

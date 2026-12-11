@@ -928,7 +928,7 @@ private fun IndicadorDiscord(aviso: AvisoDiscord, enCola: Int, modifier: Modifie
         Row(
             Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(7.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Box(Modifier.size(8.dp).background(color, CircleShape))
             Text(texto, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -293,9 +293,9 @@ fun SolapaDados(
             if (nombreEspecial != null) {
                 Column(
                     Modifier
-                        .padding(top = 6.dp)
+                        .padding(top = 8.dp)
                         .clickable(enabled = habilitado) { onToggleEspecial() }
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(stringResource(R.string.ui_agregar_como), fontSize = 10.sp, color = Ivory.copy(alpha = 0.6f))

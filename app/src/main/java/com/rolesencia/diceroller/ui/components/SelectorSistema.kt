@@ -82,7 +82,7 @@ fun SelectorSistema(
                                     modifier = Modifier.padding(start = 8.dp).heightIn(min = 48.dp).semantics { contentDescription = desc }
                                 ) {
                                     Icon(painterResource(R.drawable.ic_limpiar), contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(6.dp))
+                                    Spacer(Modifier.width(8.dp))
                                     Text(stringResource(R.string.ui_reiniciar))
                                 }
                             }

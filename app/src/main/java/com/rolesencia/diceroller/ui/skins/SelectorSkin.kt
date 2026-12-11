@@ -188,7 +188,7 @@ fun SelectorSkin(
                 RoundedCornerShape(14.dp)
             )
             .background(Color.Black.copy(alpha = 0.35f))
-            .padding(horizontal = 6.dp, vertical = 6.dp),
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         val etiqueta = if (etiquetaEspecial == null) stringResource(R.string.hs_boton)
