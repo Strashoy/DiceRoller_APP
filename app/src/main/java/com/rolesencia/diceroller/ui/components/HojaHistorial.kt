@@ -215,12 +215,11 @@ private fun PestanaHistorial(
                 // El punto de color repite el del marcador: se reconoce de un vistazo cómo salió.
                 Box(Modifier.size(12.dp).background(colorDe(e.nivel), CircleShape))
                 Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(e.titulo.texto(), color = colorDe(e.nivel), fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                        Text(hace(e.instante), fontSize = 11.sp, color = Ivory.copy(alpha = 0.55f))
-                    }
-                    Text("${e.notacionVisible()}  →  ${e.valores}", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    e.detalle.texto().takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 12.sp, color = Ivory.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    // 11/12 (Gate Visual): el título usa todo el ancho; la hora baja a la última línea, junto a
+                    // Discord. Al lado del título lo cortaba en 320 dp ("Fallo con Esper…").
+                    Text(e.titulo.texto(), color = colorDe(e.nivel), fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text("${e.notacionVisible()}  →  ${e.valores}", fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    e.detalle.texto().takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 12.sp, color = Ivory.copy(alpha = 0.7f), maxLines = 2, overflow = TextOverflow.Ellipsis) }
                     // Qué pasó con su publicación en Discord (nada, si no se publicó).
                     val discord = when {
                         e.instante in pendientesDiscord -> stringResource(R.string.ui_discord_esperando) to NaranjaCostoso
@@ -228,7 +227,10 @@ private fun PestanaHistorial(
                         e.discord == EnvioDiscord.NO_ENVIADA -> stringResource(R.string.ui_discord_no_enviada) to RojoSobreOscuro
                         else -> null
                     }
-                    if (discord != null) Text(discord.first, fontSize = 11.sp, color = discord.second, maxLines = 1)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(hace(e.instante), fontSize = 11.sp, color = Ivory.copy(alpha = 0.55f), maxLines = 1)
+                        if (discord != null) Text(discord.first, fontSize = 11.sp, color = discord.second, maxLines = 1)
+                    }
                 }
                 TextButton(onClick = { onRepetir(e) }, enabled = habilitado) { Text(stringResource(R.string.ui_otra_vez)) }
             }

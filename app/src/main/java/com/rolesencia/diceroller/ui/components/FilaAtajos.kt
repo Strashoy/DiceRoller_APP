@@ -30,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.sp
 import com.rolesencia.diceroller.domain.historial.IndicioHistorial
@@ -187,6 +188,7 @@ fun FilaAtajos(
         }
     }
         val descGuardar = stringResource(R.string.ui_guardar_esta_tirada)
+        val angosta = LocalConfiguration.current.screenWidthDp < 380
         // "★ Guardar": siempre visible, borde del acento como las guardadas. Con texto desde el 03/12:
         // la ★ sola no se entendía (NN/g: los íconos llevan etiqueta visible). 48 dp de zona táctil.
         Surface(
@@ -204,7 +206,9 @@ fun FilaAtajos(
         ) {
             Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("★", color = if (habilitado) acento else Ivory.copy(alpha = 0.45f), fontSize = 15.sp)
-                Text(
+                // 11/12 (Gate Visual): en pantallas angostas (320 dp) la etiqueta dejaba al atajo ↻ con
+                // sólo el ícono, como un botón vacío. Ahí queda la ★ sola, igual que la torre (mismo umbral).
+                if (!angosta) Text(
                     stringResource(R.string.ui_guardar),
                     color = if (habilitado) Ivory else Ivory.copy(alpha = 0.45f),
                     fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1,

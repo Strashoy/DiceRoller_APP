@@ -94,7 +94,6 @@ fun HojaSkins(
     val dado = SelectorCatalogo.dadoPrincipal(sistemaId)
     var marcada by remember { mutableStateOf(skinActual) }
     val otros = SelectorCatalogo.deOtrosSistemas(sistemaId)
-    var otrosAbiertos by remember { mutableStateOf(otros.any { it.id == skinActual.id }) }
     val marcar: (SkinDado) -> Unit = { marcada = it }
     // El set propio recién borrado: hasta cerrar la hoja se puede deshacer (11/12). El aviso va adentro,
     // porque los de la pantalla quedan tapados por la hoja.
@@ -142,16 +141,10 @@ fun HojaSkins(
                     grilla(f.variantes, 4, dado, marcada, bloqueada, marcar, clave = f.id)
                 }
 
+                // 11/12 (Lucas): abierto y con el mismo título que los demás bloques.
                 if (otros.isNotEmpty()) {
-                    item {
-                        Text(
-                            stringResource(R.string.hs_otros_sistemas) + if (otrosAbiertos) "  ▾" else "  ▸",
-                            fontSize = 12.sp, fontWeight = FontWeight.Bold, color = DoradoLegendario,
-                            modifier = Modifier.fillMaxWidth().clickable { otrosAbiertos = !otrosAbiertos }
-                                .padding(horizontal = 16.dp, vertical = 16.dp)
-                        )
-                    }
-                    if (otrosAbiertos) grilla(otros, 4, dado, marcada, bloqueada, marcar)
+                    item { TituloBloque(R.string.hs_otros_sistemas) }
+                    grilla(otros, 4, dado, marcada, bloqueada, marcar)
                 }
 
                 if (BuildConfig.DEBUG && FichasV2.laboratorio.isNotEmpty()) {
