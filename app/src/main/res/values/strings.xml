@@ -367,7 +367,7 @@
     <string name="ui_detalle_con_objetivo">%1$s · %2$s %3$d</string>
 
     <!-- Feedback 02/12: qué son los atajos ↻ -->
-    <string name="ui_atajos_recientes_explicacion">Los atajos con ↻ de la pantalla principal son tus últimas tiradas distintas de las guardadas: repetilas con un toque</string>
+    <string name="ui_atajos_recientes_explicacion">Los atajos ↻ son tus últimas tiradas sin guardar: repetilas con un toque</string>
 
     <!-- Tanda 3: sistemas de suma, Percentil y Dado Legendario -->
     <string name="sistema_suma">Suma libre</string>

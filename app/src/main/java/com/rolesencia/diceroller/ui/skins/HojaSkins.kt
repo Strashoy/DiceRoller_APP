@@ -146,7 +146,7 @@ fun HojaSkins(
                     item {
                         Text(
                             stringResource(R.string.hs_otros_sistemas) + if (otrosAbiertos) "  ▾" else "  ▸",
-                            fontSize = 13.sp, fontWeight = FontWeight.Bold, color = DoradoLegendario,
+                            fontSize = 12.sp, fontWeight = FontWeight.Bold, color = DoradoLegendario,
                             modifier = Modifier.fillMaxWidth().clickable { otrosAbiertos = !otrosAbiertos }
                                 .padding(horizontal = 16.dp, vertical = 16.dp)
                         )
@@ -255,7 +255,7 @@ private fun BarraConfirmar(
             if (skin.categoria == CategoriaSkin.POR_TIPO) Trio48(skin) else IconoDado3D(dado, RolDado.NORMAL, Modifier.size(48.dp), skin)
         }
         Text(
-            skin.nombreVisible(), color = Ivory, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+            skin.nombreVisible(), color = Ivory, fontSize = 14.sp, fontWeight = FontWeight.Bold,
             maxLines = 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
         )
