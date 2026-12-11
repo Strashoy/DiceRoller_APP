@@ -80,19 +80,6 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
         scope.drawPath(path, Color.Black.copy(alpha = alfa * 0.75f))
     }
 
-    /** Envolvente convexa (cadena monótona de Andrew). */
-    private fun envolvente(puntos: List<Offset>): List<Offset> {
-        val p = puntos.sortedWith(compareBy({ it.x }, { it.y }))
-        if (p.size < 3) return p
-        fun giro(o: Offset, a: Offset, b: Offset) = (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
-        val abajo = ArrayList<Offset>()
-        for (pt in p) { while (abajo.size >= 2 && giro(abajo[abajo.size - 2], abajo.last(), pt) <= 0f) abajo.removeAt(abajo.lastIndex); abajo.add(pt) }
-        val arriba = ArrayList<Offset>()
-        for (pt in p.asReversed()) { while (arriba.size >= 2 && giro(arriba[arriba.size - 2], arriba.last(), pt) <= 0f) arriba.removeAt(arriba.lastIndex); arriba.add(pt) }
-        abajo.removeAt(abajo.lastIndex); arriba.removeAt(arriba.lastIndex)
-        return abajo + arriba
-    }
-
     /**
      * Los anchos de línea están pensados para una pantalla de teléfono (~1080 px o más). En una imagen
      * más chica (el GIF de 400 px) pesarían tres veces más en proporción: se achican con el ancho,
@@ -354,3 +341,16 @@ internal fun direccionArriba(vertices: List<Vec3>, centro: Vec3): Vec3 = when (v
     }
     else -> (vertices[0] + vertices[1]) * 0.5f - centro
 }.normalizado()
+
+/** Envolvente convexa (cadena monótona de Andrew). */
+internal fun envolvente(puntos: List<Offset>): List<Offset> {
+    val p = puntos.sortedWith(compareBy({ it.x }, { it.y }))
+    if (p.size < 3) return p
+    fun giro(o: Offset, a: Offset, b: Offset) = (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
+    val abajo = ArrayList<Offset>()
+    for (pt in p) { while (abajo.size >= 2 && giro(abajo[abajo.size - 2], abajo.last(), pt) <= 0f) abajo.removeAt(abajo.lastIndex); abajo.add(pt) }
+    val arriba = ArrayList<Offset>()
+    for (pt in p.asReversed()) { while (arriba.size >= 2 && giro(arriba[arriba.size - 2], arriba.last(), pt) <= 0f) arriba.removeAt(arriba.lastIndex); arriba.add(pt) }
+    abajo.removeAt(abajo.lastIndex); arriba.removeAt(arriba.lastIndex)
+    return abajo + arriba
+}

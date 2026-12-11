@@ -14,6 +14,7 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,7 +42,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.material3.ripple
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -73,8 +73,10 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 private val ANCHO_PANEL = 116.dp
-private val LADO_DADO = 60.dp
-/** La zona del "−", a la izquierda de cada dado: 48 dp, para que no se apriete por error. */
+private val LADO_DADO = 64.dp
+/** Lo que queda a cada lado del dado, centrado en el panel. */
+private val MARGEN_DADO = (ANCHO_PANEL - LADO_DADO) / 2
+/** Ancho de la zona de toque del "−". */
 private val LUGAR_QUITAR = 48.dp
 
 /**
@@ -83,7 +85,7 @@ private val LUGAR_QUITAR = 48.dp
  * No tiene manija ni se abre desde el borde: con la navegación por gestos de Android, deslizar
  * desde un borde lateral es "Atrás", y el sistema sólo deja excluir los 200 dp de abajo de cada borde.
  * Los dados van de arriba hacia abajo en orden ascendente (con el Legendario al final) y entran
- * escalonados al abrirse. Tocar un dado lo agrega; el (−) de su izquierda quita uno.
+ * escalonados al abrirse. Tocar un dado lo agrega; el (−) de la franja que le sale quita uno.
  *
  * Ocupa toda la pantalla: va encima del contenido, como última capa de un Box.
  */
@@ -202,7 +204,7 @@ fun SolapaDados(
                     val aparicion = (progreso * 1.8f - i * 0.1f).coerceIn(0f, 1f)
                     val cantidad = pool.count { it.tipo == tipo }
                     val etiqueta = if (tipo == TipoDado.LEGENDARIO) "Legendario" else tipo.etiqueta
-                    Row(
+                    Box(
                         Modifier
                             .fillMaxWidth()
                             .graphicsLayer {
@@ -210,40 +212,23 @@ fun SolapaDados(
                                 translationY = (1f - aparicion) * -24.dp.toPx()
                             }
                     ) {
-                        // El "−" va a la izquierda del dado, en su propio lugar (Lucas, 11/12): encima le robaba
-                        // toques al de sumar. El lugar está siempre, así los dados no se corren cuando aparece.
-                        Box(Modifier.size(width = LUGAR_QUITAR, height = LADO_DADO), contentAlignment = Alignment.Center) {
-                            if (cantidad > 0) {
-                                val quitar = stringResource(R.string.ui_quitar_un_x, etiqueta)
-                                Box(
-                                    Modifier
-                                        .fillMaxSize()
-                                        .semantics { contentDescription = quitar }
-                                        .clickable(
-                                            interactionSource = remember { MutableInteractionSource() },
-                                            indication = ripple(bounded = false, radius = 22.dp),
-                                            enabled = habilitado,
-                                            role = Role.Button
-                                        ) {
-                                            FeedbackTactil.clickBoton(vista)
-                                            onQuitar(tipo)
-                                        },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Box(
-                                        Modifier.size(24.dp).background(Color(0xFF8E2430), CircleShape),
-                                        contentAlignment = Alignment.Center
-                                    ) { Text("−", color = Ivory, fontWeight = FontWeight.Bold, style = estiloCentradoEnCirculo(15.sp)) }
-                                }
-                            }
-                        }
+                        // El "−": una franja que sale de atrás del dado, hacia el lado de la mesa.
+                        FranjaQuitar(
+                            visible = cantidad > 0, tipo = tipo, ladoDado = LADO_DADO, haciaLaDerecha = aLaIzquierda,
+                            modifier = Modifier.padding(top = 2.dp).fillMaxWidth().height(LADO_DADO)
+                        )
+                        // Sumar: el dado y todo lo que hay hasta el otro borde. El lado del "−" queda afuera.
+                        val ladoQuitar = if (aLaIzquierda) PaddingValues(end = MARGEN_DADO) else PaddingValues(start = MARGEN_DADO)
+                        val ladoLibre = if (aLaIzquierda) PaddingValues(start = MARGEN_DADO) else PaddingValues(end = MARGEN_DADO)
                         Column(
                             Modifier
-                                .weight(1f)
+                                .fillMaxWidth()
+                                .padding(ladoQuitar)
                                 .clickable(enabled = habilitado) {
                                     FeedbackTactil.clickBoton(vista)
                                     onAgregar(tipo)
                                 }
+                                .padding(ladoLibre)
                                 .padding(vertical = 2.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
@@ -252,7 +237,7 @@ fun SolapaDados(
                                 if (cantidad > 0) {
                                     Box(
                                         Modifier
-                                            .align(Alignment.TopEnd)
+                                            .align(if (aLaIzquierda) Alignment.TopStart else Alignment.TopEnd)
                                             .size(20.dp)
                                             .background(LocalAcento.current, CircleShape),
                                         contentAlignment = Alignment.Center
@@ -260,6 +245,28 @@ fun SolapaDados(
                                 }
                             }
                             Text(etiqueta, color = Ivory, fontSize = 12.sp, maxLines = 1)
+                        }
+                        if (cantidad > 0) {
+                            val quitar = stringResource(R.string.ui_quitar_un_x, etiqueta)
+                            // 48 dp de toque: lo que no entra entre el borde y el dado sigue fuera del panel, invisible.
+                            // Así no le roba lugar al dado, y errarle por poco no cierra el panel.
+                            val afuera = LUGAR_QUITAR - MARGEN_DADO
+                            Box(
+                                Modifier
+                                    .align(if (aLaIzquierda) Alignment.TopEnd else Alignment.TopStart)
+                                    .offset(x = if (aLaIzquierda) afuera else -afuera, y = 2.dp)
+                                    .size(width = LUGAR_QUITAR, height = LADO_DADO)
+                                    .semantics { contentDescription = quitar }
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                        enabled = habilitado,
+                                        role = Role.Button
+                                    ) {
+                                        FeedbackTactil.clickBoton(vista)
+                                        onQuitar(tipo)
+                                    }
+                            )
                         }
                     }
                 }
