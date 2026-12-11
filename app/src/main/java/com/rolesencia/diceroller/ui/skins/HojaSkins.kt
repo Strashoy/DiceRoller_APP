@@ -66,6 +66,7 @@ import com.rolesencia.diceroller.ui.mesa3d.IconoDado3D
 import com.rolesencia.diceroller.ui.components.OcultarBarrasEnHoja
 import com.rolesencia.diceroller.ui.theme.DoradoLegendario
 import com.rolesencia.diceroller.ui.theme.Ivory
+import com.rolesencia.diceroller.ui.theme.LocalAcento
 import com.rolesencia.pro.ui.Candado
 
 /**
@@ -111,9 +112,9 @@ fun HojaSkins(
                     TituloHoja(stringResource(R.string.hs_titulo))
                     OutlinedButton(
                         onClick = { onCerrar(); onCrear() },
-                        border = BorderStroke(1.dp, DoradoLegendario),
+                        border = BorderStroke(1.dp, LocalAcento.current),
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
-                    ) { Text(stringResource(R.string.ui_crear_skin), color = DoradoLegendario, fontWeight = FontWeight.Bold) }
+                    ) { Text(stringResource(R.string.ui_crear_skin), color = LocalAcento.current, fontWeight = FontWeight.Bold) }
                     if (BuildConfig.DEBUG) BotonImportarFicha(onImportada = marcar)
                 }
 
@@ -204,14 +205,14 @@ private fun LazyListScope.grilla(
     }
 }
 
-/** El dado con la skin (o el trío, para los sets), el nombre debajo y un marco dorado si está marcado. */
+/** El dado con la skin (o el trío, para los sets), el nombre debajo y un marco del color de la torre si está marcado. */
 @Composable
 private fun TarjetaDado(skin: SkinDado, dado: TipoDado, marcada: Boolean, conCandado: Boolean, trio: Boolean, onClick: () -> Unit) {
     val nombre = skin.nombreVisible()
     Column(
         Modifier
             .padding(2.dp)
-            .then(if (marcada) Modifier.border(2.dp, DoradoLegendario, RoundedCornerShape(10.dp)) else Modifier)
+            .then(if (marcada) Modifier.border(2.dp, LocalAcento.current, RoundedCornerShape(10.dp)) else Modifier)
             .clickable(onClick = onClick)
             .padding(vertical = 4.dp, horizontal = 2.dp)
             .semantics { contentDescription = nombre },
@@ -265,7 +266,10 @@ private fun BarraConfirmar(
         Button(
             onClick = onUsar,
             enabled = !esLaActual || conCandado,
-            colors = ButtonDefaults.buttonColors(containerColor = DoradoLegendario, contentColor = Color.Black)
+            // "Probar" es la puerta a lo Pro: sigue dorado, como el candado.
+            colors = ButtonDefaults.buttonColors(
+                containerColor = if (conCandado) DoradoLegendario else LocalAcento.current, contentColor = Color.Black
+            )
         ) {
             Text(
                 stringResource(

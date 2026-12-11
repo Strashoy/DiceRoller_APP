@@ -82,6 +82,7 @@ import com.rolesencia.diceroller.domain.dados.TipoDado
 import com.rolesencia.diceroller.ui.mesa3d.IconoDado3D
 import com.rolesencia.diceroller.ui.theme.DoradoLegendario
 import com.rolesencia.diceroller.ui.theme.Ivory
+import com.rolesencia.diceroller.ui.theme.LocalAcento
 import kotlinx.coroutines.launch
 
 /** Qué color está editando el selector HSL. */
@@ -370,7 +371,7 @@ fun CreadorSkin(
                     antesDeAplicar?.let { (nombre, _) ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(R.string.cr_aplicaste, nombre), fontSize = 14.sp, color = Ivory.copy(alpha = 0.8f), modifier = Modifier.weight(1f))
-                            TextButton(onClick = { deshacer() }) { Text(stringResource(R.string.ui_deshacer), color = DoradoLegendario, fontWeight = FontWeight.Bold) }
+                            TextButton(onClick = { deshacer() }) { Text(stringResource(R.string.ui_deshacer), fontWeight = FontWeight.Bold) }
                         }
                     }
                     if (!proComprado && ReglasPro.usaAlgoPro(borrador)) {
@@ -410,7 +411,7 @@ private fun Circulo(color: Long, seleccionado: Boolean, onLongClick: (() -> Unit
         Modifier
             .size(30.dp)
             .background(Color(color), CircleShape)
-            .border(if (seleccionado) 3.dp else 1.dp, if (seleccionado) DoradoLegendario else Ivory.copy(alpha = 0.3f), CircleShape)
+            .border(if (seleccionado) 3.dp else 1.dp, if (seleccionado) LocalAcento.current else Ivory.copy(alpha = 0.3f), CircleShape)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
     )
 }

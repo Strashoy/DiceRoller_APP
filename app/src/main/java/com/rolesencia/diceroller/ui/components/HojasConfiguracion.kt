@@ -275,10 +275,10 @@ fun HojaAjustes(
                 onClick = { uriHandler.openUri("https://rolesencia.com/privacidad/dado-dice") },
                 contentPadding = PaddingValues(0.dp)
             ) {
-                Text(stringResource(R.string.ui_politica_privacidad), color = DoradoLegendario)
+                Text(stringResource(R.string.ui_politica_privacidad))
             }
             TextButton(onClick = onLicencias, contentPadding = PaddingValues(0.dp)) {
-                Text(stringResource(R.string.ui_licencias), color = DoradoLegendario)
+                Text(stringResource(R.string.ui_licencias))
             }
         }
     }

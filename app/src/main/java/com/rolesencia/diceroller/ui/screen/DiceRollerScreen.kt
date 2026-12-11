@@ -18,12 +18,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.activity.compose.BackHandler
 import com.rolesencia.diceroller.BuildConfig
-import com.rolesencia.diceroller.ui.theme.LocalAmbiente
+import com.rolesencia.diceroller.ui.theme.ConAmbiente
 import com.rolesencia.diceroller.ui.theme.LocalAcento
 import com.rolesencia.diceroller.sensorial.MaterialMesa
 import com.rolesencia.diceroller.domain.apariencia.CatalogoSkins
 import com.rolesencia.diceroller.domain.apariencia.PaletasAmbiente
-import androidx.compose.runtime.CompositionLocalProvider
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -373,10 +372,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
     // Ambiente donde se lanza: define los colores "Por tipo" y el acento de los resaltados.
     val ambiente = PaletasAmbiente.clave(modeloVisible, state.materialMesa == MaterialMesa.MADERA)
     CatalogoSkins.ambienteActivo = ambiente
-    CompositionLocalProvider(
-        LocalAmbiente provides ambiente,
-        LocalAcento provides Color(PaletasAmbiente.acento(ambiente))
-    ) {
+    ConAmbiente(ambiente) {
     Box(Modifier.fillMaxSize().background(DarkBlueFantasia)) {
         MesaDados3D(
             mesa = mesaVisible,
@@ -639,6 +635,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
     }
 
     val cerrar = { hoja = Hoja.NINGUNA }
+    ConAmbiente(ambiente) {
     when (hoja) {
         Hoja.NINGUNA -> Unit
         Hoja.SISTEMA -> SelectorSistema(
@@ -716,6 +713,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
             onCerrar = cerrar
         )
         Hoja.LICENCIAS -> HojaLicencias(onCerrar = { hoja = Hoja.AJUSTES })
+    }
     }
 
     // Hoja Pro: solo al tocar algo con candado. "Probar" solo para skins y con dados en la mesa (opción A, 29/11).
