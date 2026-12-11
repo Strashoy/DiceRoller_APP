@@ -1,6 +1,5 @@
 package com.rolesencia.diceroller.ui.components
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -11,13 +10,13 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CutCornerShape
-import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,7 +40,10 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.Density
 import com.rolesencia.diceroller.ui.theme.Ivory
 import com.rolesencia.diceroller.ui.theme.LocalAcento
@@ -64,29 +66,24 @@ import kotlinx.coroutines.delay
 internal fun BotonGema(
     habilitado: Boolean,
     trabado: Boolean,
+    texto: String,
+    textoTrabado: String,
+    subtitulo: String?,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     etiquetaClick: String,
     etiquetaLongClick: String,
-    modifier: Modifier = Modifier,
-    content: @Composable BoxScope.() -> Unit
+    modifier: Modifier = Modifier
 ) {
     val acento = LocalAcento.current
-    val color by animateColorAsState(
-        when {
-            habilitado -> acento
-            trabado -> lerp(acento, Color.Black, 0.40f)
-            else -> lerp(acento, PiedraInactiva, 0.82f)
-        }, tween(220), label = "colorGema"
-    )
-    val tinta by animateColorAsState(
-        when {
-            habilitado -> Color.Black
-            trabado -> TintaTrabada
-            else -> Ivory.copy(alpha = 0.6f)
-        }, tween(220), label = "tintaGema"
-    )
-    val brillo by animateFloatAsState(if (habilitado) 1f else 0f, tween(220), label = "brilloGema")
+    // Una sola animación para ida y vuelta: 0 lista, 1 trabada. El texto se funde ("LANZAR" negro en
+    // "Rodando…" claro y al revés), la gema se oscurece y se apaga la luz del aro, todo junto (Lucas, 11/12).
+    val trabada by animateFloatAsState(if (trabado) 1f else 0f, tween(CAMBIO_MS), label = "gemaTrabada")
+    // Sin dados en la mesa: apagada y quieta.
+    val apagada by animateFloatAsState(if (!habilitado && !trabado) 1f else 0f, tween(CAMBIO_MS), label = "gemaApagada")
+    val color = lerp(lerp(acento, Color.Black, 0.40f * trabada), lerp(acento, PiedraInactiva, 0.82f), apagada)
+    val tinta = lerp(Color.Black, Ivory.copy(alpha = 0.6f), apagada)
+    val brillo = (1f - trabada) * (1f - apagada)
 
     // Un toque corto igual llega al fondo: el dedo se da por levantado recién cuando la gema terminó de bajar.
     val toques = remember { MutableInteractionSource() }
@@ -113,7 +110,7 @@ internal fun BotonGema(
         modifier
             .drawBehind {
                 engaste(acento)
-                luzEnElAro(acento, brillo * (1f - 0.55f * hundido.value.coerceIn(0f, 1f)))
+                luzEnElAro(acento, brillo * (1f - 0.55f * hundido.value.coerceIn(0f, 1f)), hundido.value.coerceIn(-0.15f, 1f))
                 gemaEngastada(acento, color, brillo, hundido.value.coerceIn(-0.15f, 1f))
             }
             .clip(CutCornerShape(CORTE))
@@ -131,7 +128,8 @@ internal fun BotonGema(
             .widthIn(min = 132.dp),
         contentAlignment = Alignment.Center
     ) {
-        // El texto va tallado en la gema: baja y se aleja con ella.
+        // El texto va tallado en la gema: baja y se aleja con ella. Los dos rótulos ocupan el mismo lugar,
+        // así el botón no cambia de ancho al fundirse uno en otro.
         Box(
             Modifier.graphicsLayer {
                 val h = hundido.value.coerceIn(-0.15f, 1f)
@@ -142,15 +140,35 @@ internal fun BotonGema(
             },
             contentAlignment = Alignment.Center
         ) {
-            CompositionLocalProvider(LocalContentColor provides tinta) { content() }
+            Column(
+                Modifier
+                    .padding(horizontal = 16.dp)
+                    .graphicsLayer { alpha = 1f - trabada }
+                    .then(if (trabado) Modifier.clearAndSetSemantics { } else Modifier),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(texto, color = tinta, fontSize = 20.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                if (subtitulo != null) Text(subtitulo, color = tinta, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
+            Text(
+                textoTrabado,
+                color = TintaTrabada,
+                fontSize = 20.sp, fontWeight = FontWeight.Black, maxLines = 1,
+                modifier = Modifier
+                    .padding(horizontal = 16.dp)
+                    .graphicsLayer { alpha = trabada }
+                    .then(if (trabado) Modifier else Modifier.clearAndSetSemantics { })
+            )
         }
     }
 }
 
+private const val CAMBIO_MS = 220
 private const val BAJADA_MS = 90
 private const val TABLA_CLARA = 0.30f
 private val CORTE = 15.dp
-private val TintaTrabada = Color(0xFFFAECD6)
+/** La tinta de "Rodando…" sobre la gema oscurecida. */
+internal val TintaTrabada = Color(0xFFFAECD6)
 private val Metal = Color(0xFF2E323C)
 
 /** Cuánto sobresale del aro la gema suelta, y cuánto baja del aro apretada. */
@@ -178,16 +196,29 @@ private fun DrawScope.rectHueco() = Rect(2.7f.dp.toPx(), 5.2f.dp.toPx(), size.wi
 
 private fun DrawScope.corteHueco() = 13.8f.dp.toPx()
 
-/** La luz de la gema sobre el metal: fuerte junto al hueco, se apaga hacia afuera. Nada sale del aro. */
-private fun DrawScope.luzEnElAro(acento: Color, fuerza: Float) {
+/**
+ * La luz de la gema sobre el metal: nace del contorno de la gema (con sus paredes, si sobresale) y se apaga
+ * hacia afuera. Se dibuja antes que la gema, que tapa la mitad de adentro, y nada sale del aro.
+ */
+private fun DrawScope.luzEnElAro(acento: Color, fuerza: Float, hundido: Float) {
     if (fuerza <= 0.01f) return
-    val hueco = camino(octogono(rectHueco(), corteHueco()))
-    val luz = lerp(acento, Color.White, 0.15f)
+    val g = rectGema(hundido)
+    val alto = (-desplazamiento(hundido)).coerceAtLeast(0f)
+    val contorno = camino(octogono(Rect(g.left, g.top, g.right, g.bottom + alto), corteHueco()))
+    val luz = lerp(acento, Color.White, 0.2f)
     clipPath(camino(aro())) {
-        clipPath(hueco, ClipOp.Difference) {
-            for (i in 1..10) drawPath(hueco, luz.copy(alpha = 0.11f * fuerza), style = Stroke((i * 0.9f).dp.toPx(), join = StrokeJoin.Round))
-        }
+        for (i in 1..24) drawPath(contorno, luz.copy(alpha = 0.062f * fuerza), style = Stroke((i * 0.65f).dp.toPx(), join = StrokeJoin.Round))
     }
+}
+
+/** Dónde está la cara de arriba de la gema: sube o baja con [hundido] y, más lejos, se achica. */
+private fun DrawScope.rectGema(hundido: Float): Rect {
+    val rHueco = rectHueco()
+    val y = desplazamiento(hundido)
+    val h = hundido.coerceIn(0f, 1f)
+    val mx = 0.45f.dp.toPx() + size.width * 0.03f * h
+    val my = 0.45f.dp.toPx() + rHueco.height * 0.015f * h
+    return Rect(rHueco.left + mx, rHueco.top + my + y, rHueco.right - mx, rHueco.bottom - my + y)
 }
 
 /** Cuánto aclara (+) u oscurece (−) la luz cada faceta, en el orden de [octogono]: viene de arriba a la izquierda. */
@@ -219,14 +250,9 @@ private fun DrawScope.engaste(acento: Color) {
 }
 
 private fun DrawScope.gemaEngastada(acento: Color, color: Color, brillo: Float, hundido: Float) {
-    val rHueco = rectHueco()
-    val hueco = octogono(rHueco, corteHueco())
+    val hueco = octogono(rectHueco(), corteHueco())
     val y = desplazamiento(hundido)
-    val h = hundido.coerceIn(0f, 1f)
-    // Más lejos, más chica.
-    val mx = 0.45f.dp.toPx() + size.width * 0.03f * h
-    val my = 0.45f.dp.toPx() + rHueco.height * 0.015f * h
-    val r = Rect(rHueco.left + mx, rHueco.top + my + y, rHueco.right - mx, rHueco.bottom - my + y)
+    val r = rectGema(hundido)
 
     if (y < 0f) {
         sombraSobreElAro(r, -y)

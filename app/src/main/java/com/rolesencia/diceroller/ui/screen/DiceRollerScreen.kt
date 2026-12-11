@@ -542,7 +542,6 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                 }
                 if (state.manoIzquierda) botonDados() else botonTirada()
                 BotonLanzar(
-                    ocupado = rodando,
                     trabado = ocupado,
                     habilitado = !ocupado && state.pool.isNotEmpty(),
                     conservar = state.parametros.conservar,
@@ -852,8 +851,7 @@ private fun PildoraSuperior(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun BotonLanzar(
-    ocupado: Boolean,
-    /** La mesa ocupada: la gema se queda hundida hasta que sale el resultado. */
+    /** La mesa ocupada: la gema se queda hundida y dice "Rodando…" hasta que sale el resultado. */
     trabado: Boolean,
     habilitado: Boolean,
     conservar: Conservar,
@@ -876,22 +874,15 @@ private fun BotonLanzar(
                 menu = true
             },
             etiquetaClick = etiquetaLanzar,
-            etiquetaLongClick = etiquetaElegir
-        ) {
-            Column(
-                Modifier.padding(horizontal = 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text(if (ocupado) stringResource(R.string.ui_rodando) else stringResource(R.string.ui_lanzar_mayus), fontSize = 20.sp, fontWeight = FontWeight.Black, maxLines = 1)
-                val marca = when (conservar) {
-                    Conservar.MAYOR -> stringResource(R.string.ui_con_ventaja)
-                    Conservar.MENOR -> stringResource(R.string.ui_con_desventaja)
-                    Conservar.TODOS -> null
-                }
-                if (marca != null && !ocupado) Text(marca, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            etiquetaLongClick = etiquetaElegir,
+            texto = stringResource(R.string.ui_lanzar_mayus),
+            textoTrabado = stringResource(R.string.ui_rodando),
+            subtitulo = when (conservar) {
+                Conservar.MAYOR -> stringResource(R.string.ui_con_ventaja)
+                Conservar.MENOR -> stringResource(R.string.ui_con_desventaja)
+                Conservar.TODOS -> null
             }
-        }
+        )
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             listOf(
                 Conservar.MAYOR to stringResource(R.string.ui_con_ventaja_mayor),
