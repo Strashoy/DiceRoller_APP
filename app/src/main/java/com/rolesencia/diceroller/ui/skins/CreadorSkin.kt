@@ -2,6 +2,8 @@ package com.rolesencia.diceroller.ui.skins
 
 import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
+import com.rolesencia.diceroller.ui.components.BotonSecundario
+import com.rolesencia.diceroller.ui.components.ChipOpcion
 import com.rolesencia.diceroller.R
 import com.rolesencia.diceroller.domain.apariencia.MuestrasEstilo
 import androidx.compose.material3.TextButton
@@ -39,9 +41,7 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import kotlin.math.roundToInt
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -249,7 +249,7 @@ fun CreadorSkin(
                                     EstiloSkin.entries.forEach { e ->
                                         val tituloEstilo = stringResource(e.resTitulo())
                                         val coloresDeEjemplo = stringResource(R.string.cr_colores_ejemplo, tituloEstilo)
-                                        FilterChip(selected = estilo == e, onClick = {
+                                        ChipOpcion(selected = estilo == e, onClick = {
                                             val cambio = estilo != e
                                             estilo = e
                                             if (e.etiquetaColor2 == null && objetivo == Objetivo.COLOR2) objetivo = Objetivo.CUERPO
@@ -269,7 +269,7 @@ fun CreadorSkin(
                                     fontSize = 14.sp, color = Ivory.copy(alpha = 0.85f)
                                 )
                                 if (estilo == EstiloSkin.IMAGEN) {
-                                    OutlinedButton(onClick = {
+                                    BotonSecundario(onClick = {
                                         selectorImagenesCara.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                                     }) { Text(if (imagenes.isEmpty()) stringResource(R.string.cr_elegir_imagenes) else stringResource(R.string.cr_cambiar_imagenes, imagenes.size)) }
                                 }
@@ -277,7 +277,7 @@ fun CreadorSkin(
 
                             Pestana.TIPOGRAFIA -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Tipografia.entries.forEach { t ->
-                                    FilterChip(
+                                    ChipOpcion(
                                         selected = tipografia == t, onClick = { tipografia = t },
                                         label = { Text(stringResource(t.resTitulo()), fontFamily = FontFamily(Fuentes.de(t))) },
                                         trailingIcon = if (!proComprado && ReglasPro.esPro(t)) { { Candado() } } else null
@@ -289,7 +289,7 @@ fun CreadorSkin(
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Objetivo.entries.forEach { o ->
                                         if (o == Objetivo.COLOR2 && estilo.etiquetaColor2 == null) return@forEach
-                                        FilterChip(
+                                        ChipOpcion(
                                             selected = objetivo == o, onClick = { objetivo = o },
                                             label = { Text(stringResource(o.titulo ?: estilo.resColor2()!!)) }
                                         )
@@ -341,7 +341,7 @@ fun CreadorSkin(
 
                             Pestana.IMAGEN -> {
                                 Text(stringResource(R.string.cr_imagen_ayuda), fontSize = 14.sp)
-                                OutlinedButton(onClick = {
+                                BotonSecundario(onClick = {
                                     selectorImagen.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                                 }) { Text(stringResource(R.string.cr_elegir_imagen)) }
                                 val paletaDeLaImagen = stringResource(R.string.cr_paleta_imagen)
@@ -384,7 +384,7 @@ fun CreadorSkin(
                         }
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
-                        OutlinedButton(onClick = onCerrar) { Text(stringResource(R.string.ui_cancelar)) }
+                        BotonSecundario(onClick = onCerrar) { Text(stringResource(R.string.ui_cancelar)) }
                         Button(onClick = { onGuardar(borrador) }) { Text(stringResource(R.string.cr_guardar_skin)) }
                     }
                 }

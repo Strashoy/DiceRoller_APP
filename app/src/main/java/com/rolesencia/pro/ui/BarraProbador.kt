@@ -1,5 +1,6 @@
 package com.rolesencia.pro.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -74,7 +75,13 @@ fun BarraProbador(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (onProbar != null) {
-                OutlinedButton(onClick = onProbar, enabled = !probarAgotado, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                OutlinedButton(
+                    onClick = onProbar, enabled = !probarAgotado,
+                    // Sin esto el borde y el texto de Material, muy tenues, lo hacían parecer apagado (11/12).
+                    border = BorderStroke(1.dp, c.texto.copy(alpha = if (probarAgotado) 0.15f else 0.5f)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = c.texto),
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                ) {
                     Text(if (probarAgotado) textos.agotado else textos.probar, textAlign = TextAlign.Center, fontSize = 13.sp, maxLines = 2)
                 }
             }

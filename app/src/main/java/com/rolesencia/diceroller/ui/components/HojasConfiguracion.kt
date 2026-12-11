@@ -18,12 +18,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -114,7 +112,7 @@ fun HojaParametros(
                 onConservar = onConservar,
                 habilitado = habilitado
             )
-            OutlinedButton(onClick = { onTiradaSugerida(); onCerrar() }, enabled = habilitado) {
+            BotonSecundario(onClick = { onTiradaSugerida(); onCerrar() }, enabled = habilitado) {
                 Text(stringResource(R.string.ui_volver_sugerida))
             }
         }
@@ -217,7 +215,7 @@ fun HojaAjustes(
                 Seccion(stringResource(R.string.ui_superficie_bandeja))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     MaterialMesa.entries.forEach { material ->
-                        FilterChip(
+                        ChipOpcion(
                             selected = materialMesa == material,
                             onClick = { onMaterialMesa(material) },
                             label = { Text(stringResource(if (material == MaterialMesa.LONA) R.string.ui_material_tapete else R.string.ui_material_madera)) }

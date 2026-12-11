@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import com.rolesencia.diceroller.domain.apariencia.PaletasAmbiente
 
 /**
@@ -25,7 +26,11 @@ val LocalAcento = staticCompositionLocalOf { Color(PaletasAmbiente.acento(Paleta
 fun ConAmbiente(ambiente: String, content: @Composable () -> Unit) {
     val acento = Color(PaletasAmbiente.acento(ambiente))
     MaterialTheme(
-        colorScheme = MaterialTheme.colorScheme.copy(primary = acento, onPrimary = Color.Black, surfaceTint = acento),
+        colorScheme = MaterialTheme.colorScheme.copy(
+            primary = acento, onPrimary = Color.Black, surfaceTint = acento,
+            // El segmento elegido y los botones de apoyo: el mismo acento, suave.
+            secondaryContainer = acento.copy(alpha = 0.20f).compositeOver(PiedraInactiva), onSecondaryContainer = Ivory
+        ),
         shapes = MaterialTheme.shapes,
         typography = MaterialTheme.typography
     ) {
