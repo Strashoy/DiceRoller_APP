@@ -328,36 +328,41 @@ object ModelosTorre {
             CosturaCuero.Cruz(Vec3(x, 0.32f, z), Vec3(x, alto - 0.32f, z), haciaA * aguja, haciaB * aguja, normalA, normalB, costura, cuero)
         val zAtras = b.zf + 0.7f
         val zAdelante = b.zFrente - 0.7f
-        for (lado in listOf(-1f, 1f)) {
-            val x = lado * (b.w - 0.7f)
-            val adentro = Vec3(-lado, 0f, 0f)
-            var contorno = mutableListOf(Vec3(x, alturas.first() - m, zAtras + libre))
-            fun cerrar() { costuras += CosturaCuero.Pespunte(contorno, adentro, costura, cuero) }
-            /** Puntada centrada en la cara del escalón que mira al frente; tan larga como el escalón. */
-            fun escalon(z: Float, abajo: Float, arriba: Float) {
-                val aire = (arriba - abajo) * 0.12f
-                val xc = lado * (b.w - 0.35f)
-                costuras += CosturaCuero.Pespunte(listOf(Vec3(xc, abajo + aire, z), Vec3(xc, arriba - aire, z)), Z, costura, cuero)
-            }
-            for (k in 0 until alturas.size - 1) {
+        /** Pespunte del contorno escalonado de un lateral, sobre la cara en [x], de [desde] a [hasta]. */
+        fun contornear(x: Float, normal: Vec3, desde: Float, hasta: Float, primero: Int = 0) {
+            var contorno = mutableListOf(Vec3(x, alturas[primero] - m, desde))
+            fun cerrar() { costuras += CosturaCuero.Pespunte(contorno, normal, costura, cuero) }
+            for (k in primero until alturas.size - 1) {
                 val z = b.zf + (k + 1) * tramo
-                if (alturas[k + 1] == alturas[k]) continue
-                val baja = alturas[k + 1] < alturas[k]
-                if (baja) escalon(z, alturas[k + 1], alturas[k])
-                if (abs(alturas[k + 1] - alturas[k]) < 0.8f) {
+                val baja = alturas[k] - alturas[k + 1]
+                if (baja == 0f) continue
+                if (baja < 0.8f) {
                     // Escalón bajo: no entra la «L» sin enredarse; cada altura lleva su línea.
                     contorno += Vec3(x, alturas[k] - m, z - 0.1f)
                     cerrar()
                     contorno = mutableListOf(Vec3(x, alturas[k + 1] - m, z + 0.1f))
                 } else {
                     // «L»: el escalón se cose del lado de la parte más alta.
-                    contorno += Vec3(x, alturas[k] - m, z + if (baja) -m else m)
-                    contorno += Vec3(x, alturas[k + 1] - m, z + if (baja) -m else m)
+                    contorno += Vec3(x, alturas[k] - m, z - m)
+                    contorno += Vec3(x, alturas[k + 1] - m, z - m)
                 }
             }
-            contorno += Vec3(x, alturas.last() - m, zAdelante - libre)
+            contorno += Vec3(x, alturas.last() - m, hasta)
             cerrar()
+        }
+        for (lado in listOf(-1f, 1f)) {
+            val x = lado * (b.w - 0.7f)
+            val adentro = Vec3(-lado, 0f, 0f)
+            val afuera = adentro * -1f
+            // En la esquina del fondo el lateral se ve casi de perfil: los agujeros van más lejos de la arista
+            // y más altos, para que desde la cámara también ahí se lea la X.
+            val lejos = tramo * 0.42f
+            val sube = lejos * 0.5f
+            // En el primer tramo la X ya marca el borde: el pespunte arranca en el segundo.
+            contornear(x, adentro, b.zf + tramo + 0.1f, zAdelante - libre, primero = 1)
+            contornear(lado * b.w, afuera, b.zf + libre, b.zFrente - libre)
             costuras += CosturaCuero.Pespunte(listOf(Vec3(x, m, zAtras + libre), Vec3(x, m, zAdelante - libre)), adentro, costura, cuero)
+            costuras += CosturaCuero.Pespunte(listOf(Vec3(lado * b.w, m, b.zf + libre), Vec3(lado * b.w, m, b.zFrente - libre)), afuera, costura, cuero)
             // Pared del fondo, a los costados de la torre: borde de arriba, el de la torre y el de abajo.
             val junto = lado * (5.6f + m)
             val esquina = x - lado * libre
@@ -366,10 +371,10 @@ object ModelosTorre {
                 Z, costura, cuero
             )
             // Esquinas por dentro: atrás y adelante.
-            costuras += cruz(x, zAtras, alturas.first(), Z, adentro, adentro, Z)
+            costuras += cruz(x, zAtras, alturas.first() - sube / 2f, Z, adentro, adentro, Z)
+                .copy(haciaA = Z * lejos, haciaB = adentro * 0.55f, subeA = sube, paso = 1.15f)
             costuras += cruz(x, zAdelante, frente, Z * -1f, adentro, adentro, Z * -1f)
             // Las mismas esquinas por fuera.
-            val afuera = adentro * -1f
             costuras += cruz(lado * b.w, b.zFrente, frente, adentro, Z * -1f, Z, afuera)
             costuras += cruz(lado * b.w, b.zf, alturas.first(), adentro, Z, Z * -1f, afuera)
             for ((fuera, dentro, y) in listOf(Triple(b.zFrente, zAdelante, frente), Triple(b.zf, zAtras, alturas.first()))) {

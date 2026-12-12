@@ -80,10 +80,11 @@ sealed class CosturaCuero {
     /**
      * Costura en X que abraza una esquina: cada hebra sale de un agujero en una pared, dobla en la
      * arista [abajo]–[arriba] y entra en la otra. Mirando una sola pared se ve un zigzag; la X, doblada,
-     * sólo donde se ven las dos. Los agujeros van a [haciaA] y [haciaB] de la arista.
+     * sólo donde se ven las dos. Los agujeros van a [haciaA] y [haciaB] de la arista; los de A, además,
+     * [subeA] más arriba al pie de la esquina y la mitad en el borde. [paso]: alto de cada cruz.
      */
     data class Cruz(val abajo: Vec3, val arriba: Vec3, val haciaA: Vec3, val haciaB: Vec3, val normalA: Vec3, val normalB: Vec3,
-                    override val hilo: Long, override val pared: Long) : CosturaCuero()
+                    override val hilo: Long, override val pared: Long, val subeA: Float = 0f, val paso: Float = 0.72f) : CosturaCuero()
 
     /** Corte a 45° (inglete) donde se encuentran dos paredes: la línea de la junta, de [a] a [b]. */
     data class Inglete(val a: Vec3, val b: Vec3, val normal: Vec3, override val hilo: Long, override val pared: Long) : CosturaCuero()

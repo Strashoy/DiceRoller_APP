@@ -272,23 +272,25 @@ class EscenaTorre(val modelo: ModeloTorre) {
             }
             is CosturaCuero.Cruz -> {
                 val alto = c.arriba - c.abajo
-                val cantidad = max(1, (alto.longitud / 0.72f).roundToInt())
+                val cantidad = max(1, (alto.longitud / c.paso).roundToInt())
                 // Cada pared lleva su mitad de la X (agujero → arista), con su luz y sólo si mira a la cámara.
-                for ((hacia, normal) in listOf(c.haciaA to c.normalA, c.haciaB to c.normalB)) {
+                for ((hacia, normal, sube) in listOf(Triple(c.haciaA, c.normalA, c.subeA), Triple(c.haciaB, c.normalB, 0f))) {
                     val cara = baldosasDe(normal, c.abajo + hacia)
                     val sobre = normal * 0.02f
                     for (i in 0 until cantidad) {
                         val j0 = c.abajo + alto * (i / cantidad.toFloat()) + sobre
                         val j1 = c.abajo + alto * ((i + 1) / cantidad.toFloat()) + sobre
                         val medio = (j0 + j1) * 0.5f
-                        val centro = medio + hacia * 0.5f
+                        val a0 = j0 + hacia + Vec3.ARRIBA * (sube * (1f - 0.5f * i / cantidad))
+                        val a1 = j1 + hacia + Vec3.ARRIBA * (sube * (1f - 0.5f * (i + 1) / cantidad))
+                        val centro = (medio + (a0 + a1) * 0.5f) * 0.5f
                         val color = Color(c.hilo)
                         costuras += Costura(
-                            listOf(j0 + hacia, medio, j1 + hacia, medio),
-                            cara.filter { dentro(j0 + hacia, it.esquinas) || dentro(j1 + hacia, it.esquinas) }.map { it.centro }, centro, normal,
+                            listOf(a0, medio, a1, medio),
+                            cara.filter { dentro(a0, it.esquinas) || dentro(a1, it.esquinas) }.map { it.centro }, centro, normal,
                             lerp(luz.iluminar(color, centro, normal), color, 0.6f),
                             lerp(luz.iluminar(Color(c.pared), centro, normal), Color.Black, 0.6f),
-                            agujeros = listOf(j0 + hacia, j1 + hacia)
+                            agujeros = listOf(a0, a1)
                         )
                     }
                 }
