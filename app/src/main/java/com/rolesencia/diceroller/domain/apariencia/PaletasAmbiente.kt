@@ -37,7 +37,7 @@ object PaletasAmbiente {
         BANDEJA_LONA to listOf(0xFFC62828L, 0xFFF1E6C8L, 0xFF1E5BD8L, 0xFFF2A900L, 0xFF1E1E22L, 0xFFE8641EL, 0xFF4FC3F7L, 0xFF8E5BD8L),
         // Madera clara: tonos fríos y joya; ningún marrón ni naranja.
         BANDEJA_MADERA to listOf(0xFF00A3A3L, 0xFFF3EAD3L, 0xFF2851C9L, 0xFFC0262DL, 0xFF1F1F24L, 0xFF9CCC3AL, 0xFF64B5F6L, 0xFFE0559BL),
-        // Taberna (roble oscuro, luz de vela): joyas frías y claras que brillan contra lo cálido.
+        // Taberna (roble claro, piso de nogal, luz de vela): joyas frías y claras que brillan contra lo cálido.
         TORRE_MADERA to listOf(0xFF00A6A6L, 0xFFF2E8D0L, 0xFF2B5BD6L, 0xFFC62832L, 0xFF2FA35AL, 0xFFB0B8C4L, 0xFF7FD3F5L, 0xFFD9479AL),
         // Castillo (piedra gris, antorchas violetas, niebla): cálidos y saturados; ningún violeta ni gris.
         TORRE_CASTILLO to listOf(0xFFC62828L, 0xFFF2B630L, 0xFF2E9E5BL, 0xFFE8701EL, 0xFFF2E8D0L, 0xFFA6D13AL, 0xFFFF7A6BL, 0xFF1E1E22L),

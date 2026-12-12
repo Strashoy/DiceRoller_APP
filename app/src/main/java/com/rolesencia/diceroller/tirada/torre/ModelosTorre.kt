@@ -14,6 +14,8 @@ import com.rolesencia.diceroller.tirada.torre.Acabado.TABLONES
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.tan
 
@@ -76,15 +78,20 @@ object ModelosTorre {
     private val Z = Vec3(0f, 0f, 1f)
     private const val CUARTO = (PI / 2).toFloat()
 
-    /** Almenas: bloques decorativos sobre un borde, alternados cada [paso] cm. */
+    /**
+     * Almenas: bloques decorativos sobre un borde, de unos [paso] cm, repartidos parejo y con uno en
+     * cada punta.
+     */
     private fun almenas(x0: Float, x1: Float, z0: Float, z1: Float, y: Float, color: Long, acabado: Acabado, detalle: Long, paso: Float = 2.4f): List<PiezaVisible> {
         val largoX = x1 - x0
         val largoZ = z1 - z0
         val largo = maxOf(largoX, largoZ)
-        val n = (largo / paso).toInt()
+        // Siempre impar: así los dos extremos quedan iguales.
+        val n = 2 * ((largo / paso - 1f) / 2f).roundToInt().coerceAtLeast(1) + 1
+        val ancho = largo / n
         return (0 until n step 2).map { k ->
-            val t0 = k * paso
-            val t1 = minOf(t0 + paso, largo)
+            val t0 = k * ancho
+            val t1 = t0 + ancho
             val p = if (largoX >= largoZ) Piezas.caja(x0 + t0, y, z0, x0 + t1, y + 1.2f, z1)
             else Piezas.caja(x0, y, z0 + t0, x1, y + 1.2f, z0 + t1)
             PiezaVisible(p, color, acabado, colisiona = false, colorDetalle = detalle)
@@ -95,15 +102,15 @@ object ModelosTorre {
     private fun piso(mesa: ConfigMesa) = floatArrayOf(-mesa.ancho / 2f, -mesa.profundidad / 2f, mesa.ancho / 2f, mesa.profundidad / 2f)
 
     /**
-     * Torre de taberna: tablones de roble oscuro con flejes de hierro, dos ventanas con parteluz en
+     * Torre de taberna: tablones de roble claro y piso de nogal, con flejes de hierro, dos ventanas con parteluz en
      * el frente (se ve caer a los dados) y velas encendidas sobre la bandeja. Luz cálida de vela.
      */
     private fun madera(mesa: ConfigMesa): ModeloTorre {
         val b = Base(mesa)
         val h = 24f
-        val madera = 0xFF8A5530L
-        val oscura = 0xFF4E2E16L
-        val juntas = 0xFF2A170AL
+        val madera = 0xFFCC9C62L  // roble claro: paredes
+        val oscura = 0xFF5A3A24L  // nogal: rampas
+        val juntas = 0xFF50341CL
         val hierro = 0xFF2B2624L
         fun pared(p: PiezaEscenario) = PiezaVisible(p, madera, TABLONES, colorDetalle = juntas)
         val piezas = mutableListOf(
@@ -134,7 +141,13 @@ object ModelosTorre {
             piezas += PiezaVisible(Piezas.caja(-5.75f, y, b.zf + 0.2f, -5.6f, y + 0.55f, b.zSalida + 0.14f), hierro, LISO, colisiona = false)
             piezas += PiezaVisible(Piezas.caja(5.6f, y, b.zf + 0.2f, 5.75f, y + 0.55f, b.zSalida + 0.14f), hierro, LISO, colisiona = false)
         }
+        // Corona: esquinas en «L» y una almena central, adelante y atrás.
         piezas += almenas(-5.6f, 5.6f, b.zf, b.zb, h, madera, TABLONES, juntas)
+        piezas += almenas(-5.6f, 5.6f, b.zFront, b.zSalida, h, madera, TABLONES, juntas)
+        val brazo = 11.2f / 5f - 0.6f  // el de la «L» sobre el costado: igual de largo que el del frente
+        for (x in listOf(-5.6f, 5f)) for (z in listOf(b.zb, b.zFront - brazo)) {
+            piezas += PiezaVisible(Piezas.caja(x, h, z, x + 0.6f, h + 1.2f, z + brazo), madera, TABLONES, colisiona = false, colorDetalle = juntas)
+        }
         piezas += almenas(-b.w, -b.w + 0.6f, b.zSalida, b.zFrente, 4f, madera, TABLONES, juntas)
         piezas += almenas(b.w - 0.6f, b.w, b.zSalida, b.zFrente, 4f, madera, TABLONES, juntas)
         // Velas sobre las paredes del fondo de la bandeja.
@@ -143,8 +156,8 @@ object ModelosTorre {
             LuzPuntual(Vec3(x, 6.6f, b.zf + 0.3f), 0xFFFFA347L, alcance = 9f, intensidad = 1.15f, visible = true)
         }
         val ambiente = Ambiente(
-            fondoArriba = 0xFF2E1C0FL, fondoAbajo = 0xFF0C0604L,
-            ambiente = 0xFF5C4434L, luzPrincipal = 0xFFB98A5AL,
+            fondoArriba = 0xFF1F4A36L, fondoAbajo = 0xFF07140EL,
+            ambiente = 0xFF6E6660L, luzPrincipal = 0xFFCDBCA8L,
             luces = velas + LuzPuntual(Vec3(0f, 16f, b.zFrente + 4f), 0xFFFFB463L, alcance = 22f, intensidad = 0.45f),
             resplandores = listOf(
                 Resplandor(0.14f, 0.10f, 0.07f, 0x90FFB347L), Resplandor(0.36f, 0.04f, 0.05f, 0x70FFC46BL),
@@ -155,10 +168,10 @@ object ModelosTorre {
         )
         return ModeloTorre(
             "madera", nombre("madera"), "Roble de taberna con flejes de hierro, ventanas con parteluz y velas.",
-            piezas, colorPiso = 0xFF5E3A1EL, materialPiso = MaterialMesa.MADERA, altoTecho = 70f,
+            piezas, colorPiso = 0xFF4A2E1EL, materialPiso = MaterialMesa.MADERA, altoTecho = 70f,
             zonaTorre = b.zonaTorre, zonaCaida = b.zonaCaida, alturaCaida = 23.5f, puntoRescate = b.rescate,
             zonaBoca = b.zonaBoca, zonaBandeja = b.zonaBandeja,
-            ambiente = ambiente, piso = piso(mesa), acabadoPiso = TABLONES, detallePiso = 0xFF24130AL
+            ambiente = ambiente, piso = piso(mesa), acabadoPiso = TABLONES, detallePiso = 0xFF22140CL
         )
     }
 
@@ -356,7 +369,7 @@ object ModelosTorre {
             val afuera = adentro * -1f
             // En la esquina del fondo el lateral se ve casi de perfil: los agujeros van más lejos de la arista
             // y más altos, para que desde la cámara también ahí se lea la X.
-            val lejos = tramo * 0.42f
+            val lejos = tramo * 0.34f
             val sube = lejos * 0.5f
             // En el primer tramo la X ya marca el borde: el pespunte arranca en el segundo.
             contornear(x, adentro, b.zf + tramo + 0.1f, zAdelante - libre, primero = 1)
@@ -372,8 +385,10 @@ object ModelosTorre {
             )
             // Esquinas por dentro: atrás y adelante.
             costuras += cruz(x, zAtras, alturas.first() - sube / 2f, Z, adentro, adentro, Z)
-                .copy(haciaA = Z * lejos, haciaB = adentro * 0.55f, subeA = sube, paso = 1.15f)
+                .copy(haciaA = Z * lejos, haciaB = adentro * 0.42f, subeA = sube, paso = 0.95f, grosor = 0.11f)
+            // La de adelante sólo se ve desde arriba, en el resultado: mini X, con los cueros bien juntos.
             costuras += cruz(x, zAdelante, frente, Z * -1f, adentro, adentro, Z * -1f)
+                .copy(haciaA = Z * -0.17f, haciaB = adentro * 0.17f, paso = 0.4f, grosor = 0.06f)
             // Las mismas esquinas por fuera.
             costuras += cruz(lado * b.w, b.zFrente, frente, adentro, Z * -1f, Z, afuera)
             costuras += cruz(lado * b.w, b.zf, alturas.first(), adentro, Z, Z * -1f, afuera)

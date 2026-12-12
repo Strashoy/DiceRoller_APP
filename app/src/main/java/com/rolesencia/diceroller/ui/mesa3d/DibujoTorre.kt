@@ -273,16 +273,20 @@ class EscenaTorre(val modelo: ModeloTorre) {
             is CosturaCuero.Cruz -> {
                 val alto = c.arriba - c.abajo
                 val cantidad = max(1, (alto.longitud / c.paso).roundToInt())
-                // Cada pared lleva su mitad de la X (agujero → arista), con su luz y sólo si mira a la cámara.
-                for ((hacia, normal, sube) in listOf(Triple(c.haciaA, c.normalA, c.subeA), Triple(c.haciaB, c.normalB, 0f))) {
+                if ((c.haciaA dot c.normalB) > 0f) {
+                    coserRincon(c, cantidad, baldosasDe(c.normalA, c.abajo + c.haciaA) + baldosasDe(c.normalB, c.abajo + c.haciaB))
+                    continue
+                }
+                // Por fuera, cada pared lleva su mitad de la X (agujero → arista), con su luz y sólo si mira a la cámara.
+                for ((hacia, normal) in listOf(c.haciaA to c.normalA, c.haciaB to c.normalB)) {
                     val cara = baldosasDe(normal, c.abajo + hacia)
                     val sobre = normal * 0.02f
                     for (i in 0 until cantidad) {
                         val j0 = c.abajo + alto * (i / cantidad.toFloat()) + sobre
                         val j1 = c.abajo + alto * ((i + 1) / cantidad.toFloat()) + sobre
                         val medio = (j0 + j1) * 0.5f
-                        val a0 = j0 + hacia + Vec3.ARRIBA * (sube * (1f - 0.5f * i / cantidad))
-                        val a1 = j1 + hacia + Vec3.ARRIBA * (sube * (1f - 0.5f * (i + 1) / cantidad))
+                        val a0 = j0 + hacia
+                        val a1 = j1 + hacia
                         val centro = (medio + (a0 + a1) * 0.5f) * 0.5f
                         val color = Color(c.hilo)
                         costuras += Costura(
@@ -290,7 +294,7 @@ class EscenaTorre(val modelo: ModeloTorre) {
                             cara.filter { dentro(a0, it.esquinas) || dentro(a1, it.esquinas) }.map { it.centro }, centro, normal,
                             lerp(luz.iluminar(color, centro, normal), color, 0.6f),
                             lerp(luz.iluminar(Color(c.pared), centro, normal), Color.Black, 0.6f),
-                            agujeros = listOf(a0, a1)
+                            agujeros = listOf(a0, a1), grosor = c.grosor
                         )
                     }
                 }
@@ -304,6 +308,30 @@ class EscenaTorre(val modelo: ModeloTorre) {
                     centro, c.normal, linea, linea, grosor = 0.035f
                 )
             }
+        }
+    }
+
+    /** La X de un rincón: las hebras cruzan rectas, de agujero a agujero, por delante de la junta. */
+    private fun coserRincon(c: CosturaCuero.Cruz, cantidad: Int, paredes: List<Tesela>) {
+        val alto = c.arriba - c.abajo
+        val normal = (c.normalA + c.normalB).normalizado()
+        fun agujeros(i: Int): Pair<Vec3, Vec3> {
+            val t = i / cantidad.toFloat()
+            val junta = c.abajo + alto * t
+            return (junta + c.haciaA + Vec3.ARRIBA * (c.subeA * (1f - 0.5f * t)) + c.normalA * 0.02f) to (junta + c.haciaB + c.normalB * 0.02f)
+        }
+        val color = Color(c.hilo)
+        for (i in 0 until cantidad) {
+            val (a0, b0) = agujeros(i)
+            val (a1, b1) = agujeros(i + 1)
+            val puntas = listOf(a0, b1, a1, b0)
+            val centro = puntas.reduce { x, y -> x + y } * 0.25f
+            costuras += Costura(
+                puntas, paredes.filter { t -> puntas.any { dentro(it, t.esquinas) } }.map { it.centro }, centro, normal,
+                lerp(luz.iluminar(color, centro, normal), color, 0.6f),
+                lerp(luz.iluminar(Color(c.pared), centro, normal), Color.Black, 0.6f),
+                agujeros = puntas, grosor = c.grosor
+            )
         }
     }
 
@@ -666,11 +694,18 @@ class EscenaTorre(val modelo: ModeloTorre) {
                 // Los agujeros: puntos (trazo redondo de largo cero) más anchos que el hilo.
                 pinturaHilo.strokeWidth = ancho * 2.1f
                 for (p in c.agujeros) camara.proyectar(p).let { lienzo.drawPoint(it.x, it.y, pinturaHilo) }
-                pinturaHilo.strokeWidth = ancho * 1.6f
-                lienzo.drawLines(lineas, pinturaHilo)
-                pinturaHilo.color = c.hilo.toArgb()
-                pinturaHilo.strokeWidth = ancho
-                lienzo.drawLines(lineas, pinturaHilo)
+                // En la X cada hebra se pinta entera, con su sombra: la segunda diagonal queda siempre por
+                // encima de la primera, como en una costura trenzada. El pespunte va de una sola vez.
+                val porVez = if (c.agujeros.isEmpty()) lineas.size else 4
+                for (desde in lineas.indices step porVez) {
+                    val abajo = desde + porVez < lineas.size
+                    pinturaHilo.color = c.surco.toArgb()
+                    pinturaHilo.strokeWidth = ancho * 1.6f
+                    lienzo.drawLines(lineas, desde, porVez, pinturaHilo)
+                    pinturaHilo.color = (if (abajo) lerp(c.hilo, c.surco, 0.18f) else c.hilo).toArgb()
+                    pinturaHilo.strokeWidth = ancho
+                    lienzo.drawLines(lineas, desde, porVez, pinturaHilo)
+                }
             }
         }
         for (a in adornos) {
