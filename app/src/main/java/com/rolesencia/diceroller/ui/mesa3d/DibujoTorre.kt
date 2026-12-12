@@ -168,10 +168,10 @@ class EscenaTorre(val modelo: ModeloTorre) {
                 val huecos = marco?.let { m -> pv.aberturas.mapNotNull { m.contorno(it) } } ?: emptyList()
                 // Baldosas de esta cara (caja en u/y y centro): los adornos se ordenan contra ellas.
                 val celdas = ArrayList<Pair<FloatArray, Vec3>>()
-                val centrosCara = ArrayList<Vec3>()
+                val baldosasCara = ArrayList<List<Vec3>>()
                 partir(esq, acabado, indiceCara) { esqT, i, j, total ->
                     val centroT = esqT.reduce { a, b -> a + b } * 0.25f
-                    centrosCara += centroT
+                    baldosasCara.add(esqT)
                     val color = variar(base, acabado, i, j, total, centroT, pv.colorMusgo)
                     val enCelda = if (marco == null) emptyList() else {
                         val (u0, y0, u1, y1) = marco.caja(esqT)
@@ -196,7 +196,7 @@ class EscenaTorre(val modelo: ModeloTorre) {
                 }
                 val iluminada = luz.iluminar(base, centro, normal, interior(centro))
                 if (pv.acabado == Acabado.COSTURA && !forrada) {
-                    if (ladoCorto > 1.6f) coser(esq, normal, iluminada, detalle, centrosCara)
+                    if (ladoCorto > 1.6f) coser(esq, normal, iluminada, detalle, baldosasCara)
                 }
                 contornos += Contorno(esq, centro, normal, lerp(iluminada, Color.Black, 0.55f), punteado = false)
                 if (marco != null) for ((ab, hueco) in pv.aberturas.zip(pv.aberturas.map { marco.contorno(it) })) {
@@ -210,7 +210,7 @@ class EscenaTorre(val modelo: ModeloTorre) {
     // ---------- Cuero: costura y gamuza ----------
 
     /** Pespunte a [MARGEN_COSTURA] del borde de la cara, en puntadas apenas inclinadas como las cosidas a mano. */
-    private fun coser(esq: List<Vec3>, normal: Vec3, pared: Color, color: Color, baldosas: List<Vec3>) {
+    private fun coser(esq: List<Vec3>, normal: Vec3, pared: Color, color: Color, baldosas: List<List<Vec3>>) {
         val n = esq.size
         fun hacia(a: Int, b: Int) = (esq[b % n] - esq[a % n]).normalizado()
         val borde = esq.indices.map { k -> esq[k] + (hacia(k, k + 1) + hacia(k, k + n - 1)) * MARGEN_COSTURA + normal * 0.02f }
@@ -229,9 +229,17 @@ class EscenaTorre(val modelo: ModeloTorre) {
                 if (puntos.isEmpty()) continue
                 val centro = (puntos.first() + puntos.last()) * 0.5f
                 // El hilo claro se nota aun con la luz tenue de la caja.
-                costuras += Costura(puntos, baldosas.filter { (it - centro).longitud < 3f }, centro, normal, lerp(luz.iluminar(color, centro, normal), color, 0.6f), surco)
+                costuras += Costura(puntos, baldosas.filter { b -> puntos.any { dentro(it, b) } }.map { b -> b.reduce { x, y -> x + y } * 0.25f }, centro, normal, lerp(luz.iluminar(color, centro, normal), color, 0.6f), surco)
             }
         }
+    }
+
+    /** Si [p] cae en la [baldosa] (con una pizca de margen). */
+    private fun dentro(p: Vec3, baldosa: List<Vec3>): Boolean {
+        val u = baldosa[1] - baldosa[0]
+        val v = baldosa[3] - baldosa[0]
+        val d = p - baldosa[0]
+        return (d dot u) / (u dot u) in -0.05f..1.05f && (d dot v) / (v dot v) in -0.05f..1.05f
     }
 
     /** Si [p] queda metido dentro de una pared: donde dos piezas se pisan, esa puntada no se ve. */

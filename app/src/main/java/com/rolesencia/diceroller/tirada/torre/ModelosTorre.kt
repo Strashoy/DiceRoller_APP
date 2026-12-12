@@ -278,7 +278,7 @@ object ModelosTorre {
     private fun cuero(mesa: ConfigMesa): ModeloTorre {
         val b = Base(mesa)
         // PROTOTIPO: colores por adb (setprop debug.cuero).
-        val tmp = Runtime.getRuntime().exec(arrayOf("getprop", "debug.cuero")).inputStream.bufferedReader().readText().trim().split(",")
+        val tmp = runCatching { Runtime.getRuntime().exec(arrayOf("getprop", "debug.cuero")).inputStream.bufferedReader().readText() }.getOrDefault("").trim().split(",")
         fun v(i: Int, d: Long) = tmp.getOrNull(i)?.takeIf { it.length == 6 }?.toLong(16)?.or(0xFF000000L) ?: d
         val fuerza = tmp.getOrNull(9)?.toFloatOrNull() ?: 1f
         val h = 18f
