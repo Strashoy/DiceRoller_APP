@@ -290,15 +290,15 @@ object ModelosTorre {
             piezas += PiezaVisible(Piezas.segmento(centro + Vec3(0f, 20f, 0f), lr, 40f, 0.9f, giro), piedra, INVISIBLE)
         }
         val ambiente = Ambiente(
-            fondoArriba = 0xFFA4A6B4L, fondoAbajo = 0xFF2E2840L, fondoLiso = 0xFF2E2840L,
+            // Noche violeta (Lucas, 12/12): el gris claro de antes se confundía con la piedra.
+            fondoArriba = 0xFF2B2358L, fondoAbajo = 0xFF0C0920L, fondoLiso = 0xFF2E2840L,
             ambiente = 0xFF66647AL, luzPrincipal = 0xFF9C9CAEL,
             luces = luces + listOf(
                 LuzPuntual(Vec3(-7.5f, 0.6f, b.zSalida + 3f), 0xFFB050FFL, alcance = 13f, intensidad = 1.1f),
                 LuzPuntual(Vec3(7.5f, 0.6f, b.zSalida + 3f), 0xFF34D8C4L, alcance = 13f, intensidad = 0.9f)
             ),
             resplandores = listOf(
-                Resplandor(0.18f, 0.12f, 0.4f, 0x50FFFFFFL), Resplandor(0.85f, 0.22f, 0.35f, 0x40FFFFFFL),
-                Resplandor(0.5f, 1.05f, 0.65f, 0x608A3CC8L)
+                Resplandor(0.5f, 0.28f, 0.55f, 0x586F5BD6L), Resplandor(0.5f, 0.95f, 0.5f, 0x507A35C0L)
             ),
             niebla = 0xFFB2B4C2L,
             brilloAberturas = 0x229A5CFFL
