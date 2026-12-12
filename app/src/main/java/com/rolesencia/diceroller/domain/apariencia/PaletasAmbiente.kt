@@ -7,10 +7,10 @@ import com.rolesencia.diceroller.domain.dados.TipoDado
  *
  * - **Paleta "Por tipo"**: un color bien distinto para cada tipo de dado, elegido para **contrastar
  *   con el ambiente**. Cada ambiente evita los tonos que dominan su escena: nada verde sobre el tapete,
- *   nada marrón ni naranja en la madera, nada violeta, gris ni turquesa en el castillo, nada ciruela ni
- *   turquesa en la caja de cuero.
+ *   nada marrón ni naranja en la madera, nada violeta, gris ni turquesa en el castillo, nada marrón ni
+ *   naranja en la caja de cuero.
  * - **Acento**: el color con que se resaltan los dados que deciden la tirada y los dados elegidos del
- *   carrusel. Sale de la luz de cada escena (vela, antorcha violeta, foco turquesa) para que el
+ *   carrusel. Sale de la luz de cada escena (vela, antorcha violeta, hilo crema de la costura) para que el
  *   resaltado se sienta parte del ambiente y no un amarillo pegado encima.
  *
  * El Legendario conserva siempre su dorado: es su identidad.
@@ -41,7 +41,7 @@ object PaletasAmbiente {
         TORRE_MADERA to listOf(0xFF00A6A6L, 0xFFF2E8D0L, 0xFF2B5BD6L, 0xFFC62832L, 0xFF2FA35AL, 0xFFB0B8C4L, 0xFF7FD3F5L, 0xFFD9479AL),
         // Castillo (piedra gris, antorchas violetas, niebla): cálidos y saturados; ningún violeta ni gris.
         TORRE_CASTILLO to listOf(0xFFC62828L, 0xFFF2B630L, 0xFF2E9E5BL, 0xFFE8701EL, 0xFFF2E8D0L, 0xFFA6D13AL, 0xFFFF7A6BL, 0xFF1E1E22L),
-        // Caja de cuero (ciruela y turquesa): dorado, rojo, marfil, esmeralda, lima, azul, negro y rosa; ningún violeta ni turquesa.
+        // Caja de cuero (miel, coñac y gamuza chocolate): dorado, rojo, marfil, esmeralda, lima, azul, negro y rosa; ningún marrón ni naranja.
         TORRE_CUERO to listOf(0xFFF2B630L, 0xFFC62832L, 0xFFF2E8D0L, 0xFF2E9E5BL, 0xFFA6D13AL, 0xFF3D7BE0L, 0xFF1E1E22L, 0xFFF48FB1L)
     )
 
@@ -50,7 +50,7 @@ object PaletasAmbiente {
         BANDEJA_MADERA to 0xFFFFC98AL,  // ámbar suave
         TORRE_MADERA to 0xFFFFB45AL,    // luz de vela
         TORRE_CASTILLO to 0xFFC9A2FFL,  // antorcha violeta
-        TORRE_CUERO to 0xFF4FE8D0L      // foco turquesa
+        TORRE_CUERO to 0xFFF0D3A0L      // hilo crema de la costura
     )
 
     /** Color del tipo de dado en ese ambiente (skin "Por tipo"). */

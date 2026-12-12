@@ -20,12 +20,14 @@ import com.rolesencia.diceroller.fisica.Vec3
 import com.rolesencia.diceroller.tirada.torre.Abertura
 import com.rolesencia.diceroller.tirada.torre.Acabado
 import com.rolesencia.diceroller.tirada.torre.Ambiente
+import com.rolesencia.diceroller.tirada.torre.CosturaCuero
 import com.rolesencia.diceroller.tirada.torre.ModeloTorre
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.max
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -65,7 +67,10 @@ private class Contorno(val esquinas: List<Vec3>, val centro: Vec3, val normal: V
  * Un tramo de costura: cada puntada es un segmento en cm sobre la cara, así se ve igual de gruesa en
  * cualquier teléfono (antes era un punteado en píxeles y en pantallas densas casi no se veía).
  */
-private class Costura(val puntos: List<Vec3>, /** Centros de las baldosas que pisa: se dibuja después de todas ellas. */ val pisadas: List<Vec3>, val centro: Vec3, val normal: Vec3, val hilo: Color, val surco: Color)
+private class Costura(val puntos: List<Vec3>, /** Centros de las baldosas que pisa: se dibuja después de todas ellas. */ val pisadas: List<Vec3>, val centro: Vec3, val normal: Vec3, val hilo: Color, val surco: Color,
+    /** Costura en X: la junta entre los dos cueros. Las puntas de cada hebra llevan su agujero. */
+    val junta: List<Vec3>? = null
+)
 
 /**
  * Adorno pegado a una cara: marco de ventana, parteluz, ribete. Se ordena por su punto más cercano
@@ -196,8 +201,8 @@ class EscenaTorre(val modelo: ModeloTorre) {
                     )
                 }
                 val iluminada = luz.iluminar(base, centro, normal, interior(centro))
-                if (pv.acabado == Acabado.COSTURA && !forrada) {
-                    if (ladoCorto > 1.6f) coser(esq, normal, iluminada, detalle, baldosasCara, pv.costuraCorrida)
+                if (pv.acabado == Acabado.COSTURA && pv.pespunte && !forrada) {
+                    if (ladoCorto > 1.6f) coser(esq, normal, iluminada, detalle, baldosasCara)
                 }
                 contornos += Contorno(esq, centro, normal, lerp(iluminada, Color.Black, 0.55f), punteado = false)
                 if (marco != null) for ((ab, hueco) in pv.aberturas.zip(pv.aberturas.map { marco.contorno(it) })) {
@@ -205,26 +210,25 @@ class EscenaTorre(val modelo: ModeloTorre) {
                 }
             }
         }
+        coserAparte()
         construirPiso()
     }
 
     // ---------- Cuero: costura y gamuza ----------
 
     /** Pespunte a [MARGEN_COSTURA] del borde de la cara, en puntadas apenas inclinadas como las cosidas a mano. */
-    private fun coser(esq: List<Vec3>, normal: Vec3, pared: Color, color: Color, baldosas: List<List<Vec3>>, corrida: Boolean) {
+    private fun coser(esq: List<Vec3>, normal: Vec3, pared: Color, color: Color, baldosas: List<List<Vec3>>) {
         val n = esq.size
         fun hacia(a: Int, b: Int) = (esq[b % n] - esq[a % n]).normalizado()
         val borde = esq.indices.map { k -> esq[k] + (hacia(k, k + 1) + hacia(k, k + n - 1)) * MARGEN_COSTURA + normal * 0.02f }
-        val surco = lerp(pared, Color.Black, 0.5f)
-        for (k in borde.indices) {
-            var a = borde[k]
-            var lado = borde[(k + 1) % n] - a
+        pespuntear(borde + borde.first(), normal, lerp(pared, Color.Black, 0.5f), color, baldosas)
+    }
+
+    /** Puntadas por [puntos]: cada tramo lleva las que entran, y al menos una. */
+    private fun pespuntear(puntos: List<Vec3>, normal: Vec3, surco: Color, color: Color, baldosas: List<List<Vec3>>) {
+        for ((a, b) in puntos.zipWithNext()) {
+            val lado = b - a
             val dir = lado.normalizado()
-            if (corrida) {
-                if (abs(dir.y) > 0.7f) continue
-                a = a - dir * MARGEN_COSTURA
-                lado = lado + dir * (2 * MARGEN_COSTURA)
-            }
             val alLado = (normal cross dir).normalizado() * 0.035f
             val cantidad = max(1, (lado.longitud / 0.78f).toInt())
             val paso = lado.longitud / cantidad
@@ -236,6 +240,42 @@ class EscenaTorre(val modelo: ModeloTorre) {
                 val centro = (puntos.first() + puntos.last()) * 0.5f
                 // El hilo claro se nota aun con la luz tenue de la caja.
                 costuras += Costura(puntos, baldosas.filter { b -> puntos.any { dentro(it, b) } }.map { b -> b.reduce { x, y -> x + y } * 0.25f }, centro, normal, lerp(luz.iluminar(color, centro, normal), color, 0.6f), surco)
+            }
+        }
+    }
+
+    /** Costuras que cruzan varias piezas: el contorno de la bandeja y las X de las esquinas. */
+    private fun coserAparte() {
+        fun baldosasDe(normal: Vec3, p: Vec3) = teselas.filter { (it.normal dot normal) > 0.99f && abs((it.centro - p) dot normal) < 0.05f }
+        for (c in modelo.costuras) when (c) {
+            is CosturaCuero.Pespunte -> {
+                val medio = c.puntos[c.puntos.size / 2]
+                val surco = lerp(luz.iluminar(Color(c.pared), medio, c.normal), Color.Black, 0.5f)
+                pespuntear(c.puntos.map { it + c.normal * 0.02f }, c.normal, surco, Color(c.hilo), baldosasDe(c.normal, medio).map { it.esquinas })
+            }
+            is CosturaCuero.Cruz -> {
+                val alto = c.arriba - c.abajo
+                val cantidad = max(1, (alto.longitud / 0.72f).roundToInt())
+                val caraA = baldosasDe(c.normalA, c.abajo + c.haciaA)
+                val caraB = baldosasDe(c.normalB, c.abajo + c.haciaB)
+                for (i in 0 until cantidad) {
+                    val j0 = c.abajo + alto * (i / cantidad.toFloat())
+                    val j1 = c.abajo + alto * ((i + 1) / cantidad.toFloat())
+                    val a0 = j0 + c.haciaA + c.normalA * 0.02f
+                    val a1 = j1 + c.haciaA + c.normalA * 0.02f
+                    val b0 = j0 + c.haciaB + c.normalB * 0.02f
+                    val b1 = j1 + c.haciaB + c.normalB * 0.02f
+                    val centro = (j0 + j1) * 0.5f
+                    val pisadas = caraA.filter { dentro(a0, it.esquinas) || dentro(a1, it.esquinas) } + caraB.filter { dentro(b0, it.esquinas) || dentro(b1, it.esquinas) }
+                    val normal = (c.normalA + c.normalB).normalizado()
+                    val color = Color(c.hilo)
+                    costuras += Costura(
+                        listOf(a0, b1, a1, b0), pisadas.map { it.centro }, centro, normal,
+                        lerp(luz.iluminar(color, centro, normal), color, 0.6f),
+                        lerp(luz.iluminar(Color(c.pared), centro, normal), Color.Black, 0.6f),
+                        junta = listOf(j0 + normal * 0.02f, j1 + normal * 0.02f)
+                    )
+                }
             }
         }
     }
@@ -601,6 +641,14 @@ class EscenaTorre(val modelo: ModeloTorre) {
                 c.puntos.forEachIndexed { k, p -> val o = camara.proyectar(p); lineas[k * 2] = o.x; lineas[k * 2 + 1] = o.y }
                 val lienzo = drawContext.canvas.nativeCanvas
                 pinturaHilo.color = c.surco.toArgb()
+                if (c.junta != null) {
+                    val (p, q) = c.junta.map { camara.proyectar(it) }
+                    pinturaHilo.strokeWidth = ancho * 0.8f
+                    lienzo.drawLine(p.x, p.y, q.x, q.y, pinturaHilo)
+                    // Los agujeros: puntos (trazo redondo de largo cero) algo más anchos que el hilo.
+                    pinturaHilo.strokeWidth = ancho * 2f
+                    lienzo.drawPoints(lineas, pinturaHilo)
+                }
                 pinturaHilo.strokeWidth = ancho * 1.6f
                 lienzo.drawLines(lineas, pinturaHilo)
                 pinturaHilo.color = c.hilo.toArgb()

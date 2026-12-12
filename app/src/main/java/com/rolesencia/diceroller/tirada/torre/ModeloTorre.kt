@@ -42,8 +42,8 @@ data class PiezaVisible(
     val acabadoInterior: Acabado = Acabado.LISO,
     /** Color de las caras finas (el canto del cuero); null = el mismo de la pieza. */
     val colorCanto: Long? = null,
-    /** Tramo de una pared más larga: la costura sigue de largo, sin bajar por los costados. */
-    val costuraCorrida: Boolean = false,
+    /** false = sin el pespunte automático en el borde de cada cara: lo lleva aparte ([ModeloTorre.costuras]). */
+    val pespunte: Boolean = true,
     /** Aberturas (ventanas, puerta) en la cara que mira hacia [haciaAfuera]. */
     val aberturas: List<Abertura> = emptyList(),
     val haciaAfuera: Vec3 = Vec3(0f, 0f, 1f),
@@ -67,6 +67,22 @@ sealed class Abertura {
 
     /** Puerta en arco medida en X del mundo (abarca varias caras de una torre redonda). */
     data class Puerta(val x0: Float, val x1: Float, val yArranque: Float, val arco: Float) : Abertura()
+}
+
+/** Costuras que no siguen el borde de una sola cara. [pared]: color del cuero sobre el que van. */
+sealed class CosturaCuero {
+    abstract val hilo: Long
+    abstract val pared: Long
+
+    /** Pespunte por [puntos], con las puntadas repartidas en cada tramo y en «L» en los codos. */
+    data class Pespunte(val puntos: List<Vec3>, val normal: Vec3, override val hilo: Long, override val pared: Long) : CosturaCuero()
+
+    /**
+     * Costura en X que une dos cueros a tope a lo largo de la junta [abajo]–[arriba]. Los agujeros van
+     * a [haciaA] y [haciaB] de la junta, cada uno sobre su cara ([normalA], [normalB]).
+     */
+    data class Cruz(val abajo: Vec3, val arriba: Vec3, val haciaA: Vec3, val haciaB: Vec3, val normalA: Vec3, val normalB: Vec3,
+                    override val hilo: Long, override val pared: Long) : CosturaCuero()
 }
 
 /** Luz puntual del ambiente; si [visible], se dibuja la llama (vela, antorcha). */
@@ -118,7 +134,8 @@ class ModeloTorre(
     /** Rectángulo (x0, z0, x1, z1) del piso de la bandeja y su acabado. */
     val piso: FloatArray = zonaTorre,
     val acabadoPiso: Acabado = Acabado.LISO,
-    val detallePiso: Long = 0xFF000000L
+    val detallePiso: Long = 0xFF000000L,
+    val costuras: List<CosturaCuero> = emptyList()
 ) {
     fun escenarioFisico() = EscenarioFisico(
         piezas = piezas.filter { it.colisiona }.map { it.pieza },

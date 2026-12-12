@@ -12,6 +12,7 @@ import com.rolesencia.diceroller.tirada.torre.Acabado.LISO
 import com.rolesencia.diceroller.tirada.torre.Acabado.PIEDRA
 import com.rolesencia.diceroller.tirada.torre.Acabado.TABLONES
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.tan
@@ -309,32 +310,83 @@ object ModelosTorre {
         val tramo = (b.zFrente - 0.7f - b.zf) / alturas.size
         alturas.forEachIndexed { k, alto ->
             val z0 = b.zf + k * tramo
-            piezas += pared(Piezas.caja(-b.w, 0f, z0, -b.w + 0.7f, alto, z0 + tramo)).copy(costuraCorrida = true)
-            piezas += pared(Piezas.caja(b.w - 0.7f, 0f, z0, b.w, alto, z0 + tramo)).copy(costuraCorrida = true)
+            piezas += pared(Piezas.caja(-b.w, 0f, z0, -b.w + 0.7f, alto, z0 + tramo)).copy(pespunte = false)
+            piezas += pared(Piezas.caja(b.w - 0.7f, 0f, z0, b.w, alto, z0 + tramo)).copy(pespunte = false)
         }
-        piezas += pared(Piezas.caja(-b.w, 0f, b.zFrente - 0.7f, b.w, 2.6f, b.zFrente))
+        val frente = 2.6f
+        piezas += pared(Piezas.caja(-b.w, 0f, b.zFrente - 0.7f, b.w, frente, b.zFrente)).copy(pespunte = false)
         piezas += pared(Piezas.caja(-b.w, 0f, b.zf, -5.6f, 7f, b.zf + 0.7f))
         piezas += pared(Piezas.caja(5.6f, 0f, b.zf, b.w, 7f, b.zf + 0.7f))
+        // Costuras de la bandeja: el pespunte de los laterales sigue el contorno escalonado y las
+        // esquinas van unidas en X, como dos cueros cosidos a tope.
+        val costuras = mutableListOf<CosturaCuero>()
+        val m = 0.42f       // del borde al pespunte
+        val aguja = 0.36f   // de la junta a los agujeros de la X
+        val libre = 0.75f   // lugar que deja el pespunte para la X
+        fun cruz(x: Float, z: Float, alto: Float, haciaA: Vec3, haciaB: Vec3, normalA: Vec3, normalB: Vec3) =
+            CosturaCuero.Cruz(Vec3(x, 0.32f, z), Vec3(x, alto - 0.32f, z), haciaA * aguja, haciaB * aguja, normalA, normalB, costura, cuero)
+        val zAtras = b.zf + 0.7f
+        val zAdelante = b.zFrente - 0.7f
+        for (lado in listOf(-1f, 1f)) {
+            val x = lado * (b.w - 0.7f)
+            val adentro = Vec3(-lado, 0f, 0f)
+            var contorno = mutableListOf(Vec3(x, alturas.first() - m, zAtras + libre))
+            fun cerrar() { costuras += CosturaCuero.Pespunte(contorno, adentro, costura, cuero) }
+            /** Puntada centrada en la cara del escalón que mira al frente; tan larga como el escalón. */
+            fun escalon(z: Float, abajo: Float, arriba: Float) {
+                val aire = (arriba - abajo) * 0.12f
+                val xc = lado * (b.w - 0.35f)
+                costuras += CosturaCuero.Pespunte(listOf(Vec3(xc, abajo + aire, z), Vec3(xc, arriba - aire, z)), Z, costura, cuero)
+            }
+            for (k in 0 until alturas.size - 1) {
+                val z = b.zf + (k + 1) * tramo
+                val baja = alturas[k + 1] < alturas[k]
+                if (baja) escalon(z, alturas[k + 1], alturas[k])
+                if (abs(alturas[k + 1] - alturas[k]) < 0.8f) {
+                    // Escalón bajo: no entra la «L» sin enredarse; cada altura lleva su línea.
+                    contorno += Vec3(x, alturas[k] - m, z - 0.1f)
+                    cerrar()
+                    contorno = mutableListOf(Vec3(x, alturas[k + 1] - m, z + 0.1f))
+                } else {
+                    // «L»: el escalón se cose del lado de la parte más alta.
+                    contorno += Vec3(x, alturas[k] - m, z + if (baja) -m else m)
+                    contorno += Vec3(x, alturas[k + 1] - m, z + if (baja) -m else m)
+                }
+            }
+            contorno += Vec3(x, alturas.last() - m, zAdelante - libre)
+            cerrar()
+            escalon(zAdelante, frente, alturas.last())
+            costuras += CosturaCuero.Pespunte(listOf(Vec3(x, m, zAtras + libre), Vec3(x, m, zAdelante - libre)), adentro, costura, cuero)
+            // Esquinas por dentro: atrás y adelante.
+            costuras += cruz(x, zAtras, alturas.first(), Z, adentro, adentro, Z)
+            costuras += cruz(x, zAdelante, frente, Z * -1f, adentro, adentro, Z * -1f)
+            // Esquina de adelante por fuera: la junta se ve en la cara del frente.
+            costuras += cruz(x, b.zFrente, frente, adentro, adentro * -1f, Z, Z)
+        }
+        for ((z, normal) in listOf(b.zFrente to Z, zAdelante to Z * -1f)) for (y in listOf(m, frente - m)) {
+            val hasta = b.w - 0.7f - libre
+            costuras += CosturaCuero.Pespunte(listOf(Vec3(-hasta, y, z), Vec3(hasta, y, z)), normal, costura, cuero)
+        }
         val ambiente = Ambiente(
-            fondoArriba = 0xFF2C1342L, fondoAbajo = 0xFF0A0512L,
+            fondoArriba = 0xFF1C3160L, fondoAbajo = 0xFF070C1CL,
             ambiente = 0xFF6E6468L, luzPrincipal = 0xFFC4B6A8L,
             luces = listOf(
                 LuzPuntual(Vec3(-6.5f, 0.5f, b.zSalida + 3f), 0xFFFFC890L, alcance = 14f, intensidad = 0.96f),
                 LuzPuntual(Vec3(6.5f, 0.5f, b.zSalida + 3f), 0xFFFFB070L, alcance = 14f, intensidad = 0.96f),
-                LuzPuntual(Vec3(0f, 20f, b.zf - 2f), 0xFFE070FFL, alcance = 16f, intensidad = 0.4f)
+                LuzPuntual(Vec3(0f, 20f, b.zf - 2f), 0xFFFFD9A0L, alcance = 16f, intensidad = 0.4f)
             ),
             resplandores = listOf(
-                Resplandor(0.12f, 0.95f, 0.45f, 0x6030E0C0L), Resplandor(0.88f, 0.92f, 0.45f, 0x60A050FFL),
-                Resplandor(0.5f, 0.0f, 0.6f, 0x40C8A0FFL)
+                Resplandor(0.12f, 0.95f, 0.45f, 0x603878D0L), Resplandor(0.88f, 0.92f, 0.45f, 0x604058C0L),
+                Resplandor(0.5f, 0.0f, 0.6f, 0x4090B8FFL)
             ),
-            brilloAberturas = 0x1E2EE6C8L
+            brilloAberturas = 0x1EFFC890L
         )
         return ModeloTorre(
             "cuero", nombre("cuero"), "Cueros naturales cosidos a mano, ventana ribeteada e interior de gamuza.",
             piezas, colorPiso = 0xFF3E271BL, materialPiso = MaterialMesa.LONA, altoTecho = 70f,
             zonaTorre = b.zonaTorre, zonaCaida = b.zonaCaida, alturaCaida = 16.5f, puntoRescate = b.rescate,
             zonaBoca = b.zonaBoca, zonaBandeja = b.zonaBandeja,
-            ambiente = ambiente, piso = piso(mesa), acabadoPiso = GAMUZA, detallePiso = 0xFF1A0B26L
+            ambiente = ambiente, piso = piso(mesa), acabadoPiso = GAMUZA, detallePiso = 0xFF1A0B26L, costuras = costuras
         )
     }
 }
