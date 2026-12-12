@@ -387,7 +387,7 @@ internal fun DrawScope.dibujarMesa(
     val miraGeneral = if (escena != null) Vec3(0f, 8f, -mz * 0.3f) else Vec3(0f, 0f, 1f)
     val camara: Camara
     if (t > 0f && dibujo.isNotEmpty()) {
-        val resultado = encuadreResultado(dibujo, altoUtil / anchoUtil, mx, mz)
+        val resultado = encuadreResultado(dibujo, altoUtil / anchoUtil)
         val centro = Vec3(
             resultado.sumOf { it.x.toDouble() }.toFloat() / resultado.size, 0f,
             resultado.sumOf { it.z.toDouble() }.toFloat() / resultado.size
@@ -446,10 +446,14 @@ private fun alturaFueraDeCuadro(camara: Camara, modelo: ModeloTorre): Float {
 
 /**
  * Rectángulo del piso que encuadra el resultado: encierra a los dados (con un tamaño mínimo), tiene
- * la proporción del lienzo ([proporcion] = alto / ancho) y no se sale del piso (medio ancho [mx],
- * media profundidad [mz]) para que nunca se vea el vacío alrededor de la mesa.
+ * la proporción del área útil ([proporcion] = alto / ancho) y está **centrado en los dados**.
+ *
+ * Antes no podía salirse del piso, para que no se viera lo que hay alrededor de la mesa; pero con los
+ * dados cerca de una pared el encuadre se corría hacia el centro de la mesa y los dados quedaban a un
+ * costado o pegados a los botones (Lucas, 11/12). Alrededor del piso hay pared, torre o el halo del
+ * fondo, así que se prefiere el resultado centrado entre la banda y los botones.
  */
-private fun encuadreResultado(dados: List<DadoVisual>, proporcion: Float, mx: Float, mz: Float): List<Vec3> {
+internal fun encuadreResultado(dados: List<DadoVisual>, proporcion: Float): List<Vec3> {
     var x0 = Float.MAX_VALUE
     var x1 = -Float.MAX_VALUE
     var z0 = Float.MAX_VALUE
@@ -464,9 +468,8 @@ private fun encuadreResultado(dados: List<DadoVisual>, proporcion: Float, mx: Fl
     var hx = maxOf((x1 - x0) / 2f + 1f, MEDIO_ENCUADRE_MINIMO)
     var hz = maxOf((z1 - z0) / 2f + 1f, MEDIO_ENCUADRE_MINIMO)
     if (hz < hx * proporcion) hz = hx * proporcion else hx = hz / proporcion
-    fun dentro(c: Float, h: Float, m: Float) = if (h >= m) 0f else c.coerceIn(-m + h, m - h)
-    val cx = dentro((x0 + x1) / 2f, hx, mx)
-    val cz = dentro((z0 + z1) / 2f, hz, mz)
+    val cx = (x0 + x1) / 2f
+    val cz = (z0 + z1) / 2f
     return listOf(Vec3(cx - hx, 0f, cz - hz), Vec3(cx + hx, 0f, cz - hz), Vec3(cx - hx, 0f, cz + hz), Vec3(cx + hx, 0f, cz + hz))
 }
 
