@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -51,11 +52,19 @@ private class Tesela(
      * Superficie interior de la torre (rampas, forro): se ordena como si estuviera un poco más
      * lejos, para que nunca se pinte encima de las paredes exteriores que la tapan.
      */
-    val interior: Boolean = false
+    val interior: Boolean = false,
+    /** Gamuza: posición en cm de cada esquina dentro de su cara, para que la pelusa siga de una baldosa a otra. */
+    val uv: FloatArray? = null
 )
 
 /** Contorno de una cara: borde oscuro, o costura punteada en el cuero. */
 private class Contorno(val esquinas: List<Vec3>, val centro: Vec3, val normal: Vec3, val color: Color, val punteado: Boolean)
+
+/**
+ * Un tramo de costura: cada puntada es un segmento en cm sobre la cara, así se ve igual de gruesa en
+ * cualquier teléfono (antes era un punteado en píxeles y en pantallas densas casi no se veía).
+ */
+private class Costura(val puntos: List<Vec3>, /** Centros de las baldosas que pisa: se dibuja después de todas ellas. */ val pisadas: List<Vec3>, val centro: Vec3, val normal: Vec3, val hilo: Color, val surco: Color)
 
 /**
  * Adorno pegado a una cara: marco de ventana, parteluz, ribete. Se ordena por su punto más cercano
@@ -120,6 +129,8 @@ class EscenaTorre(val modelo: ModeloTorre) {
     private val teselas = ArrayList<Tesela>()
     private val contornos = ArrayList<Contorno>()
     private val adornos = ArrayList<Adorno>()
+    private val costuras = ArrayList<Costura>()
+    private val gamuza by lazy { TexturaGamuza() }
     private val piso = ArrayList<Tesela>()
     private val luz = Iluminacion(modelo.ambiente)
 
@@ -148,15 +159,19 @@ class EscenaTorre(val modelo: ModeloTorre) {
                 // Forro: las caras que miran al interior de la torre llevan otro color y van lisas.
                 val forrada = pv.colorInterior != null && pv.puntoInterior != null &&
                     ((pv.puntoInterior - centro) dot normal) > 0f
-                val base = Color(if (forrada) pv.colorInterior!! else pv.color)
-                val acabado = if (forrada) Acabado.LISO else pv.acabado
+                val ladoCorto = minOf((esq[1] - esq[0]).longitud, (esq[3] - esq[0]).longitud)
+                val canto = pv.acabado == Acabado.COSTURA && ladoCorto < 1f
+                val base = Color(if (canto && pv.colorCanto != null) pv.colorCanto else if (forrada) pv.colorInterior!! else pv.color)
+                val acabado = if (forrada) pv.acabadoInterior else pv.acabado
                 val calada = pv.aberturas.isNotEmpty() && (normal dot pv.haciaAfuera.normalizado()) > 0.7f && abs(normal.y) < 0.3f
                 val marco = if (calada) MarcoCara(centro, normal) else null
                 val huecos = marco?.let { m -> pv.aberturas.mapNotNull { m.contorno(it) } } ?: emptyList()
                 // Baldosas de esta cara (caja en u/y y centro): los adornos se ordenan contra ellas.
                 val celdas = ArrayList<Pair<FloatArray, Vec3>>()
+                val centrosCara = ArrayList<Vec3>()
                 partir(esq, acabado, indiceCara) { esqT, i, j, total ->
                     val centroT = esqT.reduce { a, b -> a + b } * 0.25f
+                    centrosCara += centroT
                     val color = variar(base, acabado, i, j, total, centroT, pv.colorMusgo)
                     val enCelda = if (marco == null) emptyList() else {
                         val (u0, y0, u1, y1) = marco.caja(esqT)
@@ -175,14 +190,13 @@ class EscenaTorre(val modelo: ModeloTorre) {
                         when (acabado) { Acabado.LADRILLO, Acabado.PIEDRA, Acabado.TABLONES -> detalle; else -> null },
                         if (acabado == Acabado.VIDRIO) 0.16f else 1f, enCelda, veta,
                         IntArray(4) { k -> luz.iluminar(color, esqT[k], normal, adentro).toArgb() },
-                        interior = adentro
+                        interior = adentro,
+                        uv = if (acabado == Acabado.GAMUZA) uvDe(esqT, esq) else null
                     )
                 }
                 val iluminada = luz.iluminar(base, centro, normal, interior(centro))
                 if (pv.acabado == Acabado.COSTURA && !forrada) {
-                    // Costura: rectángulo un poco hacia adentro del borde de la cara.
-                    val inset = esq.map { it + (centro - it).normalizado() * 0.45f }
-                    contornos += Contorno(inset, centro, normal, luz.iluminar(detalle, centro, normal), punteado = true)
+                    if (ladoCorto > 1.6f) coser(esq, normal, iluminada, detalle, centrosCara)
                 }
                 contornos += Contorno(esq, centro, normal, lerp(iluminada, Color.Black, 0.55f), punteado = false)
                 if (marco != null) for ((ab, hueco) in pv.aberturas.zip(pv.aberturas.map { marco.contorno(it) })) {
@@ -191,6 +205,80 @@ class EscenaTorre(val modelo: ModeloTorre) {
             }
         }
         construirPiso()
+    }
+
+    // ---------- Cuero: costura y gamuza ----------
+
+    /** Pespunte a [MARGEN_COSTURA] del borde de la cara, en puntadas apenas inclinadas como las cosidas a mano. */
+    private fun coser(esq: List<Vec3>, normal: Vec3, pared: Color, color: Color, baldosas: List<Vec3>) {
+        val n = esq.size
+        fun hacia(a: Int, b: Int) = (esq[b % n] - esq[a % n]).normalizado()
+        val borde = esq.indices.map { k -> esq[k] + (hacia(k, k + 1) + hacia(k, k + n - 1)) * MARGEN_COSTURA + normal * 0.02f }
+        val surco = lerp(pared, Color.Black, 0.5f)
+        for (k in borde.indices) {
+            val a = borde[k]
+            val lado = borde[(k + 1) % n] - a
+            val dir = lado.normalizado()
+            val alLado = (normal cross dir).normalizado() * 0.035f
+            val cantidad = max(1, (lado.longitud / 0.78f).toInt())
+            val paso = lado.longitud / cantidad
+            for (tramo in (0 until cantidad).chunked(3)) {
+                val puntos = tramo.map { i -> a + dir * ((i + 0.5f) * paso) }.filterNot { tapada(it) }.flatMap { c ->
+                    listOf(c - dir * (paso * 0.34f) - alLado, c + dir * (paso * 0.34f) + alLado)
+                }
+                if (puntos.isEmpty()) continue
+                val centro = (puntos.first() + puntos.last()) * 0.5f
+                // El hilo claro se nota aun con la luz tenue de la caja.
+                costuras += Costura(puntos, baldosas.filter { (it - centro).longitud < 3f }, centro, normal, lerp(luz.iluminar(color, centro, normal), color, 0.6f), surco)
+            }
+        }
+    }
+
+    /** Si [p] queda metido dentro de una pared: donde dos piezas se pisan, esa puntada no se ve. */
+    private fun tapada(p: Vec3): Boolean = modelo.piezas.any { pv ->
+        val d = p - pv.pieza.centro
+        val m = pv.pieza.mitad
+        val derecha = pv.pieza.rotacion.rotar(Vec3(1f, 0f, 0f)).x > 0.999f && pv.pieza.rotacion.rotar(Vec3.ARRIBA).y > 0.999f
+        pv.acabado != Acabado.INVISIBLE && derecha && abs(d.x) < m.x && abs(d.y) < m.y && abs(d.z) < m.z
+    }
+
+    /** Posición en cm de cada esquina de una baldosa dentro de su cara. */
+    private fun uvDe(baldosa: List<Vec3>, cara: List<Vec3>): FloatArray {
+        val u = (cara[1] - cara[0]).normalizado()
+        val v = (cara[3] - cara[0]).normalizado()
+        return FloatArray(8) { k -> (baldosa[k / 2] - cara[0]) dot (if (k % 2 == 0) u else v) }
+    }
+
+    /**
+     * Piso de gamuza: la luz de toda la bandeja se calcula una vez en una imagen chica que se estira
+     * suavizada. Un solo dibujo en vez de una baldosa de color liso cada 1,6 cm (que se notaban).
+     */
+    private val luzPiso: android.graphics.Bitmap? = if (modelo.acabadoPiso != Acabado.GAMUZA) null else {
+        val (x0, z0, x1, z1) = modelo.piso
+        val lado = 48
+        val base = Color(modelo.colorPiso)
+        android.graphics.Bitmap.createBitmap(IntArray(lado * lado) { k ->
+            val p = Vec3(x0 + (x1 - x0) * (k % lado) / (lado - 1f), 0f, z1 + (z0 - z1) * (k / lado) / (lado - 1f))
+            luz.iluminar(base, p, Vec3.ARRIBA).toArgb()
+        }, lado, lado, android.graphics.Bitmap.Config.ARGB_8888)
+    }
+    private val pinturaPiso = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
+    private val matrizPiso = android.graphics.Matrix()
+
+    private fun DrawScope.dibujarPisoDeGamuza(camara: Camara, imagen: android.graphics.Bitmap) {
+        val (x0, z0, x1, z1) = modelo.piso
+        val pts = listOf(Vec3(x0, 0f, z1), Vec3(x1, 0f, z1), Vec3(x1, 0f, z0), Vec3(x0, 0f, z0)).map { camara.proyectar(it) }
+        val w = imagen.width.toFloat()
+        val h = imagen.height.toFloat()
+        val destino = FloatArray(8) { k -> if (k % 2 == 0) pts[k / 2].x else pts[k / 2].y }
+        if (!matrizPiso.setPolyToPoly(floatArrayOf(0f, 0f, w, 0f, w, h, 0f, h), 0, destino, 0, 4)) return
+        val lienzo = drawContext.canvas.nativeCanvas
+        lienzo.drawBitmap(imagen, matrizPiso, pinturaPiso)
+        // El GIF tiene 256 colores: ahí la pelusa sólo sería ruido y peso.
+        if (escalones > 0) return
+        val ancho = x1 - x0
+        val fondo = z1 - z0
+        gamuza.pintar(lienzo, camino(pts).asAndroidPath(), floatArrayOf(0f, 0f, ancho, 0f, ancho, fondo, 0f, fondo), pts)
     }
 
     // ---------- Aparejo: cómo se parte cada cara y con qué tono ----------
@@ -359,12 +447,13 @@ class EscenaTorre(val modelo: ModeloTorre) {
         // El hilo dorado brilla algo más que el cuero: se nota aun con la luz tenue de la caja.
         val dorado = Color(ab.costura ?: 0xFFD8B46AL)
         val hilo = lerp(luz.iluminar(dorado, centro, marco.normal), dorado, 0.55f)
-        val puntada = PathEffect.dashPathEffect(floatArrayOf(camara.tamanoEnPantalla(centro, 0.32f), camara.tamanoEnPantalla(centro, 0.2f)))
+        val puntada = PathEffect.dashPathEffect(floatArrayOf(camara.tamanoEnPantalla(centro, 0.48f), camara.tamanoEnPantalla(centro, 0.28f)))
         drawPath(contorno(ancho / 2f), tira, style = Stroke(width = camara.tamanoEnPantalla(centro, ancho)))
         drawPath(contorno(ancho + 0.04f), lerp(tira, Color.Black, 0.5f), style = Stroke(width = camara.tamanoEnPantalla(centro, 0.06f)))
         drawPath(contorno(0.02f), Color.Black.copy(alpha = 0.6f), style = Stroke(width = camara.tamanoEnPantalla(centro, 0.1f)))
         for (d in listOf(ancho * 0.5f, ancho + 0.3f)) {
-            drawPath(contorno(d), hilo, style = Stroke(width = camara.tamanoEnPantalla(centro, 0.07f), pathEffect = puntada))
+            drawPath(contorno(d), lerp(tira, Color.Black, 0.5f), style = Stroke(width = camara.tamanoEnPantalla(centro, 0.18f), pathEffect = puntada))
+            drawPath(contorno(d), hilo, style = Stroke(width = camara.tamanoEnPantalla(centro, 0.12f), pathEffect = puntada))
         }
     }
 
@@ -416,7 +505,8 @@ class EscenaTorre(val modelo: ModeloTorre) {
             val radio = r.radio * max(size.width, size.height)
             drawCircle(radial(listOf(Color(r.color), Color.Transparent), c, radio), radio, c)
         }
-        for (t in piso) dibujarTesela(t, camara.let { cam -> t.esquinas.map { cam.proyectar(it) } }, camara)
+        if (luzPiso != null) dibujarPisoDeGamuza(camara, luzPiso)
+        else for (t in piso) dibujarTesela(t, camara.let { cam -> t.esquinas.map { cam.proyectar(it) } }, camara)
     }
 
     /** Viñeta: oscurece apenas los bordes (sólo en la vista general). */
@@ -458,6 +548,7 @@ class EscenaTorre(val modelo: ModeloTorre) {
         if (t.juntas != null) drawPath(path, t.juntas.copy(alpha = 0.6f * t.alfa), style = Stroke(width = 1.1f))
         // Superficies lisas: un trazo del mismo color tapa la junta entre baldosas vecinas.
         else if (t.alfa >= 1f && !suave) drawPath(path, t.color, style = Stroke(width = 1.5f))
+        if (t.uv != null && escalones <= 0) gamuza.pintar(drawContext.canvas.nativeCanvas, path.asAndroidPath(), t.uv, pts)
     }
 
     fun dibujables(camara: Camara): List<Dibujable> {
@@ -486,6 +577,21 @@ class EscenaTorre(val modelo: ModeloTorre) {
                         drawLine(c.color, o0, o1, strokeWidth = if (c.punteado) 1.6f else 1.2f, pathEffect = efecto)
                     }
                 }
+            }
+        }
+        for (c in costuras) {
+            if (((camara.ojo - c.centro) dot c.normal) <= 0f) continue
+            lista += Dibujable(minOf(camara.profundidad(c.centro), c.pisadas.minOfOrNull { camara.profundidad(it) } ?: Float.MAX_VALUE) - 0.07f) {
+                val ancho = camara.tamanoEnPantalla(c.centro, 0.12f)
+                val lineas = FloatArray(c.puntos.size * 2)
+                c.puntos.forEachIndexed { k, p -> val o = camara.proyectar(p); lineas[k * 2] = o.x; lineas[k * 2 + 1] = o.y }
+                val lienzo = drawContext.canvas.nativeCanvas
+                pinturaHilo.color = c.surco.toArgb()
+                pinturaHilo.strokeWidth = ancho * 1.6f
+                lienzo.drawLines(lineas, pinturaHilo)
+                pinturaHilo.color = c.hilo.toArgb()
+                pinturaHilo.strokeWidth = ancho
+                lienzo.drawLines(lineas, pinturaHilo)
             }
         }
         for (a in adornos) {
@@ -524,6 +630,14 @@ class EscenaTorre(val modelo: ModeloTorre) {
  * igual en todas las versiones.
  */
 private val pinturaVertices = android.graphics.Paint().apply { color = android.graphics.Color.WHITE }
+
+/** Distancia de la costura al borde del cuero, en cm. */
+private const val MARGEN_COSTURA = 0.42f
+
+private val pinturaHilo = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+    style = android.graphics.Paint.Style.STROKE
+    strokeCap = android.graphics.Paint.Cap.ROUND
+}
 
 private fun camino(pts: List<Offset>) = Path().apply {
     pts.forEachIndexed { i, o -> if (i == 0) moveTo(o.x, o.y) else lineTo(o.x, o.y) }

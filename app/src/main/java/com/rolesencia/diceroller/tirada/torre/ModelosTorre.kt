@@ -6,6 +6,7 @@ import com.rolesencia.diceroller.fisica.Vec3
 import com.rolesencia.diceroller.sensorial.MaterialMesa
 import com.rolesencia.diceroller.tirada.ConfigMesa
 import com.rolesencia.diceroller.tirada.torre.Acabado.COSTURA
+import com.rolesencia.diceroller.tirada.torre.Acabado.GAMUZA
 import com.rolesencia.diceroller.tirada.torre.Acabado.INVISIBLE
 import com.rolesencia.diceroller.tirada.torre.Acabado.LISO
 import com.rolesencia.diceroller.tirada.torre.Acabado.PIEDRA
@@ -276,27 +277,34 @@ object ModelosTorre {
      */
     private fun cuero(mesa: ConfigMesa): ModeloTorre {
         val b = Base(mesa)
+        // PROTOTIPO: colores por adb (setprop debug.cuero).
+        val tmp = Runtime.getRuntime().exec(arrayOf("getprop", "debug.cuero")).inputStream.bufferedReader().readText().trim().split(",")
+        fun v(i: Int, d: Long) = tmp.getOrNull(i)?.takeIf { it.length == 6 }?.toLong(16)?.or(0xFF000000L) ?: d
+        val fuerza = tmp.getOrNull(9)?.toFloatOrNull() ?: 1f
         val h = 18f
-        val cuero = 0xFF4A2463L
-        val costura = 0xFFD8B46AL
-        val fieltro = 0xFF13625DL
+        val cuero = v(0, 0xFFA8582CL)      // coñac: laterales y bandeja
+        val miel = v(1, 0xFFCF9040L)       // frente de la torre
+        val chocolate = v(2, 0xFF5A3024L)  // ribete
+        val canto = v(3, 0xFF7A4528L)
+        val costura = v(4, 0xFFF0D3A0L)
+        val fieltro = v(5, 0xFF8A5A30L)
         // Cuero por fuera, fieltro en las caras que dan al interior de la torre.
         val interior = Vec3(0f, h / 2f, b.zc)
-        fun pared(p: PiezaEscenario) = PiezaVisible(p, cuero, COSTURA, colorDetalle = costura)
+        fun pared(p: PiezaEscenario) = PiezaVisible(p, cuero, COSTURA, colorDetalle = costura, colorCanto = canto)
         fun paredForrada(p: PiezaEscenario) =
-            PiezaVisible(p, cuero, COSTURA, colorDetalle = costura, colorInterior = fieltro, puntoInterior = interior)
+            PiezaVisible(p, cuero, COSTURA, colorDetalle = costura, colorInterior = fieltro, puntoInterior = interior, acabadoInterior = GAMUZA, colorCanto = canto)
         val piezas = mutableListOf(
             paredForrada(Piezas.caja(-5.6f, 0f, b.zf, 5.6f, h, b.zb)),
             paredForrada(Piezas.caja(-5.6f, 0f, b.zb, -5f, h, b.zSalida)),
             paredForrada(Piezas.caja(5f, 0f, b.zb, 5.6f, h, b.zSalida)),
             PiezaVisible(
-                Piezas.caja(-5f, 6f, b.zFront, 5f, h, b.zSalida), cuero, COSTURA, colorDetalle = costura,
+                Piezas.caja(-5f, 6f, b.zFront, 5f, h, b.zSalida), miel, COSTURA, colorDetalle = costura, colorCanto = canto,
                 // Ventana de medio punto con ribete de cuero oscuro y doble pespunte dorado.
-                aberturas = listOf(Abertura.Ventana(-2.3f, 2.3f, 7.4f, 13.6f, arco = 2.3f, ribete = 0xFF2A1238L, costura = costura))
+                aberturas = listOf(Abertura.Ventana(-2.3f, 2.3f, 7.4f, 13.6f, arco = 2.3f, ribete = chocolate, costura = costura))
             ),
-            PiezaVisible(Piezas.rampa(Vec3(-5f, 14f, b.zc), Vec3(1.5f, 10f, b.zc), 7f, Z, sup = Superficie.MESA, rest = 0.2f, fric = 0.3f), fieltro, LISO),
+            PiezaVisible(Piezas.rampa(Vec3(-5f, 14f, b.zc), Vec3(1.5f, 10f, b.zc), 7f, Z, sup = Superficie.MESA, rest = 0.2f, fric = 0.3f), fieltro, GAMUZA),
             // Rampa de salida algo más resbaladiza: los dados salen con envión a la bandeja.
-            PiezaVisible(Piezas.rampa(Vec3(0f, 6f, b.zb), Vec3(0f, 0.25f, b.zLengua), 10f, X, sup = Superficie.MESA, rest = 0.25f, fric = 0.12f), fieltro, LISO)
+            PiezaVisible(Piezas.rampa(Vec3(0f, 6f, b.zb), Vec3(0f, 0.25f, b.zLengua), 10f, X, sup = Superficie.MESA, rest = 0.25f, fric = 0.12f), fieltro, GAMUZA)
         )
         // Bandeja con laterales curvos: alturas que bajan hacia el frente, como la ola del modelo.
         val alturas = listOf(7f, 5.5f, 4f, 3f, 2.6f, 3.2f)
@@ -311,11 +319,11 @@ object ModelosTorre {
         piezas += pared(Piezas.caja(5.6f, 0f, b.zf, b.w, 7f, b.zf + 0.7f))
         val ambiente = Ambiente(
             fondoArriba = 0xFF2C1342L, fondoAbajo = 0xFF0A0512L,
-            ambiente = 0xFF5A4670L, luzPrincipal = 0xFF9C86B4L,
+            ambiente = v(7, 0xFF6E6468L), luzPrincipal = v(8, 0xFFC4B6A8L),
             luces = listOf(
-                LuzPuntual(Vec3(-6.5f, 0.5f, b.zSalida + 3f), 0xFF2EE6C8L, alcance = 14f, intensidad = 1.2f),
-                LuzPuntual(Vec3(6.5f, 0.5f, b.zSalida + 3f), 0xFFB060FFL, alcance = 14f, intensidad = 1.2f),
-                LuzPuntual(Vec3(0f, 20f, b.zf - 2f), 0xFFE070FFL, alcance = 16f, intensidad = 0.5f)
+                LuzPuntual(Vec3(-6.5f, 0.5f, b.zSalida + 3f), v(10, 0xFF2EE6C8L), alcance = 14f, intensidad = 1.2f * fuerza),
+                LuzPuntual(Vec3(6.5f, 0.5f, b.zSalida + 3f), v(11, 0xFFB060FFL), alcance = 14f, intensidad = 1.2f * fuerza),
+                LuzPuntual(Vec3(0f, 20f, b.zf - 2f), 0xFFE070FFL, alcance = 16f, intensidad = 0.5f * fuerza)
             ),
             resplandores = listOf(
                 Resplandor(0.12f, 0.95f, 0.45f, 0x6030E0C0L), Resplandor(0.88f, 0.92f, 0.45f, 0x60A050FFL),
@@ -325,10 +333,10 @@ object ModelosTorre {
         )
         return ModeloTorre(
             "cuero", nombre("cuero"), "Cuero ciruela con costura dorada, ventana ribeteada y fieltro turquesa.",
-            piezas, colorPiso = 0xFF2E1542L, materialPiso = MaterialMesa.LONA, altoTecho = 70f,
+            piezas, colorPiso = v(6, 0xFF6E4524L), materialPiso = MaterialMesa.LONA, altoTecho = 70f,
             zonaTorre = b.zonaTorre, zonaCaida = b.zonaCaida, alturaCaida = 16.5f, puntoRescate = b.rescate,
             zonaBoca = b.zonaBoca, zonaBandeja = b.zonaBandeja,
-            ambiente = ambiente, piso = piso(mesa), acabadoPiso = LISO, detallePiso = 0xFF1A0B26L
+            ambiente = ambiente, piso = piso(mesa), acabadoPiso = GAMUZA, detallePiso = 0xFF1A0B26L
         )
     }
 }

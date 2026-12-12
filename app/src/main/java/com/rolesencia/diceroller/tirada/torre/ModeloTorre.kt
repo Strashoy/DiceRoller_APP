@@ -19,6 +19,8 @@ enum class Acabado {
     PIEDRA,
     /** Cuero con costura de color en el borde de cada cara. */
     COSTURA,
+    /** El revés del cuero: pelusa corta (piso de la bandeja y forro). */
+    GAMUZA,
     /** Pared frontal en corte: casi transparente para ver los dados caer adentro. */
     VIDRIO,
     /** Sólo choca: no se dibuja (la forma visible es otra pieza). */
@@ -36,6 +38,10 @@ data class PiezaVisible(
     /** Si no es nulo, las caras que miran hacia [puntoInterior] se pintan de este color (forro). */
     val colorInterior: Long? = null,
     val puntoInterior: Vec3? = null,
+    /** Cómo se pintan las caras del forro. */
+    val acabadoInterior: Acabado = Acabado.LISO,
+    /** Color de las caras finas (el canto del cuero); null = el mismo de la pieza. */
+    val colorCanto: Long? = null,
     /** Aberturas (ventanas, puerta) en la cara que mira hacia [haciaAfuera]. */
     val aberturas: List<Abertura> = emptyList(),
     val haciaAfuera: Vec3 = Vec3(0f, 0f, 1f),
