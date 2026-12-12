@@ -604,8 +604,10 @@ class EscenaTorre(val modelo: ModeloTorre) {
             val cortes = if (trabado && j % 2 == 1) (0..nu + 1).map { ((it - 0.5f) / nu).coerceIn(0f, 1f) }.distinct()
             else (0..nu).map { it / nu.toFloat() }
             for (i in 0 until cortes.size - 1) {
-                val e = listOf(cortes[i] to b0, cortes[i + 1] to b0, cortes[i + 1] to b1, cortes[i] to b1).map { (a, b) -> esq[0] + eu * a + ev * b }
-                val centro = e.reduce { a, b -> a + b } * 0.25f
+                val entera = listOf(cortes[i] to b0, cortes[i + 1] to b0, cortes[i + 1] to b1, cortes[i] to b1).map { (a, b) -> esq[0] + eu * a + ev * b }
+                val e = if (modelo.perimetro.isEmpty()) entera else recortarEnConvexo(entera, modelo.perimetro)
+                if (e.size < 3) continue
+                val centro = e.reduce { a, b -> a + b } * (1f / e.size)
                 val color = variar(base, acabado, i, j, nu, centro, null)
                 val veta = if (acabado == Acabado.TABLONES) {
                     val k = ((i * 37 + j * 53) % 7) / 7f
@@ -614,7 +616,7 @@ class EscenaTorre(val modelo: ModeloTorre) {
                 } else null
                 piso += Tesela(e, centro, Vec3.ARRIBA, luz.iluminar(color, centro, Vec3.ARRIBA),
                     if (trabado) juntas else null, 1f, veta = veta,
-                    colores = IntArray(4) { k -> luz.iluminar(color, e[k], Vec3.ARRIBA).toArgb() })
+                    colores = IntArray(e.size) { k -> luz.iluminar(color, e[k], Vec3.ARRIBA).toArgb() })
             }
         }
     }
@@ -660,9 +662,9 @@ class EscenaTorre(val modelo: ModeloTorre) {
             modelo.id != "cuero"
         if (suave) {
             // Colores por vértice: la luz de velas y antorchas se degrada sin escalones.
-            val v = FloatArray(8) { k -> if (k % 2 == 0) pts[k / 2].x else pts[k / 2].y }
+            val v = FloatArray(pts.size * 2) { k -> if (k % 2 == 0) pts[k / 2].x else pts[k / 2].y }
             drawContext.canvas.nativeCanvas.drawVertices(
-                android.graphics.Canvas.VertexMode.TRIANGLE_FAN, 8, v, 0, null, 0, t.colores, 0, null, 0, 0, pinturaVertices
+                android.graphics.Canvas.VertexMode.TRIANGLE_FAN, v.size, v, 0, null, 0, t.colores, 0, null, 0, 0, pinturaVertices
             )
         } else drawPath(path, t.color.copy(alpha = t.alfa))
         if (t.veta != null) drawLine(
@@ -764,6 +766,33 @@ private val DIRECCIONES = run {
     listOf(Triple(y, x, z), Triple(x, y, z), Triple(x * -1f, y, z), Triple(z, x, y), Triple(z * -1f, x, y))
 }
 private val LADOS = listOf(-1f to -1f, -1f to 1f, 1f to -1f, 1f to 1f)
+
+/**
+ * La parte de [figura] (en el piso) que cae dentro de [borde], una figura convexa: se recorta contra cada
+ * lado por turno (Sutherland–Hodgman). Vacía si queda toda afuera.
+ */
+internal fun recortarEnConvexo(figura: List<Vec3>, borde: List<Vec3>): List<Vec3> {
+    val medio = borde.reduce { a, b -> a + b } * (1f / borde.size)
+    var resto = figura
+    for (k in borde.indices) {
+        val a = borde[k]
+        val lado = borde[(k + 1) % borde.size] - a
+        fun altura(p: Vec3) = lado.x * (p.z - a.z) - lado.z * (p.x - a.x)
+        val adentro = if (altura(medio) >= 0f) 1f else -1f
+        val salida = ArrayList<Vec3>(resto.size + 1)
+        for (i in resto.indices) {
+            val p = resto[i]
+            val q = resto[(i + 1) % resto.size]
+            val hp = altura(p) * adentro
+            val hq = altura(q) * adentro
+            if (hp >= 0f) salida += p
+            if (hp * hq < 0f) salida += p + (q - p) * (hp / (hp - hq))
+        }
+        resto = salida
+        if (resto.size < 3) return emptyList()
+    }
+    return resto
+}
 
 private fun camino(pts: List<Offset>) = Path().apply {
     pts.forEachIndexed { i, o -> if (i == 0) moveTo(o.x, o.y) else lineTo(o.x, o.y) }

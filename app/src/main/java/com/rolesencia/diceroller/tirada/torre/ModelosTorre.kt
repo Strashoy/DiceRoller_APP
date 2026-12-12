@@ -13,8 +13,11 @@ import com.rolesencia.diceroller.tirada.torre.Acabado.PIEDRA
 import com.rolesencia.diceroller.tirada.torre.Acabado.TABLONES
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.acos
+import kotlin.math.atan2
+import kotlin.math.ceil
 import kotlin.math.cos
-import kotlin.math.roundToInt
+import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.tan
@@ -175,6 +178,30 @@ object ModelosTorre {
         )
     }
 
+    /** Alto visible del muro de la bandeja del castillo. */
+    private const val ALTO_MURO = 3.2f
+
+    /**
+     * El recorrido del muro del castillo (eje del muro, en el piso): de [apoyo], sobre el costado derecho de
+     * la torre, sigue derecho hasta tocar el círculo de radio [radio] centrado en z = [zt], lo recorre por
+     * delante y vuelve simétrico al costado izquierdo. La recta es tangente al círculo, así no hace esquina.
+     */
+    private fun muroHastaLaTorre(radio: Float, zt: Float, apoyo: Vec3): List<Vec3> {
+        val distancia = hypot(apoyo.x, apoyo.z - zt)
+        val inicio = atan2(apoyo.z - zt, apoyo.x) + if (distancia > radio) acos(radio / distancia) else 0f
+        val fin = PI.toFloat() - inicio
+        val tramos = ceil((fin - inicio) / (PI.toFloat() / 8f)).toInt()
+        // Los vértices van un poco afuera del círculo: así el medio de cada tramo queda sobre él.
+        val r = radio / cos((fin - inicio) / tramos / 2f)
+        val arco = (0..tramos).map { k ->
+            val a = inicio + (fin - inicio) * k / tramos
+            Vec3(r * cos(a), 0f, zt + r * sin(a))
+        }
+        val medio = (apoyo + arco.first()) * 0.5f
+        fun espejo(p: Vec3) = Vec3(-p.x, 0f, p.z)
+        return listOf(apoyo, medio) + arco + listOf(espejo(medio), espejo(apoyo))
+    }
+
     /**
      * Castillo de muralla: piedra gastada con musgo, almenas alrededor, puerta en arco, ventanas
      * góticas y troneras sólo en el frente, antorchas de fuego violeta y niebla en lo alto.
@@ -245,23 +272,25 @@ object ModelosTorre {
                 luces += LuzPuntual(Vec3(base.x, 5.0f, base.z), if (lado < 0f) 0xFFC77DFFL else 0xFF9D6BFFL, alcance = 8f, intensidad = 1.2f, visible = true)
             }
         }
-        // Base circular de la bandeja (abierta hacia la torre).
-        val zt = (b.zSalida + b.zFrente) / 2f
+        // Bandeja: un muro curvo que sale de un costado de la torre, da la vuelta y llega al otro. Se queda
+        // pegado a la torre aunque la mesa sea muy profunda: lo que sobra adelante queda sin piso.
         val rr = minOf(b.w - 0.6f, (b.zFrente - b.zSalida) / 2f + 1.5f)
-        val m = 16
-        val lr = 2f * rr * tan(PI / m).toFloat() + 0.25f
-        for (k in 0 until m) {
-            val fi = (2.0 * PI * k / m).toFloat()
-            val c = Vec3(rr * cos(fi), 1.6f, zt + rr * sin(fi))
-            // El aro se abre frente a la torre: ningún tramo puede tapar la puerta ni el pasillo de
-            // salida, sea cual sea el tamaño de la bandeja (crece con la cantidad de dados).
-            val tangente = Vec3(-sin(fi), 0f, cos(fi)) * (lr / 2f)
-            val tapaLaSalida = listOf(c - tangente, c, c + tangente).any { p -> kotlin.math.abs(p.x) < 6.6f && p.z < b.zLengua + 1f }
-            if (tapaLaSalida) continue
-            piezas += PiezaVisible(Piezas.segmento(c, lr, 3.2f, 0.9f, -(fi + CUARTO)), piedra, PIEDRA, colorDetalle = juntas, colorMusgo = musgo)
+        val zt = minOf((b.zSalida + b.zFrente) / 2f, b.zSalida + rr * 0.95f)
+        val muro = muroHastaLaTorre(rr, zt, Vec3(5.7f, 0f, b.zSalida - 1.6f))
+        for ((p, q) in muro.zipWithNext()) {
+            val tramo = q - p
+            val centro = (p + q) * 0.5f
+            val giro = -atan2(tramo.z, tramo.x)
+            val lr = tramo.longitud + 0.25f
+            piezas += PiezaVisible(
+                Piezas.segmento(centro + Vec3(0f, ALTO_MURO / 2f, 0f), lr, ALTO_MURO, 0.9f, giro),
+                piedra, PIEDRA, colisiona = false, colorDetalle = juntas, colorMusgo = musgo
+            )
+            // Lo que frena a los dados es más alto que el muro: ninguno salta afuera ni queda montado arriba.
+            piezas += PiezaVisible(Piezas.segmento(centro + Vec3(0f, 20f, 0f), lr, 40f, 0.9f, giro), piedra, INVISIBLE)
         }
         val ambiente = Ambiente(
-            fondoArriba = 0xFFA4A6B4L, fondoAbajo = 0xFF2E2840L, fondoLiso = 0xFF69677AL,
+            fondoArriba = 0xFFA4A6B4L, fondoAbajo = 0xFF2E2840L, fondoLiso = 0xFF2E2840L,
             ambiente = 0xFF66647AL, luzPrincipal = 0xFF9C9CAEL,
             luces = luces + listOf(
                 LuzPuntual(Vec3(-7.5f, 0.6f, b.zSalida + 3f), 0xFFB050FFL, alcance = 13f, intensidad = 1.1f),
@@ -281,7 +310,8 @@ object ModelosTorre {
             zonaBoca = b.zonaBoca,
             // Antes de lanzar, los dados esperan dentro del aro.
             zonaBandeja = floatArrayOf(-rr * 0.68f, zt - rr * 0.4f, rr * 0.68f, zt + rr * 0.68f),
-            ambiente = ambiente, piso = piso(mesa), acabadoPiso = PIEDRA, detallePiso = 0xFF2A2B2FL
+            ambiente = ambiente, piso = piso(mesa), acabadoPiso = PIEDRA, detallePiso = 0xFF2A2B2FL,
+            perimetro = muro
         )
     }
 

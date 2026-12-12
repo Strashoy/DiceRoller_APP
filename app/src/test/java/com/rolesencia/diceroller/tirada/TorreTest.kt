@@ -3,6 +3,7 @@ package com.rolesencia.diceroller.tirada
 import com.rolesencia.diceroller.domain.dados.TipoDado
 import com.rolesencia.diceroller.domain.reglas.pool
 import com.rolesencia.diceroller.fisica.LectorCara
+import com.rolesencia.diceroller.fisica.Vec3
 import com.rolesencia.diceroller.fisica.motor.MotorFisicoPropio
 import com.rolesencia.diceroller.tirada.predeterminada.PreSimulador
 import com.rolesencia.diceroller.tirada.predeterminada.SesionResultadoPredeterminado
@@ -45,6 +46,34 @@ class TorreTest {
                 assertTrue("$id n=$n solape $peorSolape", peorSolape <= SimulacionTirada.SOLAPAMIENTO_TOLERADO)
             }
         }
+    }
+
+    /** 12/12: el muro del castillo no llegaba a la torre y los dados salían por los costados. */
+    @Test fun en_el_castillo_ningun_dado_pasa_el_muro() {
+        for (proporcion in listOf(1.2f, 1.6f)) for (n in listOf(3, 10, 20)) repeat(5) { k ->
+            val semilla = 500L + n * 31 + k
+            val dados = pool { repeat(n) { i -> agregar(TipoDado.entries[(i + k) % TipoDado.entries.size]) } }
+            val m = ConfigMesa.para(n, proporcion).let { it.copy(profundidad = maxOf(it.profundidad, ModelosTorre.PROFUNDIDAD_MINIMA)) }
+            val modelo = ModelosTorre.construir("castillo", m)
+            val espera = GeneradorLanzamiento.disposicionInicial(dados, m, modelo.zonaBandeja)
+            assertTrue("n=$n: esperan adentro", espera.all { dentro(it.posicion, modelo.perimetro) })
+            val sim = SimulacionTirada(
+                dados, GeneradorLanzamiento.impulsosTorre(dados, modelo, Random(semilla), alturaEntrada = modelo.alturaCaida + ENTRADA_SOBRE_BOCA), emptyList(), m, semilla,
+                motor = MotorFisicoPropio(semilla = semilla), escenario = modelo.escenarioFisico()
+            )
+            while (!sim.terminada) {
+                sim.paso()
+                sim.estados().filter { it.posicion.z > modelo.zonaTorre[3] }.forEach {
+                    assertTrue("proporción=$proporcion n=$n: ${it.posicion}", dentro(it.posicion, modelo.perimetro))
+                }
+            }
+        }
+    }
+
+    private fun dentro(p: Vec3, borde: List<Vec3>) = borde.indices.all { k ->
+        val a = borde[k]
+        val lado = borde[(k + 1) % borde.size] - a
+        lado.x * (p.z - a.z) - lado.z * (p.x - a.x) >= 0f
     }
 
     @Test fun el_modo_predeterminado_tambien_funciona_en_la_torre() {

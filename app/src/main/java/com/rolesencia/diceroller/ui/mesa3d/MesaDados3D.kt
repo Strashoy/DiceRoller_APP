@@ -397,7 +397,7 @@ internal fun DrawScope.dibujarMesa(
     val mz = mesa.profundidad / 2f
     val anchoUtil = (size.width - izq - der).coerceAtLeast(1f)
     val altoUtil = (size.height - arr - aba).coerceAtLeast(1f)
-    val piso = listOf(Vec3(-mx, 0f, -mz), Vec3(mx, 0f, -mz), Vec3(mx, 0f, mz), Vec3(-mx, 0f, mz))
+    val piso = esquinasDelPiso(escena, mx, mz)
     val general = if (escena != null) escena.vertices + piso else listOf(
         Vec3(-mx, ALTO_PARED, -mz), Vec3(mx, ALTO_PARED, -mz), Vec3(-mx, 0f, mz), Vec3(mx, 0f, mz),
         Vec3(-mx, ALTO_PARED, mz), Vec3(mx, ALTO_PARED, mz)
@@ -431,13 +431,18 @@ internal fun DrawScope.dibujarMesa(
     return camara
 }
 
+/** Lo que el piso suma al encuadre: con muro curvo nada, porque el muro (que ya se cuenta) lo rodea entero. */
+private fun esquinasDelPiso(escena: EscenaTorre?, mx: Float, mz: Float): List<Vec3> =
+    if (escena != null && escena.modelo.perimetro.isNotEmpty()) emptyList()
+    else listOf(Vec3(-mx, 0f, -mz), Vec3(mx, 0f, -mz), Vec3(mx, 0f, mz), Vec3(-mx, 0f, mz))
+
 /** Cámara de la vista general con torre, encuadrada en el área útil (la misma del dibujo). */
 private fun camaraGeneral(
     escena: EscenaTorre, mesa: ConfigMesa, ancho: Float, alto: Float, izq: Float, arr: Float, der: Float, aba: Float
 ): Camara {
     val mx = mesa.ancho / 2f
     val mz = mesa.profundidad / 2f
-    val piso = listOf(Vec3(-mx, 0f, -mz), Vec3(mx, 0f, -mz), Vec3(mx, 0f, mz), Vec3(-mx, 0f, mz))
+    val piso = esquinasDelPiso(escena, mx, mz)
     return Camara(Vec3(0f, 30f, mz + 26f), Vec3(0f, 8f, -mz * 0.3f)).also {
         it.ajustar(escena.vertices + piso, (ancho - izq - der).coerceAtLeast(1f), (alto - arr - aba).coerceAtLeast(1f), margen = 6f, x0 = izq, y0 = arr)
     }

@@ -142,7 +142,12 @@ class ModeloTorre(
     val piso: FloatArray = zonaTorre,
     val acabadoPiso: Acabado = Acabado.LISO,
     val detallePiso: Long = 0xFF000000L,
-    val costuras: List<CosturaCuero> = emptyList()
+    val costuras: List<CosturaCuero> = emptyList(),
+    /**
+     * Borde del piso cuando la bandeja no es rectangular (una figura convexa, a la altura del piso): no se
+     * dibuja piso más allá. Vacío = el piso llega a todo el rectángulo [piso].
+     */
+    val perimetro: List<Vec3> = emptyList()
 ) {
     fun escenarioFisico() = EscenarioFisico(
         piezas = piezas.filter { it.colisiona }.map { it.pieza },
