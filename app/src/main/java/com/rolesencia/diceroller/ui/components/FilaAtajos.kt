@@ -99,6 +99,108 @@ fun FilaAtajos(
         disabledLeadingIconContentColor = Ivory.copy(alpha = 0.45f)
     )
     val acento = LocalAcento.current
+    val historial: @Composable () -> Unit = {
+        val contador = IndicioHistorial.contador(tiradasEnHistorial)
+        // Mientras no lo abrió, el contador late y el borde toma el acento: "acá queda todo".
+        val latido by rememberInfiniteTransition(label = "latidoHistorial").animateFloat(
+            initialValue = 1f, targetValue = 0.35f,
+            animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "latido"
+        )
+        val descHistorial = if (contador != null) stringResource(R.string.ui_desc_historial_n, contador) else stringResource(R.string.ui_desc_historial)
+        AssistChip(
+            onClick = onHistorial,
+            enabled = habilitado,
+            label = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.ui_historial), fontWeight = FontWeight.SemiBold)
+                    if (contador != null) {
+                        Box(
+                            Modifier
+                                .padding(start = 8.dp)
+                                .defaultMinSize(minWidth = 20.dp, minHeight = 20.dp)
+                                .alpha(if (resaltarHistorial && habilitado) latido else 1f)
+                                .background(acento, CircleShape)
+                                .padding(horizontal = 4.dp),
+                            contentAlignment = Alignment.Center
+                        ) { Text(contador, color = Color.Black, fontWeight = FontWeight.Bold, style = estiloCentradoEnCirculo(12.sp)) }
+                    }
+                }
+            },
+            leadingIcon = { Icon(painterResource(R.drawable.ic_historial), contentDescription = null, modifier = Modifier.size(18.dp)) },
+            colors = colores,
+            border = if (resaltarHistorial) AssistChipDefaults.assistChipBorder(habilitado, borderColor = acento, borderWidth = 2.dp)
+            else AssistChipDefaults.assistChipBorder(habilitado, borderColor = Ivory.copy(alpha = 0.25f)),
+            modifier = Modifier.semantics {
+                contentDescription = descHistorial
+            }
+        )
+    }
+    val alternar: @Composable () -> Unit = {
+        val activo = habilitado && puedeAlternar
+        val descAlternar = stringResource(R.string.ui_alternar)
+        // 40 dp de ancho (no 48): con 48 no entraban Historial, ↻ y Guardar en 320 dp. La zona táctil
+        // es de 40 × 48: la caja ocupa todo el alto de la fila y el dibujo es de 32.
+        Box(
+            Modifier
+                .size(width = 40.dp, height = ALTO_ATAJOS)
+                .clickable(enabled = activo, onClick = onAlternar)
+                .semantics { contentDescription = descAlternar },
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                Modifier
+                    .size(width = 40.dp, height = 32.dp)
+                    .background(Color(0xFF080A0E).copy(alpha = if (activo) 0.85f else 0.45f), RoundedCornerShape(8.dp))
+                    // C3 (11/12): borde y signo del acento, como el resto de los controles.
+                    .border(BorderStroke(1.dp, acento.copy(alpha = if (activo) 0.78f else 0.25f)), RoundedCornerShape(8.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("↻", color = acento.copy(alpha = if (activo) 1f else 0.35f), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+    val guardar: @Composable (Modifier) -> Unit = { margen ->
+        val descGuardar = stringResource(R.string.ui_guardar_esta_tirada)
+        // "★ Guardar": siempre visible, borde del acento como las guardadas. Con texto desde el 03/12:
+        // la ★ sola no se entendía (NN/g: los íconos llevan etiqueta visible). 48 dp de zona táctil.
+        Surface(
+            onClick = onGuardar,
+            enabled = habilitado,
+            shape = RoundedCornerShape(8.dp),
+            color = Color.Black.copy(alpha = if (habilitado) 0.5f else 0.3f),
+            border = BorderStroke(1.dp, acento.copy(alpha = if (habilitado) 0.7f else 0.25f)),
+            modifier = Modifier
+                // Relleno interno de 8 (no 12): si no, Historial, ↻ y Guardar no entraban juntos en 320 dp (11/12).
+                .then(margen)
+                .minimumInteractiveComponentSize()
+                .height(32.dp)
+                .semantics { contentDescription = descGuardar }
+        ) {
+            Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("★", color = if (habilitado) acento else Ivory.copy(alpha = 0.45f), fontSize = 15.sp)
+                Text(
+                    stringResource(R.string.ui_guardar),
+                    color = if (habilitado) Ivory else Ivory.copy(alpha = 0.45f),
+                    fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1,
+                    modifier = Modifier.padding(start = 8.dp)
+                )
+            }
+        }
+    }
+    // Sin tiradas guardadas (lo habitual): Historial, ↻ y Guardar repartidos con el mismo aire entre
+    // sí (Lucas, 11/12). Antes ↻ iba pegado a Historial y todo el sobrante quedaba antes de Guardar.
+    if (guardadas.isEmpty()) {
+        Row(
+            modifier.fillMaxWidth().height(ALTO_ATAJOS).padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            historial()
+            alternar()
+            guardar(Modifier)
+        }
+        return
+    }
     // La fila desliza; la ★ de guardar queda fija a la derecha, fuera de la fila, así nunca se va de
     // pantalla ni la pisan los atajos (antes era el último ítem y con historial quedaba escondida).
     Row(
@@ -133,100 +235,17 @@ fun FilaAtajos(
         contentPadding = PaddingValues(start = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        item(key = "historial") {
-            val contador = IndicioHistorial.contador(tiradasEnHistorial)
-            // Mientras no lo abrió, el contador late y el borde toma el acento: "acá queda todo".
-            val latido by rememberInfiniteTransition(label = "latidoHistorial").animateFloat(
-                initialValue = 1f, targetValue = 0.35f,
-                animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "latido"
-            )
-            val descHistorial = if (contador != null) stringResource(R.string.ui_desc_historial_n, contador) else stringResource(R.string.ui_desc_historial)
-            AssistChip(
-                onClick = onHistorial,
-                enabled = habilitado,
-                label = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.ui_historial), fontWeight = FontWeight.SemiBold)
-                        if (contador != null) {
-                            Box(
-                                Modifier
-                                    .padding(start = 8.dp)
-                                    .defaultMinSize(minWidth = 20.dp, minHeight = 20.dp)
-                                    .alpha(if (resaltarHistorial && habilitado) latido else 1f)
-                                    .background(acento, CircleShape)
-                                    .padding(horizontal = 4.dp),
-                                contentAlignment = Alignment.Center
-                            ) { Text(contador, color = Color.Black, fontWeight = FontWeight.Bold, style = estiloCentradoEnCirculo(12.sp)) }
-                        }
-                    }
-                },
-                leadingIcon = { Icon(painterResource(R.drawable.ic_historial), contentDescription = null, modifier = Modifier.size(18.dp)) },
-                colors = colores,
-                border = if (resaltarHistorial) AssistChipDefaults.assistChipBorder(habilitado, borderColor = acento, borderWidth = 2.dp)
-                else AssistChipDefaults.assistChipBorder(habilitado, borderColor = Ivory.copy(alpha = 0.25f)),
-                modifier = Modifier.semantics {
-                    contentDescription = descHistorial
-                }
-            )
-        }
+        item(key = "historial") { historial() }
         // ↻ (11/12): alterna con la tirada anterior, sin lanzar. Va segundo para que nunca se vaya de
         // pantalla aunque haya muchas guardadas.
-        item(key = "alternar") {
-            val activo = habilitado && puedeAlternar
-            val descAlternar = stringResource(R.string.ui_alternar)
-            // 40 dp de ancho (no 48): con 48 no entraban Historial, ↻ y Guardar en 320 dp. La zona táctil
-            // es de 40 × 48: la caja ocupa todo el alto de la fila y el dibujo es de 32.
-            Box(
-                Modifier
-                    .size(width = 40.dp, height = ALTO_ATAJOS)
-                    .clickable(enabled = activo, onClick = onAlternar)
-                    .semantics { contentDescription = descAlternar },
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    Modifier
-                        .size(width = 40.dp, height = 32.dp)
-                        .background(Color(0xFF080A0E).copy(alpha = if (activo) 0.85f else 0.45f), RoundedCornerShape(8.dp))
-                        // C3 (11/12): borde y signo del acento, como el resto de los controles.
-                        .border(BorderStroke(1.dp, acento.copy(alpha = if (activo) 0.78f else 0.25f)), RoundedCornerShape(8.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("↻", color = acento.copy(alpha = if (activo) 1f else 0.35f), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
+        item(key = "alternar") { alternar() }
         // Las guardadas llevan el borde del acento del ambiente: son "las mías".
         items(guardadas, key = { "g:" + it.nombre }) { tirada ->
             ChipGuardada(tirada.nombre, habilitado, acento, onClick = { onLanzarGuardada(tirada) })
         }
     }
-        val descGuardar = stringResource(R.string.ui_guardar_esta_tirada)
-        // "★ Guardar": siempre visible, borde del acento como las guardadas. Con texto desde el 03/12:
-        // la ★ sola no se entendía (NN/g: los íconos llevan etiqueta visible). 48 dp de zona táctil.
-        Surface(
-            onClick = onGuardar,
-            enabled = habilitado,
-            shape = RoundedCornerShape(8.dp),
-            color = Color.Black.copy(alpha = if (habilitado) 0.5f else 0.3f),
-            border = BorderStroke(1.dp, acento.copy(alpha = if (habilitado) 0.7f else 0.25f)),
-            modifier = Modifier
-                // 8 dp de aire a la izquierda, igual que entre atajos. Relleno interno de 8 (no 12): si no,
-                // Historial, ↻ y Guardar no entraban juntos en 320 dp (11/12).
-                .padding(start = 8.dp, end = 16.dp)
-                .minimumInteractiveComponentSize()
-                .height(32.dp)
-                .semantics { contentDescription = descGuardar }
-        ) {
-            Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("★", color = if (habilitado) acento else Ivory.copy(alpha = 0.45f), fontSize = 15.sp)
-                Text(
-                    stringResource(R.string.ui_guardar),
-                    color = if (habilitado) Ivory else Ivory.copy(alpha = 0.45f),
-                    fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1,
-                    modifier = Modifier.padding(start = 8.dp)
-                )
-            }
-        }
+        // 8 dp de aire a la izquierda, igual que entre atajos.
+        guardar(Modifier.padding(start = 8.dp, end = 16.dp))
     }
 }
 
