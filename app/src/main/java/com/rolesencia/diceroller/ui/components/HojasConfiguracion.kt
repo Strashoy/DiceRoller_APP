@@ -1,5 +1,7 @@
 package com.rolesencia.diceroller.ui.components
 
+import com.rolesencia.diceroller.BuildConfig
+
 import androidx.compose.ui.res.stringResource
 import com.rolesencia.diceroller.R
 import com.rolesencia.diceroller.ui.texto.texto
@@ -239,32 +241,36 @@ fun HojaAjustes(
 
             // Lo técnico va al final: se toca una vez, si se toca. Antes abría la hoja y empujaba
             // zurdos, agitar y sonido fuera de la vista.
-            Seccion(stringResource(R.string.ui_seccion_avanzado))
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                ModoDecision.entries.forEachIndexed { i, m ->
-                    SegmentedButton(
-                        selected = modo == m,
-                        onClick = { onModo(m) },
-                        enabled = habilitado,
-                        shape = SegmentedButtonDefaults.itemShape(i, ModoDecision.entries.size),
-                        // Sin el tilde: con él, "Resultado predeterminado" se cortaba en "Resultado".
-                        icon = {},
-                        label = { Text(stringResource(if (m == ModoDecision.FISICA_REAL) R.string.ui_modo_fisica_real else R.string.ui_modo_predeterminado), maxLines = 2, fontSize = 13.sp, lineHeight = 15.sp, textAlign = TextAlign.Center) }
+            // Solo en debug (Lucas, 12/12): al usuario no le suma saber quién decide el número, y le quita
+            // la ilusión. En la tienda el modo lo decide la app (ModoDecision.efectivo).
+            if (BuildConfig.DEBUG) {
+                Seccion(stringResource(R.string.ui_seccion_avanzado))
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    ModoDecision.entries.forEachIndexed { i, m ->
+                        SegmentedButton(
+                            selected = modo == m,
+                            onClick = { onModo(m) },
+                            enabled = habilitado,
+                            shape = SegmentedButtonDefaults.itemShape(i, ModoDecision.entries.size),
+                            // Sin el tilde: con él, "Resultado predeterminado" se cortaba en "Resultado".
+                            icon = {},
+                            label = { Text(stringResource(if (m == ModoDecision.FISICA_REAL) R.string.ui_modo_fisica_real else R.string.ui_modo_predeterminado), maxLines = 2, fontSize = 13.sp, lineHeight = 15.sp, textAlign = TextAlign.Center) }
+                        )
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                when (modo) {
+                    ModoDecision.FISICA_REAL -> ApartadoFisicaReal(metricas)
+                    ModoDecision.PREDETERMINADO -> ApartadoPredeterminado(
+                        pool = pool,
+                        elegirValores = elegirValores,
+                        valoresElegidos = valoresElegidos,
+                        habilitado = habilitado,
+                        onToggleElegir = onToggleElegir,
+                        onCiclarValor = onCiclarValor,
+                        metricas = metricas
                     )
                 }
-            }
-            Spacer(Modifier.height(12.dp))
-            when (modo) {
-                ModoDecision.FISICA_REAL -> ApartadoFisicaReal(metricas)
-                ModoDecision.PREDETERMINADO -> ApartadoPredeterminado(
-                    pool = pool,
-                    elegirValores = elegirValores,
-                    valoresElegidos = valoresElegidos,
-                    habilitado = habilitado,
-                    onToggleElegir = onToggleElegir,
-                    onCiclarValor = onCiclarValor,
-                    metricas = metricas
-                )
             }
 
             Seccion(stringResource(R.string.ui_acerca_de))

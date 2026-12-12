@@ -69,6 +69,23 @@ class SesionResultadoPredeterminado(
 
     override fun estadoFinal(): List<DadoVisual> = cuadroEn(grabacion.duracion)
 
+    /**
+     * Toda la caída, con el instante de cada cuadro en ns desde el comienzo, tal como se va a ver
+     * (simetrías aplicadas). La tirada ya está calculada, así que se puede pedir antes de mostrarla:
+     * con Discord, la animación se arma mientras los dados caen (12/12). No avanza la sesión.
+     */
+    fun caida(cuadrosPorSegundo: Int = 60): List<Pair<Long, List<DadoVisual>>> {
+        val paso = 1f / cuadrosPorSegundo
+        val salida = ArrayList<Pair<Long, List<DadoVisual>>>()
+        var t = 0f
+        while (t < grabacion.duracion) {
+            salida += (t * 1e9f).toLong() to cuadroEn(t)
+            t += paso
+        }
+        salida += (grabacion.duracion * 1e9f).toLong() to cuadroEn(grabacion.duracion)
+        return salida
+    }
+
     /** Interpola entre los dos cuadros grabados que rodean al instante [t] y aplica la simetría. */
     private fun cuadroEn(t: Float): List<DadoVisual> {
         val tiempos = grabacion.tiempos

@@ -11,7 +11,28 @@ enum class ModoDecision(val titulo: String) {
     /** La simulación corre en vivo y el número es la cara que quedó arriba ([fisicareal]). */
     FISICA_REAL("Física real"),
     /** El número se elige antes; la física se pre-simula y se reproduce mostrando ese número ([predeterminada]). */
-    PREDETERMINADO("Resultado predeterminado")
+    PREDETERMINADO("Resultado predeterminado");
+
+    companion object {
+        /**
+         * El modo con que se tira de verdad (Lucas, 12/12). En la tienda no se elige: sin Discord, Física
+         * real; con Discord, Resultado predeterminado al azar, porque la tirada se conoce antes y la foto o
+         * la animación se arman mientras los dados caen. El número es igual de aleatorio: la física es la
+         * misma, solo que calculada antes.
+         *
+         * En debug, elegir "Resultado predeterminado" en Ajustes lo fuerza (para probar valores elegidos);
+         * "Física real" se comporta como la tienda.
+         */
+        fun efectivo(elegido: ModoDecision, discordActivo: Boolean, debug: Boolean): ModoDecision = when {
+            debug && elegido == PREDETERMINADO -> PREDETERMINADO
+            discordActivo -> PREDETERMINADO
+            else -> FISICA_REAL
+        }
+
+        /** Elegir los números a mano: solo en debug y con el modo forzado a mano. */
+        fun valoresElegidos(elegido: ModoDecision, elegirValores: Boolean, debug: Boolean): Boolean =
+            debug && elegido == PREDETERMINADO && elegirValores
+    }
 }
 
 /** Medidas internas de la bandeja, en cm. */

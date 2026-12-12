@@ -123,6 +123,30 @@ object AnimacionTirada {
         return gif.terminar()
     }
 
+    /**
+     * La foto del resultado dibujada fuera de la pantalla, con la cámara ya cenital: la misma tarjeta
+     * que sale de la captura de pantalla, pero sin esperar a que la cámara baje (12/12: con Discord se
+     * arma mientras los dados caen).
+     */
+    fun foto(
+        contexto: Context, mesa: ConfigMesa, material: MaterialMesa, modelo: ModeloTorre?,
+        finales: List<DadoVisual>, destacados: Set<Int>, acento: Color, proporcion: Float, datos: TarjetaTirada.Datos
+    ): ByteArray {
+        val ancho = ANCHO_FOTO
+        val alto = (ancho * proporcion.coerceIn(0.6f, 1f)).toInt()
+        val pintor = PintorDados(SimbolosLegendarios(contexto))
+        val escena = modelo?.let { EscenaTorre(it) }
+        val imagen = ImageBitmap(ancho, alto)
+        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(imagen), Size(ancho.toFloat(), alto.toFloat())) {
+            drawRect(Color(TarjetaTirada.AZUL_NOCHE))
+            dibujarMesa(mesa, material, escena, finales, destacados, pintor, acento, 1f, 0f, 0f, 0f, 0f)
+        }
+        return TarjetaTirada.componer(imagen.asAndroidBitmap(), android.graphics.Rect(0, 0, ancho, alto), datos)
+    }
+
+    /** Ancho de la foto dibujada fuera de la pantalla (la tarjeta final es de 960). */
+    private const val ANCHO_FOTO = 960
+
     /** Los últimos [NANOS_DE_CAIDA] de la grabación, a 12 cuadros por segundo. Vacío si no alcanza para mostrar algo. */
     private fun remuestrear(grabados: List<Pair<Long, List<DadoVisual>>>): List<List<DadoVisual>> {
         if (grabados.size < 8) return emptyList()

@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import android.graphics.Rect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.asAndroidBitmap
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.withFrameNanos
@@ -116,6 +117,8 @@ fun MesaDados3D(
      * identifica la tirada (cambia en cada pedido).
      */
     pedidoFoto: PedidoFoto? = null,
+    /** La imagen de la tirada en curso, para armar mientras los dados caen (con Discord, 12/12). */
+    anticipo: AnticipoFoto? = null,
     /** La tarjeta ya armada: JPEG, o GIF si [animado]. null si no se pudo. */
     onAdjunto: (clave: Long, adjunto: ByteArray?, animado: Boolean) -> Unit = { _, _, _ -> }
 ) {
@@ -185,8 +188,39 @@ fun MesaDados3D(
     // Para la animación: las posiciones de los dados en los últimos segundos de la tirada. Guardar
     // una lista por cuadro no cuesta nada; el dibujo se rehace después, fuera de la pantalla.
     val grabacion = remember { ArrayDeque<Pair<Long, List<DadoVisual>>>() }
+
+    // Con Discord y Resultado predeterminado (12/12): la imagen se arma mientras los dados caen, con la
+    // caída ya calculada y fuera de la pantalla. Al asentarse, el pedido la encuentra lista.
+    val preparadas = remember { HashMap<Long, CompletableDeferred<Pair<ByteArray?, Boolean>>>() }
+    LaunchedEffect(anticipo?.id) {
+        val a = anticipo ?: return@LaunchedEffect
+        val lista = CompletableDeferred<Pair<ByteArray?, Boolean>>()
+        preparadas.clear()
+        preparadas[a.id] = lista
+        val anchoUtil = (tamano.width - izq - der).coerceAtLeast(1f)
+        val proporcion = (tamano.height - arr - aba).coerceAtLeast(1f) / anchoUtil
+        val resultado = withContext(Dispatchers.Default) {
+            val finales = a.sesion.estadoFinal()
+            val gif = if (!a.animada) null else runCatching {
+                AnimacionTirada.componer(contexto, mesa, material, modelo, a.sesion.caida(), finales, a.destacados, acento, proporcion, a.datos)
+            }.getOrNull()
+            if (gif != null) gif to true
+            else runCatching { AnimacionTirada.foto(contexto, mesa, material, modelo, finales, a.destacados, acento, proporcion, a.datos) }.getOrNull() to false
+        }
+        lista.complete(resultado)
+    }
+
     LaunchedEffect(pedidoFoto?.clave, cenital) {
         val pedido = pedidoFoto ?: return@LaunchedEffect
+        // La imagen ya se armó (o se está terminando de armar) durante la caída: sale sin esperar a la cámara.
+        val lista = pedido.anticipo?.let { preparadas[it] }
+        if (lista != null) {
+            val (imagen, animado) = lista.await()
+            if (imagen != null) {
+                entregarAdjunto(pedido.clave, imagen, animado)
+                return@LaunchedEffect
+            }
+        }
         if (!cenital) return@LaunchedEffect
         snapshotFlow { vistaResultado.value }.first { it >= 0.999f }
         withFrameNanos { }

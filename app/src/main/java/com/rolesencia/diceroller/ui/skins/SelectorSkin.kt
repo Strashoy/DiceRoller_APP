@@ -197,7 +197,8 @@ fun SelectorSkin(
         val giro = vuelta?.second ?: 0f
         // Como las tarjetas de dados de la solapa: el dado arriba y el texto abajo (forma B, 05/12).
         IconoDado3D(TipoDado.D20, RolDado.NORMAL, Modifier.size(32.dp), skin = dado, giro = giro)
-        Text(etiqueta, color = acento, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        // Renglón de 17 sp (Lucas, 12/12): con el del tema, "Set de / Miedo" quedaba muy separado.
+        Text(etiqueta, color = acento, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 17.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(skinActual.nombreVisible(), fontSize = 11.sp, lineHeight = 13.sp, color = Ivory, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
     if (abierto) HojaSkins(

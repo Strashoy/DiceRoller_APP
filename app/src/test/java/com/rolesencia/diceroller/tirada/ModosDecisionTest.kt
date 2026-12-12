@@ -56,6 +56,24 @@ class ModosDecisionTest {
         }
     }
 
+    /** La caída anticipada (para Discord, 12/12) es la misma que se ve al reproducir la tirada. */
+    @Test fun la_caida_anticipada_coincide_con_lo_que_se_ve() {
+        val random = Random(3)
+        val deseados = todos.associate { it.id to it.tipo.valoresCaras.random(random) }
+        val grabacion = PreSimulador.grabar(simulacion(321, todos))
+        val anticipada = SesionResultadoPredeterminado(todos, grabacion, deseados, Random(8)).caida()
+        val vista = SesionResultadoPredeterminado(todos, grabacion, deseados, Random(8))
+        // Antes de mostrar nada la caída ya está completa y termina en el estado final.
+        assertEquals(vista.estadoFinal(), anticipada.last().second)
+        assertTrue(anticipada.zipWithNext().all { (a, b) -> b.first > a.first })
+        // A mitad de la tirada, lo que se ve es el cuadro anticipado de ese instante.
+        var t = 0f
+        while (t < 1f) { vista.avanzar(1f / 60f); t += 1f / 60f }
+        val cuadro = anticipada.minBy { kotlin.math.abs(it.first / 1e9f - 1f) }.second
+        val visto = vista.avanzar(0f).dados
+        cuadro.zip(visto).forEach { (a, b) -> assertTrue((a.posicion - b.posicion).longitud < 0.05f) }
+    }
+
     @Test fun cuanto_tarda_la_pre_simulacion() {
         listOf(1, 5, 10, 20, 30).forEach { n ->
             val dados = pool { agregar(TipoDado.D6, n) }

@@ -113,6 +113,8 @@ class DiceRollerViewModel(
     // [lanzar] los toma al arrancar, así nunca quedan colgados para una tirada posterior.
     private var ocultaPendiente = false
     private var ocultaEnCurso = false
+    /** Cuándo se pidió la imagen de Discord, para medir cuánto se la espera. */
+    private var instantePedidoFoto = 0L
     private var etiquetaPendiente: String? = null
     private var etiquetaEnCurso: String? = null
     /** "Probar en una tirada": la skin con que sale el próximo lanzamiento, y solo ese. */
@@ -749,7 +751,7 @@ class DiceRollerViewModel(
         val entrada = s.historial.firstOrNull() ?: return
         val motivo = when {
             ocultaEnCurso -> MotivoNoPublicada.OCULTA
-            s.modo == ModoDecision.PREDETERMINADO && s.elegirValores -> MotivoNoPublicada.VALORES_ELEGIDOS
+            ModoDecision.valoresElegidos(s.modo, s.elegirValores, BuildConfig.DEBUG) -> MotivoNoPublicada.VALORES_ELEGIDOS
             else -> null
         }
         if (motivo != null) {
@@ -779,11 +781,8 @@ class DiceRollerViewModel(
         soltarEspera(publicar = true)
         mensajeEnEspera = mensaje
         // La tirada animada: siempre, o sólo en los críticos y las pifias, según lo elegido en Ajustes.
-        val animada = when (s.discord.animacion) {
-            AnimacionDiscord.SIEMPRE -> true
-            AnimacionDiscord.CRITICOS -> entrada.nivel == NivelResultado.EXITO_CRITICO || entrada.nivel == NivelResultado.FALLO_CRITICO
-            AnimacionDiscord.NUNCA -> false
-        }
+        val animada = animadaPara(entrada.nivel)
+        instantePedidoFoto = System.nanoTime()
         _uiState.update { it.copy(fotoPedida = mensaje.instante, fotoAnimada = animada) }
         plazoFoto = viewModelScope.launch {
             delay(if (animada) PLAZO_ANIMACION_MS else PLAZO_FOTO_MS)
@@ -791,9 +790,35 @@ class DiceRollerViewModel(
         }
     }
 
+    /** Si la imagen de Discord de una tirada de este [nivel] va animada, según lo elegido en Ajustes. */
+    private fun animadaPara(nivel: NivelResultado): Boolean = when (_uiState.value.discord.animacion) {
+        AnimacionDiscord.SIEMPRE -> true
+        AnimacionDiscord.CRITICOS -> nivel == NivelResultado.EXITO_CRITICO || nivel == NivelResultado.FALLO_CRITICO
+        AnimacionDiscord.NUNCA -> false
+    }
+
+    /**
+     * Con Discord y foto, la imagen de la tirada se pide al empezar (12/12): el Resultado predeterminado
+     * ya sabe qué salió, así que la mesa la arma mientras los dados caen. No se anticipa si la tirada no
+     * se va a publicar (oculta, valores elegidos) o si hay dados que explotan (el resultado final
+     * depende de rondas que todavía no se tiraron).
+     */
+    private fun anticipoDiscord(sesion: SesionResultadoPredeterminado): AnticipoDiscord? {
+        val s = _uiState.value
+        if (!s.discord.activo || !s.discord.conFoto || ocultaEnCurso) return null
+        if (ModoDecision.valoresElegidos(s.modo, s.elegirValores, BuildConfig.DEBUG)) return null
+        val ronda = sesion.resultados()
+        val siguienteId = (ronda.maxOfOrNull { it.dado.id } ?: -1) + 1
+        if (s.sistema.dadosExplosivos(ronda, siguienteId).isNotEmpty()) return null
+        val veredicto = s.sistema.evaluar(ronda, s.parametros)
+        return AnticipoDiscord(System.nanoTime(), sesion, veredicto, animadaPara(veredicto.nivel))
+    }
+
     /** La mesa entregó la imagen de la tirada [clave]: la tarjeta en JPEG, o el GIF si [animado]; null si falló. */
     fun fotoLista(clave: Long, imagen: ByteArray?, animado: Boolean) {
         val mensaje = mensajeEnEspera?.takeIf { it.instante == clave } ?: return
+        Log.d(TAG, "Imagen de Discord (${if (animado) "GIF" else "foto"}${if (_uiState.value.anticipo != null) ", anticipada" else ""}): " +
+            "${(System.nanoTime() - instantePedidoFoto) / 1_000_000} ms después de asentarse los dados")
         plazoFoto?.cancel()
         mensajeEnEspera = null
         viewModelScope.launch {
@@ -894,7 +919,7 @@ class DiceRollerViewModel(
         gestorSonido.reiniciarEstadisticas()
         _uiState.update {
             it.copy(
-                estaRodando = true, resultados = emptyList(), veredicto = null, metricas = null, noPublicada = null,
+                estaRodando = true, resultados = emptyList(), veredicto = null, metricas = null, noPublicada = null, anticipo = null,
                 skinEnPrueba = prueba, vistaPrevia = null,
                 torreEnPrueba = pruebaTorre?.let { TorreEnPrueba(it, mesaPara(s.pool.size, it)) }
             )
@@ -916,7 +941,7 @@ class DiceRollerViewModel(
         )
         else GeneradorLanzamiento.impulsos(dados, mesa, gesto, Random(semilla))
         val simulacion = SimulacionTirada(dados, impulsos, obstaculos, mesa, semilla, escenario = torre?.escenarioFisico())
-        when (s.modo) {
+        when (ModoDecision.efectivo(s.modo, s.discord.activo, BuildConfig.DEBUG)) {
             // Modo 1: la sesión arranca ya; la mesa la avanza en vivo cuadro a cuadro.
             ModoDecision.FISICA_REAL -> {
                 val sesion = SesionFisicaReal(simulacion)
@@ -926,7 +951,7 @@ class DiceRollerViewModel(
 
             // Modo 2: primero se decide el número y se pre-simula todo (fuera del hilo de UI).
             ModoDecision.PREDETERMINADO -> {
-                val deseados = if (primeraRonda && s.elegirValores) {
+                val deseados = if (primeraRonda && ModoDecision.valoresElegidos(s.modo, s.elegirValores, BuildConfig.DEBUG)) {
                     dados.associate { d -> d.id to (s.valoresElegidos[d.id] ?: d.tipo.maximo) }
                 } else {
                     sorteo.lanzar(dados).associate { it.dado.id to it.valor }
@@ -936,12 +961,9 @@ class DiceRollerViewModel(
                     val grabacion = withContext(Dispatchers.Default) { PreSimulador.grabar(simulacion) }
                     Log.d(TAG, "Pre-simulación: ${grabacion.milisegundosCalculo} ms para ${grabacion.duracion} s")
                     if (primeraRonda) instanteSesionLista = System.nanoTime()
-                    _uiState.update {
-                        it.copy(
-                            preparando = false,
-                            sesion = SesionResultadoPredeterminado(dados, grabacion, deseados, Random(semilla))
-                        )
-                    }
+                    val sesion = SesionResultadoPredeterminado(dados, grabacion, deseados, Random(semilla))
+                    val anticipo = if (primeraRonda) anticipoDiscord(sesion) else null
+                    _uiState.update { it.copy(preparando = false, sesion = sesion, anticipo = anticipo) }
                 }
             }
         }

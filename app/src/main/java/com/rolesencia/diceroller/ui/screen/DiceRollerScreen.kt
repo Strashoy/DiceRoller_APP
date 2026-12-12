@@ -144,6 +144,7 @@ import com.rolesencia.diceroller.ui.skins.CreadorSkin
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.toArgb
 import com.rolesencia.diceroller.ui.mesa3d.PedidoFoto
+import com.rolesencia.diceroller.ui.mesa3d.AnticipoFoto
 import com.rolesencia.diceroller.ui.mesa3d.TarjetaTirada
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.platform.LocalConfiguration
@@ -406,7 +407,10 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
             // Discord: la foto de los dados tal como cayeron (o la tirada animada). La mesa la arma
             // en un hilo de fondo cuando la cámara termina de bajar, y la entrega lista para enviar.
             pedidoFoto = state.fotoPedida?.let { clave ->
-                state.veredicto?.let { PedidoFoto(clave, datosTarjeta(it, state, traducir), state.fotoAnimada) }
+                state.veredicto?.let { PedidoFoto(clave, datosTarjeta(it, state, traducir), state.fotoAnimada, anticipo = state.anticipo?.id) }
+            },
+            anticipo = state.anticipo?.let { a ->
+                remember(a.id) { AnticipoFoto(a.id, a.sesion, datosTarjeta(a.veredicto, state, traducir), a.veredicto.dadosDestacados, a.animada) }
             },
             onAdjunto = viewModel::fotoLista
         )

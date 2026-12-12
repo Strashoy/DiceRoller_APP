@@ -152,6 +152,11 @@ data class DiceRollerUiState(
     val fotoPedida: Long? = null,
     /** La imagen pedida es la tirada animada (GIF) y no sólo la foto del resultado. */
     val fotoAnimada: Boolean = false,
+    /**
+     * La imagen de la tirada en curso, pedida al empezar (12/12): con Discord y Resultado predeterminado
+     * el resultado ya se conoce y la mesa la arma mientras los dados caen. Vive hasta la próxima tirada.
+     */
+    val anticipo: AnticipoDiscord? = null,
     /** Por qué la última tirada no se publicó aunque Discord esté encendido. */
     val noPublicada: MotivoNoPublicada? = null,
     /** Resultado del botón "Enviar prueba" de Ajustes. */
@@ -258,3 +263,11 @@ data class VistaPrevia(
 
 /** La torre con la que salió una tirada de prueba, y la mesa con el fondo que esa torre necesita. */
 data class TorreEnPrueba(val id: String, val mesa: ConfigMesa)
+
+/** Lo que la mesa necesita para armar por adelantado la imagen de Discord de la tirada en curso. */
+class AnticipoDiscord(
+    val id: Long,
+    val sesion: com.rolesencia.diceroller.tirada.predeterminada.SesionResultadoPredeterminado,
+    val veredicto: Veredicto,
+    val animada: Boolean
+)

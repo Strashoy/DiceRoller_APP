@@ -17,7 +17,24 @@ import java.io.ByteArrayOutputStream
  * @param clave identifica la tirada (su instante).
  * @param animada además de la foto final, los últimos segundos de la tirada como GIF.
  */
-data class PedidoFoto(val clave: Long, val datos: TarjetaTirada.Datos, val animada: Boolean)
+data class PedidoFoto(
+    val clave: Long, val datos: TarjetaTirada.Datos, val animada: Boolean,
+    /** La imagen ya se empezó a armar durante la caída ([AnticipoFoto] con este id). */
+    val anticipo: Long? = null
+)
+
+/**
+ * La imagen para Discord, pedida al empezar la tirada (12/12). Con Resultado predeterminado la tirada
+ * ya está calculada: la mesa arma la foto o la animación en segundo plano mientras los dados caen, y
+ * al asentarse la publicación sale sin esperar.
+ */
+class AnticipoFoto(
+    val id: Long,
+    val sesion: com.rolesencia.diceroller.tirada.predeterminada.SesionResultadoPredeterminado,
+    val datos: TarjetaTirada.Datos,
+    val destacados: Set<Int>,
+    val animada: Boolean
+)
 
 /**
  * La "foto" de una tirada para compartir: los dados tal como quedaron en la mesa (con su skin y su
