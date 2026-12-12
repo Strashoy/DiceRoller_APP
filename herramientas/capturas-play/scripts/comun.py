@@ -5,6 +5,35 @@ import os, re, subprocess, sys, time
 ADB = os.environ.get("ADB", r"D:/DEV/sdk/platform-tools/adb.exe")
 sys.stdout.reconfigure(encoding="utf-8")
 
+# Con la app en inglés (IDIOMA=en) cada etiqueta leída se pasa al español: las escenas y las
+# búsquedas se escriben una sola vez. Los textos salen de values/ y values-en/strings.xml.
+INGLES = os.environ.get("IDIOMA") == "en"
+EXACTAS = {
+    "Game system": "Sistema de juego", "Skin": "Set", "+ Create skin": "+ Crear set", "✓ Use": "✓ Usar",
+    "Save skin": "Guardar set", "ROLL": "LANZAR", "History": "Historial", "Clear history": "Borrar historial",
+    "|Drag handle": "|Controlador de arrastre", "Advantage": "Ventaja", "|Settings": "|Ajustes", "Settings": "Ajustes",
+    "Simulate Pro": "Simular Pro", "Tray": "Bandeja", "Wooden tower": "Torre de madera",
+    "Stone castle": "Castillo de piedra", "Leather box": "Caja de cuero",
+    "d20 vs difficulty": "d20 contra dificultad", "d10 pool with risk dice": "Pool de d10 con dados de riesgo",
+    "d6 pool, hits on 5–6": "Pool de d6, hits con 5–6", "Legendary Die (d12)": "Dado Legendario (d12)",
+    "Gold": "Oro", "Ocean": "Océano", "Ivory": "Marfil", "Red": "Rojo", "White": "Blanco", "Legendary Die": "Dado Legendario",
+    "Legendary success!": "¡Éxito legendario!", "Success": "Éxito", "Critical!": "¡Crítico!",
+}
+PARTES = [
+    (r"^\|Game system:", "|Sistema de juego:"), (r"^\|Where you roll:", "|Dónde se lanza:"),
+    (r"^\|Dice and skins:", "|Dados y sets:"), (r"^\|Roll:", "|Tirada:"), (r"^\|Modifier:", "|Modificador:"),
+    (r"^\|Difficulty:", "|Dificultad:"), (r": plus (\d)", r": sumar \1"), (r": minus (\d)", r": restar \1"),
+    (r" on the table", " en la mesa"), (r", rolled ", ", salió "),
+]
+
+
+def al_espanol(lab):
+    if lab in EXACTAS:
+        return EXACTAS[lab]
+    for a, b in PARTES:
+        lab = re.sub(a, b, lab)
+    return lab
+
 
 class Dispositivo:
     def __init__(self, serial):
@@ -32,7 +61,7 @@ class Dispositivo:
             d = re.search(r' content-desc="([^"]*)"', n).group(1)
             a, b, c, e = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n).groups())
             for lab in ([t] if t else []) + (["|" + d] if d else []):
-                out.append((lab, (a + c) // 2, (b + e) // 2))
+                out.append((al_espanol(lab) if INGLES else lab, (a + c) // 2, (b + e) // 2))
         return out
 
     def buscar(self, texto, exacto=False, nodos=None):
@@ -96,7 +125,9 @@ class Dispositivo:
     def a_principal(self, max_atras=3):
         """Cierra hojas con BACK hasta ver la pantalla principal (sin salir de la app)."""
         for _ in range(max_atras + 1):
-            if self.en_principal():
+            nodos = self.volcar()
+            # Con el panel de dados abierto la principal se sigue leyendo detrás: "Set" es su botón al pie.
+            if self.en_principal(nodos) and not self.buscar("Set", True, nodos):
                 return True
             self.atras()
         print("no se llegó a la pantalla principal")

@@ -11,6 +11,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.widthIn
@@ -43,6 +44,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.Density
 import com.rolesencia.diceroller.ui.theme.Ivory
@@ -147,8 +149,16 @@ internal fun BotonGema(
                     .then(if (trabado) Modifier.clearAndSetSemantics { } else Modifier),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(texto, color = tinta, fontSize = 20.sp, fontWeight = FontWeight.Black, maxLines = 1)
-                if (subtitulo != null) Text(subtitulo, color = tinta, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                // Con subtítulo, las dos líneas van juntas: con el interlineado normal el título pisa la faceta de arriba.
+                Text(
+                    texto, color = tinta, fontSize = 20.sp, fontWeight = FontWeight.Black, maxLines = 1,
+                    lineHeight = if (subtitulo != null) 20.sp else TextUnit.Unspecified
+                )
+                // Sube un poco: así el bloque de las dos líneas queda con el mismo aire arriba y abajo en la cara.
+                if (subtitulo != null) Text(
+                    subtitulo, color = tinta, fontSize = 11.sp, lineHeight = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                    modifier = Modifier.offset(y = (-1.5).dp)
+                )
             }
             Text(
                 textoTrabado,
