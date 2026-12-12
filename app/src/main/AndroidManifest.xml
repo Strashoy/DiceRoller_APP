@@ -20,8 +20,10 @@
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"
+            android:screenOrientation="portrait"
             android:theme="@style/Theme.App.Starting"
             android:windowSoftInputMode="adjustResize">
+            <!-- Solo vertical (Lucas, 11/12): no hay diseño horizontal. -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
