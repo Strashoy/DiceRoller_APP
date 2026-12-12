@@ -429,6 +429,9 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                 onLanzamiento = { id -> if (!viewModel.seleccionarLanzamiento(id) && id != null) objetivoPro = ObjetivoPro.Torre(id) },
                 onAjustes = { hoja = Hoja.AJUSTES }
             )
+            // Aire entre las píldoras y la banda (Lucas, 11/12): sin él el filo quedaba a 7 dp y se veía
+            // pegado; con 8 más queda a ~15, como la fila de dados respecto de LANZAR.
+            Spacer(Modifier.height(8.dp))
             Marcador(state, hayTorre = torre != null)
         }
 
