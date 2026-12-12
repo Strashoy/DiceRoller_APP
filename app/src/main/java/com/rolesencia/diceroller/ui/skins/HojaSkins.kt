@@ -26,11 +26,9 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -68,6 +66,7 @@ import com.rolesencia.diceroller.ui.theme.DoradoLegendario
 import com.rolesencia.diceroller.ui.theme.Ivory
 import com.rolesencia.diceroller.ui.theme.LocalAcento
 import com.rolesencia.pro.ui.Candado
+import com.rolesencia.pro.ui.HojaInferior
 
 /**
  * Hoja del selector de skins (opción B de la poda; decisiones de Lucas del 05/12):
@@ -99,11 +98,7 @@ fun HojaSkins(
     // porque los de la pantalla quedan tapados por la hoja.
     var borrada by remember { mutableStateOf<SkinDado?>(null) }
 
-    ModalBottomSheet(
-        onDismissRequest = onCerrar,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surfaceVariant
-    ) {
+    HojaInferior(onCerrar) {
         OcultarBarrasEnHoja()
         Column(Modifier.fillMaxHeight(0.92f)) {
             LazyColumn(Modifier.weight(1f).fillMaxWidth()) {

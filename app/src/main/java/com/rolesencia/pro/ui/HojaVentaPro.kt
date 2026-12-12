@@ -25,10 +25,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -103,13 +101,11 @@ fun HojaVentaPro(
     val c = coloresPro()
     val desplazamiento = rememberScrollState()
     val fondo = MaterialTheme.colorScheme.surfaceVariant
-    ModalBottomSheet(
-        onDismissRequest = onCerrar,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = fondo,
+    HojaInferior(
+        onCerrar,
         // Gate Visual punto 8: borde biselado. Una línea de luz del acento en el canto de arriba, como el
         // bisel de un instrumento. Va en el lugar de la manija (lo único que está en el borde de la hoja).
-        dragHandle = {
+        manija = {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
                     Modifier

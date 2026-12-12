@@ -25,7 +25,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -33,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import com.rolesencia.diceroller.domain.reglas.CatalogoSistemas
 import com.rolesencia.diceroller.domain.reglas.SistemaReglas
+import com.rolesencia.pro.ui.HojaInferior
 
 /**
  * Lista de mecánicas de juego con su explicación. Elegir una reemplaza el pool por el sugerido.
@@ -50,11 +50,7 @@ fun SelectorSistema(
     onReiniciar: () -> Unit,
     onCerrar: () -> Unit
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onCerrar,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
-        containerColor = MaterialTheme.colorScheme.surfaceVariant
-    ) {
+    HojaInferior(onCerrar, rememberModalBottomSheetState(skipPartiallyExpanded = false)) {
         OcultarBarrasEnHoja()
         TituloHoja(stringResource(R.string.ui_sistema_de_juego))
         // El elegido va primero (pedido de Lucas, 03/12); los demás siguen en el orden de siempre.

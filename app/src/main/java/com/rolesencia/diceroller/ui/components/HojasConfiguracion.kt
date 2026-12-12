@@ -23,7 +23,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -49,6 +48,7 @@ import com.rolesencia.diceroller.tirada.ModoDecision
 import com.rolesencia.diceroller.ui.theme.DoradoLegendario
 import com.rolesencia.diceroller.ui.viewmodel.MetricasTirada
 import com.rolesencia.diceroller.ui.viewmodel.PruebaDiscord
+import com.rolesencia.pro.ui.HojaInferior
 
 /** Encabezado común de las hojas inferiores. */
 @Composable
@@ -92,11 +92,7 @@ fun HojaParametros(
     onTiradaSugerida: () -> Unit,
     onCerrar: () -> Unit
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onCerrar,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surfaceVariant
-    ) {
+    HojaInferior(onCerrar) {
         OcultarBarrasEnHoja()
         TituloHoja(stringResource(R.string.ui_tirada))
         Column(
@@ -189,11 +185,7 @@ fun HojaAjustes(
 ) {
     val estadoHoja = rememberModalBottomSheetState(skipPartiallyExpanded = false)
     val alcance = rememberCoroutineScope()
-    ModalBottomSheet(
-        onDismissRequest = onCerrar,
-        sheetState = estadoHoja,
-        containerColor = MaterialTheme.colorScheme.surfaceVariant
-    ) {
+    HojaInferior(onCerrar, estadoHoja) {
         OcultarBarrasEnHoja()
         TituloHoja(stringResource(R.string.ui_ajustes))
         Column(

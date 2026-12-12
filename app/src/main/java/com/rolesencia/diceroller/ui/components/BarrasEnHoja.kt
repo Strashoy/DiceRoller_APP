@@ -18,7 +18,7 @@ import androidx.core.view.WindowInsetsControllerCompat
  */
 internal var barrasOcultas by mutableStateOf(false)
 
-/** Va al principio del contenido de cada `ModalBottomSheet`: oculta las barras en la ventana de la hoja. */
+/** Va al principio del contenido de cada `HojaInferior`: oculta las barras en la ventana de la hoja. */
 @Composable
 internal fun OcultarBarrasEnHoja() {
     val ocultar = barrasOcultas

@@ -40,7 +40,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
@@ -74,6 +73,7 @@ import com.rolesencia.diceroller.ui.theme.NaranjaCostoso
 import com.rolesencia.diceroller.ui.theme.RojoSobreOscuro
 import com.rolesencia.diceroller.ui.theme.VerdeExito
 import com.rolesencia.diceroller.ui.theme.colorDe
+import com.rolesencia.pro.ui.HojaInferior
 
 /**
  * Historial y tiradas guardadas en una sola hoja, con dos pestañas:
@@ -111,11 +111,7 @@ fun HojaHistorial(
     var guardadaBorrada by remember { mutableStateOf<TiradaGuardada?>(null) }
     val estadoHoja = rememberModalBottomSheetState(skipPartiallyExpanded = false)
     val alcance = rememberCoroutineScope()
-    ModalBottomSheet(
-        onDismissRequest = onCerrar,
-        sheetState = estadoHoja,
-        containerColor = MaterialTheme.colorScheme.surfaceVariant
-    ) {
+    HojaInferior(onCerrar, estadoHoja) {
         OcultarBarrasEnHoja()
         // Con el teclado abierto la hoja sube entera y la lista se achica (en vez de quedar tapada).
         Column(Modifier.imePadding()) {
