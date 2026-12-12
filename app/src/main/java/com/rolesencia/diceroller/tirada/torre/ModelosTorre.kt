@@ -304,8 +304,10 @@ object ModelosTorre {
             // Rampa de salida algo más resbaladiza: los dados salen con envión a la bandeja.
             PiezaVisible(Piezas.rampa(Vec3(0f, 6f, b.zb), Vec3(0f, 0.25f, b.zLengua), 10f, X, sup = Superficie.MESA, rest = 0.25f, fric = 0.12f), gamuza, GAMUZA)
         )
-        // Bandeja con laterales curvos: alturas que bajan hacia el frente, como la ola del modelo.
-        val alturas = listOf(7f, 5.5f, 4f, 3f, 2.6f, 3.2f)
+        // Bandeja con laterales curvos: alturas que bajan hacia el frente, como la ola del modelo. La última
+        // es la del frente, para que las dos paredes se unan en un corte a 45°.
+        val frente = 2.6f
+        val alturas = listOf(7f, 5.5f, 4f, 3f, frente, frente)
         // Los laterales terminan contra la pared del frente: si la pisan, sus cantos y costuras asoman en las esquinas.
         val tramo = (b.zFrente - 0.7f - b.zf) / alturas.size
         alturas.forEachIndexed { k, alto ->
@@ -313,16 +315,15 @@ object ModelosTorre {
             piezas += pared(Piezas.caja(-b.w, 0f, z0, -b.w + 0.7f, alto, z0 + tramo)).copy(pespunte = false)
             piezas += pared(Piezas.caja(b.w - 0.7f, 0f, z0, b.w, alto, z0 + tramo)).copy(pespunte = false)
         }
-        val frente = 2.6f
         piezas += pared(Piezas.caja(-b.w, 0f, b.zFrente - 0.7f, b.w, frente, b.zFrente)).copy(pespunte = false)
-        piezas += pared(Piezas.caja(-b.w, 0f, b.zf, -5.6f, 7f, b.zf + 0.7f))
-        piezas += pared(Piezas.caja(5.6f, 0f, b.zf, b.w, 7f, b.zf + 0.7f))
+        piezas += pared(Piezas.caja(-b.w, 0f, b.zf, -5.6f, 7f, b.zf + 0.7f)).copy(pespunte = false)
+        piezas += pared(Piezas.caja(5.6f, 0f, b.zf, b.w, 7f, b.zf + 0.7f)).copy(pespunte = false)
         // Costuras de la bandeja: el pespunte de los laterales sigue el contorno escalonado y las
-        // esquinas van unidas en X, como dos cueros cosidos a tope.
+        // esquinas son cortes a 45° unidos con una costura en X que abraza la arista.
         val costuras = mutableListOf<CosturaCuero>()
         val m = 0.42f       // del borde al pespunte
-        val aguja = 0.36f   // de la junta a los agujeros de la X
-        val libre = 0.75f   // lugar que deja el pespunte para la X
+        val aguja = 0.42f   // de la arista a los agujeros de la X
+        val libre = 0.85f   // lugar que deja el pespunte para la X
         fun cruz(x: Float, z: Float, alto: Float, haciaA: Vec3, haciaB: Vec3, normalA: Vec3, normalB: Vec3) =
             CosturaCuero.Cruz(Vec3(x, 0.32f, z), Vec3(x, alto - 0.32f, z), haciaA * aguja, haciaB * aguja, normalA, normalB, costura, cuero)
         val zAtras = b.zf + 0.7f
@@ -340,6 +341,7 @@ object ModelosTorre {
             }
             for (k in 0 until alturas.size - 1) {
                 val z = b.zf + (k + 1) * tramo
+                if (alturas[k + 1] == alturas[k]) continue
                 val baja = alturas[k + 1] < alturas[k]
                 if (baja) escalon(z, alturas[k + 1], alturas[k])
                 if (abs(alturas[k + 1] - alturas[k]) < 0.8f) {
@@ -355,16 +357,27 @@ object ModelosTorre {
             }
             contorno += Vec3(x, alturas.last() - m, zAdelante - libre)
             cerrar()
-            escalon(zAdelante, frente, alturas.last())
             costuras += CosturaCuero.Pespunte(listOf(Vec3(x, m, zAtras + libre), Vec3(x, m, zAdelante - libre)), adentro, costura, cuero)
+            // Pared del fondo, a los costados de la torre: borde de arriba, el de la torre y el de abajo.
+            val junto = lado * (5.6f + m)
+            val esquina = x - lado * libre
+            costuras += CosturaCuero.Pespunte(
+                listOf(Vec3(esquina, alturas.first() - m, zAtras), Vec3(junto, alturas.first() - m, zAtras), Vec3(junto, m, zAtras), Vec3(esquina, m, zAtras)),
+                Z, costura, cuero
+            )
             // Esquinas por dentro: atrás y adelante.
             costuras += cruz(x, zAtras, alturas.first(), Z, adentro, adentro, Z)
             costuras += cruz(x, zAdelante, frente, Z * -1f, adentro, adentro, Z * -1f)
-            // Esquina de adelante por fuera: la junta se ve en la cara del frente.
-            costuras += cruz(x, b.zFrente, frente, adentro, adentro * -1f, Z, Z)
+            // Las mismas esquinas por fuera.
+            val afuera = adentro * -1f
+            costuras += cruz(lado * b.w, b.zFrente, frente, adentro, Z * -1f, Z, afuera)
+            costuras += cruz(lado * b.w, b.zf, alturas.first(), adentro, Z, Z * -1f, afuera)
+            for ((fuera, dentro, y) in listOf(Triple(b.zFrente, zAdelante, frente), Triple(b.zf, zAtras, alturas.first()))) {
+                costuras += CosturaCuero.Inglete(Vec3(lado * b.w, y, fuera), Vec3(x, y, dentro), Vec3.ARRIBA, costura, canto)
+            }
         }
-        for ((z, normal) in listOf(b.zFrente to Z, zAdelante to Z * -1f)) for (y in listOf(m, frente - m)) {
-            val hasta = b.w - 0.7f - libre
+        for ((z, normal, esquina) in listOf(Triple(b.zFrente, Z, b.w), Triple(zAdelante, Z * -1f, b.w - 0.7f))) for (y in listOf(m, frente - m)) {
+            val hasta = esquina - libre
             costuras += CosturaCuero.Pespunte(listOf(Vec3(-hasta, y, z), Vec3(hasta, y, z)), normal, costura, cuero)
         }
         val ambiente = Ambiente(

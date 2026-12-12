@@ -78,11 +78,15 @@ sealed class CosturaCuero {
     data class Pespunte(val puntos: List<Vec3>, val normal: Vec3, override val hilo: Long, override val pared: Long) : CosturaCuero()
 
     /**
-     * Costura en X que une dos cueros a tope a lo largo de la junta [abajo]–[arriba]. Los agujeros van
-     * a [haciaA] y [haciaB] de la junta, cada uno sobre su cara ([normalA], [normalB]).
+     * Costura en X que abraza una esquina: cada hebra sale de un agujero en una pared, dobla en la
+     * arista [abajo]–[arriba] y entra en la otra. Mirando una sola pared se ve un zigzag; la X, doblada,
+     * sólo donde se ven las dos. Los agujeros van a [haciaA] y [haciaB] de la arista.
      */
     data class Cruz(val abajo: Vec3, val arriba: Vec3, val haciaA: Vec3, val haciaB: Vec3, val normalA: Vec3, val normalB: Vec3,
                     override val hilo: Long, override val pared: Long) : CosturaCuero()
+
+    /** Corte a 45° (inglete) donde se encuentran dos paredes: la línea de la junta, de [a] a [b]. */
+    data class Inglete(val a: Vec3, val b: Vec3, val normal: Vec3, override val hilo: Long, override val pared: Long) : CosturaCuero()
 }
 
 /** Luz puntual del ambiente; si [visible], se dibuja la llama (vela, antorcha). */
