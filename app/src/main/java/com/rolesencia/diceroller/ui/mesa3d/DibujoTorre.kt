@@ -144,6 +144,14 @@ class EscenaTorre(val modelo: ModeloTorre) {
         pv.acabado != Acabado.INVISIBLE && r.rotar(Vec3(1f, 0f, 0f)).x > 0.999f && r.rotar(Vec3.ARRIBA).y > 0.999f
     }.map { it.pieza }
     private val gamuza by lazy { TexturaGamuza() }
+    /**
+     * El pincel de las costuras. Es de cada escena y no uno para toda la app (12/12): el GIF de Discord se
+     * arma en segundo plano mientras la pantalla dibuja, y las dos le cambiaban color y grosor a la vez.
+     */
+    private val pinturaHilo = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        style = android.graphics.Paint.Style.STROKE
+        strokeCap = android.graphics.Paint.Cap.ROUND
+    }
     private val piso = ArrayList<Tesela>()
     private val luz = Iluminacion(modelo.ambiente)
 
@@ -755,11 +763,6 @@ private val DIRECCIONES = run {
     listOf(Triple(y, x, z), Triple(x, y, z), Triple(x * -1f, y, z), Triple(z, x, y), Triple(z * -1f, x, y))
 }
 private val LADOS = listOf(-1f to -1f, -1f to 1f, 1f to -1f, 1f to 1f)
-
-private val pinturaHilo = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-    style = android.graphics.Paint.Style.STROKE
-    strokeCap = android.graphics.Paint.Cap.ROUND
-}
 
 private fun camino(pts: List<Offset>) = Path().apply {
     pts.forEachIndexed { i, o -> if (i == 0) moveTo(o.x, o.y) else lineTo(o.x, o.y) }
