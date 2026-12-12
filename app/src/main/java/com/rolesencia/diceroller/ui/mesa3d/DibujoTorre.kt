@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -196,7 +197,7 @@ class EscenaTorre(val modelo: ModeloTorre) {
                 }
                 val iluminada = luz.iluminar(base, centro, normal, interior(centro))
                 if (pv.acabado == Acabado.COSTURA && !forrada) {
-                    if (ladoCorto > 1.6f) coser(esq, normal, iluminada, detalle, baldosasCara)
+                    if (ladoCorto > 1.6f) coser(esq, normal, iluminada, detalle, baldosasCara, pv.costuraCorrida)
                 }
                 contornos += Contorno(esq, centro, normal, lerp(iluminada, Color.Black, 0.55f), punteado = false)
                 if (marco != null) for ((ab, hueco) in pv.aberturas.zip(pv.aberturas.map { marco.contorno(it) })) {
@@ -210,15 +211,20 @@ class EscenaTorre(val modelo: ModeloTorre) {
     // ---------- Cuero: costura y gamuza ----------
 
     /** Pespunte a [MARGEN_COSTURA] del borde de la cara, en puntadas apenas inclinadas como las cosidas a mano. */
-    private fun coser(esq: List<Vec3>, normal: Vec3, pared: Color, color: Color, baldosas: List<List<Vec3>>) {
+    private fun coser(esq: List<Vec3>, normal: Vec3, pared: Color, color: Color, baldosas: List<List<Vec3>>, corrida: Boolean) {
         val n = esq.size
         fun hacia(a: Int, b: Int) = (esq[b % n] - esq[a % n]).normalizado()
         val borde = esq.indices.map { k -> esq[k] + (hacia(k, k + 1) + hacia(k, k + n - 1)) * MARGEN_COSTURA + normal * 0.02f }
         val surco = lerp(pared, Color.Black, 0.5f)
         for (k in borde.indices) {
-            val a = borde[k]
-            val lado = borde[(k + 1) % n] - a
+            var a = borde[k]
+            var lado = borde[(k + 1) % n] - a
             val dir = lado.normalizado()
+            if (corrida) {
+                if (abs(dir.y) > 0.7f) continue
+                a = a - dir * MARGEN_COSTURA
+                lado = lado + dir * (2 * MARGEN_COSTURA)
+            }
             val alLado = (normal cross dir).normalizado() * 0.035f
             val cantidad = max(1, (lado.longitud / 0.78f).toInt())
             val paso = lado.longitud / cantidad
@@ -455,13 +461,13 @@ class EscenaTorre(val modelo: ModeloTorre) {
         // El hilo dorado brilla algo más que el cuero: se nota aun con la luz tenue de la caja.
         val dorado = Color(ab.costura ?: 0xFFD8B46AL)
         val hilo = lerp(luz.iluminar(dorado, centro, marco.normal), dorado, 0.55f)
-        val puntada = PathEffect.dashPathEffect(floatArrayOf(camara.tamanoEnPantalla(centro, 0.48f), camara.tamanoEnPantalla(centro, 0.28f)))
+        val puntada = PathEffect.dashPathEffect(floatArrayOf(camara.tamanoEnPantalla(centro, 0.4f), camara.tamanoEnPantalla(centro, 0.36f)))
         drawPath(contorno(ancho / 2f), tira, style = Stroke(width = camara.tamanoEnPantalla(centro, ancho)))
         drawPath(contorno(ancho + 0.04f), lerp(tira, Color.Black, 0.5f), style = Stroke(width = camara.tamanoEnPantalla(centro, 0.06f)))
         drawPath(contorno(0.02f), Color.Black.copy(alpha = 0.6f), style = Stroke(width = camara.tamanoEnPantalla(centro, 0.1f)))
         for (d in listOf(ancho * 0.5f, ancho + 0.3f)) {
-            drawPath(contorno(d), lerp(tira, Color.Black, 0.5f), style = Stroke(width = camara.tamanoEnPantalla(centro, 0.18f), pathEffect = puntada))
-            drawPath(contorno(d), hilo, style = Stroke(width = camara.tamanoEnPantalla(centro, 0.12f), pathEffect = puntada))
+            drawPath(contorno(d), lerp(tira, Color.Black, 0.5f), style = Stroke(width = camara.tamanoEnPantalla(centro, 0.18f), cap = StrokeCap.Round, pathEffect = puntada))
+            drawPath(contorno(d), hilo, style = Stroke(width = camara.tamanoEnPantalla(centro, 0.12f), cap = StrokeCap.Round, pathEffect = puntada))
         }
     }
 

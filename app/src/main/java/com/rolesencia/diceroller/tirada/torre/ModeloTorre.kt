@@ -42,6 +42,8 @@ data class PiezaVisible(
     val acabadoInterior: Acabado = Acabado.LISO,
     /** Color de las caras finas (el canto del cuero); null = el mismo de la pieza. */
     val colorCanto: Long? = null,
+    /** Tramo de una pared más larga: la costura sigue de largo, sin bajar por los costados. */
+    val costuraCorrida: Boolean = false,
     /** Aberturas (ventanas, puerta) en la cara que mira hacia [haciaAfuera]. */
     val aberturas: List<Abertura> = emptyList(),
     val haciaAfuera: Vec3 = Vec3(0f, 0f, 1f),

@@ -296,8 +296,8 @@ object ModelosTorre {
             paredForrada(Piezas.caja(5f, 0f, b.zb, 5.6f, h, b.zSalida)),
             PiezaVisible(
                 Piezas.caja(-5f, 6f, b.zFront, 5f, h, b.zSalida), miel, COSTURA, colorDetalle = costura, colorCanto = canto,
-                // Ventana de medio punto con ribete de cuero oscuro y doble pespunte dorado.
-                aberturas = listOf(Abertura.Ventana(-2.3f, 2.3f, 7.4f, 13.6f, arco = 2.3f, ribete = chocolate, costura = costura))
+                // Ventana de medio punto con ribete y doble pespunte, centrada: 0,9 cm entre su costura y la de la pared, arriba y abajo.
+                aberturas = listOf(Abertura.Ventana(-2.3f, 2.3f, 8.22f, 13.48f, arco = 2.3f, ribete = chocolate, costura = costura))
             ),
             PiezaVisible(Piezas.rampa(Vec3(-5f, 14f, b.zc), Vec3(1.5f, 10f, b.zc), 7f, Z, sup = Superficie.MESA, rest = 0.2f, fric = 0.3f), gamuza, GAMUZA),
             // Rampa de salida algo más resbaladiza: los dados salen con envión a la bandeja.
@@ -305,11 +305,12 @@ object ModelosTorre {
         )
         // Bandeja con laterales curvos: alturas que bajan hacia el frente, como la ola del modelo.
         val alturas = listOf(7f, 5.5f, 4f, 3f, 2.6f, 3.2f)
-        val tramo = (b.zFrente - b.zf) / alturas.size
+        // Los laterales terminan contra la pared del frente: si la pisan, sus cantos y costuras asoman en las esquinas.
+        val tramo = (b.zFrente - 0.7f - b.zf) / alturas.size
         alturas.forEachIndexed { k, alto ->
             val z0 = b.zf + k * tramo
-            piezas += pared(Piezas.caja(-b.w, 0f, z0, -b.w + 0.7f, alto, z0 + tramo + 0.01f))
-            piezas += pared(Piezas.caja(b.w - 0.7f, 0f, z0, b.w, alto, z0 + tramo + 0.01f))
+            piezas += pared(Piezas.caja(-b.w, 0f, z0, -b.w + 0.7f, alto, z0 + tramo)).copy(costuraCorrida = true)
+            piezas += pared(Piezas.caja(b.w - 0.7f, 0f, z0, b.w, alto, z0 + tramo)).copy(costuraCorrida = true)
         }
         piezas += pared(Piezas.caja(-b.w, 0f, b.zFrente - 0.7f, b.w, 2.6f, b.zFrente))
         piezas += pared(Piezas.caja(-b.w, 0f, b.zf, -5.6f, 7f, b.zf + 0.7f))
