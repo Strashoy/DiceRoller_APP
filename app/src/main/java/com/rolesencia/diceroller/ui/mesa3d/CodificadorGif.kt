@@ -77,8 +77,12 @@ class PaletaGif private constructor(val colores: IntArray) {
          * @param prioritarias colores que tienen que quedar bien representados aunque ocupen pocos píxeles
          * (los dados y su contorno, el texto): cada uno cuenta [PESO_PRIORITARIO] veces. Así la paleta se
          * reparte a propósito: una parte para lo que importa y el resto para el fondo.
+         * @param fijos colores que van exactos, cada uno en su lugar de la paleta: los fondos lisos. Promediados
+         * con sus vecinos se corrían, y el tramado los dejaba rayados.
          */
-        fun de(muestras: List<IntArray>, maximo: Int = MAXIMO, prioritarias: List<IntArray> = emptyList()): PaletaGif {
+        fun de(
+            muestras: List<IntArray>, maximo: Int = MAXIMO, prioritarias: List<IntArray> = emptyList(), fijos: List<Int> = emptyList()
+        ): PaletaGif {
             val cuenta = IntArray(32768)
             for (m in muestras) for (p in m) {
                 cuenta[((p shr 9) and 0x7C00) or ((p shr 6) and 0x3E0) or ((p shr 3) and 0x1F)]++
@@ -89,7 +93,7 @@ class PaletaGif private constructor(val colores: IntArray) {
             val presentes = (0 until 32768).filter { cuenta[it] > 0 }
             if (presentes.isEmpty()) return PaletaGif(intArrayOf(0))
             var cajas = listOf(presentes)
-            while (cajas.size < maximo) {
+            while (cajas.size < maximo - fijos.size) {
                 // Se parte la caja con el canal más extendido (entre las que tienen más de un color).
                 var elegida = -1
                 var canal = 0
@@ -130,7 +134,7 @@ class PaletaGif private constructor(val colores: IntArray) {
                 fun ocho(v: Long): Int { val cinco = (v / n).toInt(); return (cinco shl 3) or (cinco shr 2) }
                 (ocho(r) shl 16) or (ocho(g) shl 8) or ocho(b)
             }
-            return PaletaGif(colores)
+            return PaletaGif(colores + fijos.map { it and 0xFFFFFF })
         }
     }
 }

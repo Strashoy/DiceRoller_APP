@@ -156,7 +156,7 @@ object ModelosTorre {
             LuzPuntual(Vec3(x, 6.6f, b.zf + 0.3f), 0xFFFFA347L, alcance = 9f, intensidad = 1.15f, visible = true)
         }
         val ambiente = Ambiente(
-            fondoArriba = 0xFF1F4A36L, fondoAbajo = 0xFF07140EL,
+            fondoArriba = 0xFF1F4A36L, fondoAbajo = 0xFF07140EL, fondoLiso = 0xFF132F22L,
             ambiente = 0xFF6E6660L, luzPrincipal = 0xFFCDBCA8L,
             luces = velas + LuzPuntual(Vec3(0f, 16f, b.zFrente + 4f), 0xFFFFB463L, alcance = 22f, intensidad = 0.45f),
             resplandores = listOf(
@@ -261,7 +261,7 @@ object ModelosTorre {
             piezas += PiezaVisible(Piezas.segmento(c, lr, 3.2f, 0.9f, -(fi + CUARTO)), piedra, PIEDRA, colorDetalle = juntas, colorMusgo = musgo)
         }
         val ambiente = Ambiente(
-            fondoArriba = 0xFFA4A6B4L, fondoAbajo = 0xFF2E2840L,
+            fondoArriba = 0xFFA4A6B4L, fondoAbajo = 0xFF2E2840L, fondoLiso = 0xFF69677AL,
             ambiente = 0xFF66647AL, luzPrincipal = 0xFF9C9CAEL,
             luces = luces + listOf(
                 LuzPuntual(Vec3(-7.5f, 0.6f, b.zSalida + 3f), 0xFFB050FFL, alcance = 13f, intensidad = 1.1f),
@@ -401,7 +401,7 @@ object ModelosTorre {
             costuras += CosturaCuero.Pespunte(listOf(Vec3(-hasta, y, z), Vec3(hasta, y, z)), normal, costura, cuero)
         }
         val ambiente = Ambiente(
-            fondoArriba = 0xFF1C3160L, fondoAbajo = 0xFF070C1CL,
+            fondoArriba = 0xFF1C3160L, fondoAbajo = 0xFF070C1CL, fondoLiso = 0xFF111E3EL,
             ambiente = 0xFF6E6468L, luzPrincipal = 0xFFC4B6A8L,
             luces = listOf(
                 LuzPuntual(Vec3(-6.5f, 0.5f, b.zSalida + 3f), 0xFFFFC890L, alcance = 14f, intensidad = 0.96f),

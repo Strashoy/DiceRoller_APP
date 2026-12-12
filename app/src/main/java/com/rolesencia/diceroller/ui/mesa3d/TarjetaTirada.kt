@@ -3,10 +3,8 @@ package com.rolesencia.diceroller.ui.mesa3d
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Rect
-import android.graphics.Shader
 import android.graphics.Typeface
 import android.text.TextPaint
 import android.text.TextUtils
@@ -132,7 +130,7 @@ object TarjetaTirada {
     private fun tinta(pincel: TextPaint, texto: String) = Rect().also { pincel.getTextBounds(texto, 0, texto.length, it) }
 
     /**
-     * La franja de abajo, desde [y0]: la foto se funde con ella y una línea las separa. Con
+     * La franja de abajo, desde [y0]: una línea la separa de la foto. Con
      * [conResultado] lleva el total y el veredicto; sin él (mientras los dados todavía ruedan, en la
      * animación) sólo el renglón de la notación.
      */
@@ -140,10 +138,6 @@ object TarjetaTirada {
         val e = ancho / ANCHO.toFloat()
         val margen = 40f * e
         val alto = y0 + altoFranja(ancho)
-        val velo = Paint().apply {
-            shader = LinearGradient(0f, y0 - 90f * e, 0f, y0.toFloat(), Color.TRANSPARENT, AZUL_NOCHE, Shader.TileMode.CLAMP)
-        }
-        lienzo.drawRect(0f, y0 - 90f * e, ancho.toFloat(), y0.toFloat(), velo)
         lienzo.drawRect(0f, y0.toFloat(), ancho.toFloat(), alto.toFloat(), Paint().apply { color = AZUL_NOCHE })
         val linea = if (conResultado) datos.color else Color.argb(90, 255, 255, 240)
         lienzo.drawRect(0f, y0.toFloat(), ancho.toFloat(), y0 + 5f * e, Paint().apply { color = linea })

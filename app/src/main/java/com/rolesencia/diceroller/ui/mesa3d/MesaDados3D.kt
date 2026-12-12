@@ -24,17 +24,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import android.graphics.Rect
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.graphics.asAndroidBitmap
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.unit.IntRect
 import kotlinx.coroutines.flow.first
 import androidx.compose.ui.Modifier
@@ -178,12 +173,8 @@ fun MesaDados3D(
         else vistaResultado.animateTo(0f, tween(500, easing = FastOutSlowInEasing))
     }
 
-    // Foto del resultado. El lienzo se graba en una capa sólo mientras hay una foto pedida; cuando
-    // la cámara llega a la toma cenital se esperan dos cuadros (para que la capa tenga el encuadre
-    // final) y se copia a una imagen. Si el jugador vuelve a la vista general o tira de nuevo antes,
-    // no hay foto: quien la pidió sigue sin ella.
-    val capaFoto = rememberGraphicsLayer()
-    val fotoEnCurso by rememberUpdatedState(pedidoFoto)
+    // Imagen del resultado: se dibuja fuera de la pantalla cuando la cámara llega a la toma cenital. Si el
+    // jugador vuelve a la vista general o tira de nuevo antes, no hay imagen: quien la pidió sigue sin ella.
     val entregarAdjunto by rememberUpdatedState(onAdjunto)
     // Para la animación: las posiciones de los dados en los últimos segundos de la tirada. Guardar
     // una lista por cuadro no cuesta nada; el dibujo se rehace después, fuera de la pantalla.
@@ -223,11 +214,8 @@ fun MesaDados3D(
         }
         if (!cenital) return@LaunchedEffect
         snapshotFlow { vistaResultado.value }.first { it >= 0.999f }
-        withFrameNanos { }
-        withFrameNanos { }
         val area = IntRect(izq.toInt(), arr.toInt(), (tamano.width - der).toInt(), (tamano.height - aba).toInt())
         if (area.width < 64 || area.height < 64) return@LaunchedEffect
-        val foto = runCatching { capaFoto.toImageBitmap() }.getOrNull()
         val grabados = grabacion.toList()
         val finales = dibujo
         var animado = false
@@ -240,11 +228,12 @@ fun MesaDados3D(
             }.getOrNull()
             animado = gif != null
             // Sin animación (o si falló), la foto.
-            gif ?: foto?.let {
-                runCatching {
-                    TarjetaTirada.componer(it.asAndroidBitmap(), Rect(area.left, area.top, area.right, area.bottom), pedido.datos)
-                }.getOrNull()
-            }
+            gif ?: runCatching {
+                AnimacionTirada.foto(
+                    contexto, mesa, material, modelo, finales, destacados, acento,
+                    area.height.toFloat() / area.width, pedido.datos
+                )
+            }.getOrNull()
         }
         entregarAdjunto(pedido.clave, adjunto, animado)
     }
@@ -311,12 +300,6 @@ fun MesaDados3D(
                 .fillMaxSize()
                 .onSizeChanged { tamano = it }
                 .onGloballyPositioned { arribaEnVentana = it.positionInWindow().y }
-                .drawWithContent {
-                    if (fotoEnCurso != null) {
-                        capaFoto.record { this@drawWithContent.drawContent() }
-                        drawLayer(capaFoto)
-                    } else drawContent()
-                }
                 .pointerInput(Unit) {
                     // Se capturan los toques en la pasada inicial: la mesa se queda con el gesto
                     // y la página no se desplaza mientras se "agita" la mano sobre ella.
@@ -402,11 +385,13 @@ private fun mezcla(a: Vec3, b: Vec3, t: Float) = a + (b - a) * t
  *
  * @param t cuánto bajó la cámara hacia el resultado: 0 = vista general, 1 = toma cenital.
  * @param izq, arr, der, aba franjas del lienzo que tapa la interfaz (0 fuera de la pantalla).
+ * @param fondoLiso color único detrás de la mesa, sin degradado, halos ni viñeta (las imágenes para Discord);
+ *   null = el fondo de la pantalla.
  */
 internal fun DrawScope.dibujarMesa(
     mesa: ConfigMesa, material: MaterialMesa, escena: EscenaTorre?, dibujo: List<DadoVisual>,
     destacados: Set<Int>, pintor: PintorDados, acento: Color, t: Float,
-    izq: Float, arr: Float, der: Float, aba: Float
+    izq: Float, arr: Float, der: Float, aba: Float, fondoLiso: Color? = null
 ): Camara {
     val mx = mesa.ancho / 2f
     val mz = mesa.profundidad / 2f
@@ -435,10 +420,10 @@ internal fun DrawScope.dibujarMesa(
         else Camara(ojoGeneral, miraGeneral).also { it.ajustar(general, anchoUtil, altoUtil, margen = 6f, x0 = izq, y0 = arr) }
     }
     if (escena != null) {
-        dibujarConTorre(escena, camara, dibujo, destacados, pintor, vineta = 1f - t, acento = acento)
+        dibujarConTorre(escena, camara, dibujo, destacados, pintor, vineta = if (fondoLiso != null) 0f else 1f - t, acento = acento, fondoLiso = fondoLiso)
         return camara
     }
-    dibujarFondoBandeja(arr + altoUtil / 2f)
+    if (fondoLiso != null) drawRect(fondoLiso) else dibujarFondoBandeja(arr + altoUtil / 2f)
     dibujarBandeja(camara, mx, mz, material)
     val ordenados = dibujo.sortedByDescending { camara.profundidad(it.posicion) }
     ordenados.forEach { pintor.dibujarSombra(this, camara, it) }
@@ -565,9 +550,9 @@ private fun DrawScope.dibujarBandeja(camara: Camara, mx: Float, mz: Float, mater
  */
 private fun DrawScope.dibujarConTorre(
     escena: EscenaTorre, camara: Camara,
-    dados: List<DadoVisual>, destacados: Set<Int>, pintor: PintorDados, vineta: Float, acento: Color
+    dados: List<DadoVisual>, destacados: Set<Int>, pintor: PintorDados, vineta: Float, acento: Color, fondoLiso: Color?
 ) {
-    escena.dibujarFondoYPiso(this, camara)
+    escena.dibujarFondoYPiso(this, camara, fondoLiso)
     dados.forEach { pintor.dibujarSombra(this, camara, it) }
     val lista = escena.dibujables(camara) + dados.map { d ->
         // Un poco hacia la cámara: un dado apoyado se dibuja después de la baldosa sobre la que está.

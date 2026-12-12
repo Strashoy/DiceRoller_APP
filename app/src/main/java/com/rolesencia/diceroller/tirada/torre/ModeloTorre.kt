@@ -109,7 +109,9 @@ data class Ambiente(
     val resplandores: List<Resplandor> = emptyList(),
     val niebla: Long? = null,
     /** Brillo tenue que se ve a través de las aberturas (luz del interior). */
-    val brilloAberturas: Long = 0x00000000L
+    val brilloAberturas: Long = 0x00000000L,
+    /** Fondo de un solo color para las imágenes de Discord (la pantalla usa el degradado). */
+    val fondoLiso: Long = fondoAbajo
 )
 
 /**

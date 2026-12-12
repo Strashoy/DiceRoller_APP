@@ -110,6 +110,18 @@ class CodificadorGifTest {
         assertTrue("sin=${error(sin)} con=${error(con)}", error(con) < error(sin) * 0.7)
     }
 
+    @Test fun los_fondos_lisos_salen_exactos_y_sin_tramado() {
+        // Muchos colores y el de la franja con pocos píxeles: sin reservarle lugar salía rayado.
+        val azar = Random(3)
+        val ruido = IntArray(4000) { color(azar.nextInt(32), azar.nextInt(32), azar.nextInt(32)) }
+        val fijos = listOf(0xFF69677A.toInt(), 0xFF0D1B2A.toInt())
+        val paleta = PaletaGif.de(listOf(ruido), fijos = fijos)
+        assertTrue("${paleta.colores.size}", paleta.colores.size <= PaletaGif.MAXIMO)
+        for (f in fijos) for (y in 0 until 4) for (x in 0 until 4) {
+            assertEquals(f and 0xFFFFFF, paleta.colores[paleta.indice(f, x, y)])
+        }
+    }
+
     @Test fun un_cuadro_ruidoso_llena_la_tabla_y_sigue_bien() {
         // Ruido con muchos colores: obliga a pasar por códigos de 9 a 12 bits y a vaciar la tabla.
         val ancho = 160

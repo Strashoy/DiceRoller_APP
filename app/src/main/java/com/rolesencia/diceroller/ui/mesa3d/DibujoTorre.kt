@@ -619,11 +619,12 @@ class EscenaTorre(val modelo: ModeloTorre) {
         }
     }
 
-    /** Fondo con su degradado y resplandores, y el piso iluminado (va debajo de todo). */
-    fun dibujarFondoYPiso(scope: DrawScope, camara: Camara) = with(scope) {
+    /** Fondo con su degradado y resplandores (o de un solo color, [fondoLiso]), y el piso iluminado (va debajo de todo). */
+    fun dibujarFondoYPiso(scope: DrawScope, camara: Camara, fondoLiso: Color? = null) = with(scope) {
         val amb = modelo.ambiente
-        drawRect(Brush.verticalGradient(*paradas(listOf(Color(amb.fondoArriba), Color(amb.fondoAbajo)))))
-        for (r in amb.resplandores) {
+        if (fondoLiso != null) drawRect(fondoLiso)
+        else drawRect(Brush.verticalGradient(*paradas(listOf(Color(amb.fondoArriba), Color(amb.fondoAbajo)))))
+        if (fondoLiso == null) for (r in amb.resplandores) {
             val c = Offset(size.width * r.x, size.height * r.y)
             val radio = r.radio * max(size.width, size.height)
             drawCircle(radial(listOf(Color(r.color), Color.Transparent), c, radio), radio, c)

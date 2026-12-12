@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.rolesencia.diceroller.sensorial.MaterialMesa
@@ -32,6 +33,13 @@ object AnimacionTirada {
         val tramado: Boolean = true, val escalones: Int = 0, val paletaRepartida: Boolean = true, val supermuestreo: Int = 1
     )
     internal var ajustes = Ajustes()
+
+    /**
+     * Detrás de la mesa va un color liso, propio de cada torre (Lucas, 12/12): los degradados de la pantalla
+     * se veían a manchas en los 256 colores del GIF.
+     */
+    private fun fondoLiso(modelo: ModeloTorre?) = Color(modelo?.ambiente?.fondoLiso ?: FONDO_BANDEJA)
+    private const val FONDO_BANDEJA = 0xFF16202BL
 
     const val ANCHO = 400
     private const val CUADROS_POR_SEGUNDO = 12
@@ -79,7 +87,7 @@ object AnimacionTirada {
             alcance.draw(Density(1f), LayoutDirection.Ltr, lienzoCompose, Size(ancho.toFloat(), altoMesa.toFloat())) {
                 drawRect(Color(TarjetaTirada.AZUL_NOCHE))
                 // El resaltado de los dados que deciden aparece cuando la tirada terminó, como en pantalla.
-                val camara = dibujarMesa(mesa, material, escena, c.dados, if (c.t > 0f) destacados else emptySet(), pintor, acento, c.t, 0f, 0f, 0f, 0f)
+                val camara = dibujarMesa(mesa, material, escena, c.dados, if (c.t > 0f) destacados else emptySet(), pintor, acento, c.t, 0f, 0f, 0f, 0f, fondoLiso(modelo))
                 if (c.conResultado) camaraFinal = camara
             }
             TarjetaTirada.dibujarFirma(lienzo, ancho)
@@ -118,15 +126,14 @@ object AnimacionTirada {
                 grandes.filter { (it ushr 24) == 255 }.toIntArray()
             }
         } ?: emptyList()
-        val gif = CodificadorGif(ANCHO, alto, PaletaGif.de(muestras, prioritarias = prioritarias), ajustes.tramado)
+        val gif = CodificadorGif(ANCHO, alto, PaletaGif.de(muestras, prioritarias = prioritarias, fijos = listOf(fondoLiso(modelo).toArgb(), TarjetaTirada.AZUL_NOCHE)), ajustes.tramado)
         cuadros.forEach { gif.agregar(dibujar(it), it.centesimas) }
         return gif.terminar()
     }
 
     /**
-     * La foto del resultado dibujada fuera de la pantalla, con la cámara ya cenital: la misma tarjeta
-     * que sale de la captura de pantalla, pero sin esperar a que la cámara baje (12/12: con Discord se
-     * arma mientras los dados caen).
+     * La foto del resultado dibujada fuera de la pantalla, con la cámara ya cenital: no hay que esperar a
+     * que la cámara baje (12/12: con Discord se arma mientras los dados caen).
      */
     fun foto(
         contexto: Context, mesa: ConfigMesa, material: MaterialMesa, modelo: ModeloTorre?,
@@ -139,7 +146,7 @@ object AnimacionTirada {
         val imagen = ImageBitmap(ancho, alto)
         CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(imagen), Size(ancho.toFloat(), alto.toFloat())) {
             drawRect(Color(TarjetaTirada.AZUL_NOCHE))
-            dibujarMesa(mesa, material, escena, finales, destacados, pintor, acento, 1f, 0f, 0f, 0f, 0f)
+            dibujarMesa(mesa, material, escena, finales, destacados, pintor, acento, 1f, 0f, 0f, 0f, 0f, fondoLiso(modelo))
         }
         return TarjetaTirada.componer(imagen.asAndroidBitmap(), android.graphics.Rect(0, 0, ancho, alto), datos)
     }
