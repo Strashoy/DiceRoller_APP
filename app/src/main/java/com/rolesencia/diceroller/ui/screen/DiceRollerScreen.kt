@@ -91,6 +91,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -788,9 +792,14 @@ private fun BarraSuperior(
             }
         }
         // El historial ya no está acá: vive en la fila de atajos, al alcance del pulgar.
-        IconButton(onClick = onAjustes, enabled = !ocupado) {
-            Icon(painterResource(R.drawable.ic_ajustes), contentDescription = stringResource(R.string.ui_ajustes), tint = if (ocupado) Ivory.copy(alpha = 0.4f) else Ivory)
-        }
+        // Ajustes con el mismo vidrio y acento que sistema y torre (C3, Lucas 11/12): todo lo que se toca es parejo.
+        PildoraSuperior(
+            icono = R.drawable.ic_ajustes,
+            texto = null,
+            descripcion = stringResource(R.string.ui_ajustes),
+            habilitado = !ocupado,
+            onClick = onAjustes
+        )
     }
 }
 
@@ -820,20 +829,30 @@ private fun PildoraSuperior(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val acento = LocalAcento.current
     FilledTonalButton(
         onClick = onClick,
         enabled = habilitado,
         contentPadding = PaddingValues(horizontal = if (texto == null) 0.dp else 12.dp),
         colors = ButtonDefaults.filledTonalButtonColors(
-            containerColor = Color.Black.copy(alpha = 0.45f),
-            contentColor = Ivory
+            containerColor = VidrioControl,
+            contentColor = Ivory,
+            disabledContainerColor = VidrioControl.copy(alpha = 0.5f),
+            disabledContentColor = Ivory.copy(alpha = 0.4f)
         ),
+        // C3 (Lucas, 11/12): los controles llevan el borde y el ícono del acento de la torre.
+        border = BorderStroke(1.2.dp, acento.copy(alpha = if (habilitado) BORDE_CONTROL else 0.3f)),
         // TalkBack lee el nombre completo aunque en pantalla se vea el corto o sólo el ícono.
         modifier = modifier
             .then(if (texto == null) Modifier.size(48.dp) else Modifier.heightIn(min = 48.dp))
             .semantics { contentDescription = descripcion }
     ) {
-        Icon(painterResource(icono), contentDescription = null, modifier = Modifier.size(if (texto == null) 22.dp else 18.dp))
+        Icon(
+            painterResource(icono),
+            contentDescription = null,
+            tint = if (habilitado) acento else acento.copy(alpha = 0.4f),
+            modifier = Modifier.size(if (texto == null) 22.dp else 18.dp)
+        )
         if (texto != null) {
             Spacer(Modifier.width(8.dp))
             Text(texto, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
@@ -950,20 +969,24 @@ private fun BotonSecundario(
     destacado: String? = null,
     contador: Int = 0
 ) {
+    val acento = LocalAcento.current
     FilledTonalButton(
         onClick = onClick,
         enabled = habilitado,
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(16.dp),
         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
         colors = ButtonDefaults.filledTonalButtonColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f),
-            contentColor = Ivory
+            containerColor = VidrioControl,
+            contentColor = Ivory,
+            disabledContainerColor = VidrioControl.copy(alpha = 0.5f),
+            disabledContentColor = Ivory.copy(alpha = 0.4f)
         ),
+        border = BorderStroke(1.2.dp, acento.copy(alpha = if (habilitado) BORDE_CONTROL else 0.3f)),
         modifier = modifier.height(64.dp).semantics { contentDescription = descripcion }
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             if (destacado != null) {
-                Text(destacado, fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                Text(destacado, fontSize = 22.sp, lineHeight = 26.sp, fontWeight = FontWeight.Black, maxLines = 1)
             } else {
                 BadgedBox(
                     badge = {
@@ -973,10 +996,26 @@ private fun BotonSecundario(
                     }
                 ) { Icon(painterResource(icono), contentDescription = null, modifier = Modifier.size(22.dp)) }
             }
-            Text(texto, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            // Rótulo de instrumento (C3): mayúsculas espaciadas en el acento, distinto del valor de arriba.
+            Text(
+                texto.uppercase(),
+                color = if (habilitado) acento else acento.copy(alpha = 0.4f),
+                fontSize = 11.sp,
+                letterSpacing = 1.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
+            )
         }
     }
 }
+
+/** Fondo de los controles: vidrio oscuro que se lee sobre cualquier torre. */
+private val VidrioControl = Color(0xFF080A0E).copy(alpha = 0.8f)
+
+/** Opacidad del borde de acento de los controles (1,2 dp). */
+private const val BORDE_CONTROL = 0.78f
 
 private fun conSignoTirada(n: Int) = if (n >= 0) "+$n" else "−${-n}"
 
@@ -1020,13 +1059,14 @@ private fun Marcador(state: DiceRollerUiState, hayTorre: Boolean) {
         modifier = Modifier
             .fillMaxWidth()
             .height(ALTO_MARCADOR)
-            .padding(horizontal = 16.dp)
             .semantics { liveRegion = LiveRegionMode.Polite }
     ) { c ->
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            // Placa oscura: la cámara cenital pone piedra de tono medio justo detrás del texto, y sin
-            // ella el contraste depende de la escena (se midió 1,15:1 para "Fallo" sobre el castillo).
-            Surface(shape = RoundedCornerShape(18.dp), color = Color.Black.copy(alpha = 0.62f), contentColor = Ivory) {
+            // Banda de lado a lado (Lucas, 11/12): el resultado no usa el lenguaje de los botones (ni
+            // contorno cerrado ni borde del acento). Detrás del texto es oscura y pareja, porque la cámara
+            // cenital pone piedra de tono medio justo ahí (sin placa se midió 1,15:1 para "Fallo" sobre el
+            // castillo); desde el borde del texto se desvanece hasta los costados, con filos del nivel.
+            BandaResultado(color = c.colorTitulo) {
                 Column(
                     Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -1082,6 +1122,53 @@ private fun Marcador(state: DiceRollerUiState, hayTorre: Boolean) {
             }
         }
     }
+}
+
+/**
+ * Banda del marcador: pareja en el ancho de [content] (lo que antes ocupaba la placa) y desde ahí se
+ * desvanece con una curva suave hasta los bordes de la pantalla. Arriba y abajo lleva un filo de 1,5 dp
+ * del [color] del nivel, que se desvanece igual.
+ */
+@Composable
+private fun BandaResultado(color: Color, content: @Composable () -> Unit) {
+    var anchoNucleo by remember { mutableIntStateOf(0) }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .drawBehind {
+                if (anchoNucleo == 0) return@drawBehind
+                val paradas = perfilBanda(size.width, anchoNucleo.toFloat())
+                fun brocha(c: Color) = Brush.horizontalGradient(*paradas.map { (x, a) -> x to c.copy(alpha = c.alpha * a) }.toTypedArray())
+                drawRect(brocha(FondoBanda))
+                val filo = FILO_BANDA.toPx()
+                val brochaFilo = brocha(color.copy(alpha = 0.92f))
+                drawRect(brochaFilo, size = Size(size.width, filo))
+                drawRect(brochaFilo, topLeft = Offset(0f, size.height - filo), size = Size(size.width, filo))
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Box(Modifier.onSizeChanged { anchoNucleo = it.width }) { content() }
+    }
+}
+
+/** Fondo de la banda: el mismo vidrio oscuro de los controles, un poco más denso. */
+private val FondoBanda = Color(0xFF06080C).copy(alpha = 0.8f)
+
+/** Grosor del filo de la banda (Lucas eligió el medio entre 0,75, 1,5 y 3 dp, 11/12). */
+private val FILO_BANDA = 1.5.dp
+
+/**
+ * Paradas (posición 0..1, opacidad) de la banda: 1 dentro del núcleo centrado de [nucleo] px y, afuera,
+ * una curva suave (smoothstep) hasta 0 en cada borde de un ancho total de [ancho] px.
+ */
+internal fun perfilBanda(ancho: Float, nucleo: Float, pasos: Int = 8): List<Pair<Float, Float>> {
+    val a = ((ancho - nucleo) / 2f / ancho).coerceIn(0f, 0.5f)
+    val izquierda = (0..pasos).map { i ->
+        val t = i / pasos.toFloat()
+        (a * t) to t * t * (3 - 2 * t)
+    }
+    val derecha = izquierda.reversed().map { (x, o) -> (1f - x) to o }
+    return izquierda + derecha
 }
 
 /** Lo que se escribe sobre la foto de la tirada: lo mismo que muestra el marcador. */

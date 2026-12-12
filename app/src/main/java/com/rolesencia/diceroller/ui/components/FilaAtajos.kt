@@ -186,11 +186,12 @@ fun FilaAtajos(
                 Box(
                     Modifier
                         .size(width = 40.dp, height = 32.dp)
-                        .background(Color.Black.copy(alpha = if (activo) 0.5f else 0.3f), RoundedCornerShape(8.dp))
-                        .border(BorderStroke(1.dp, Ivory.copy(alpha = if (activo) 0.25f else 0.12f)), RoundedCornerShape(8.dp)),
+                        .background(Color(0xFF080A0E).copy(alpha = if (activo) 0.85f else 0.45f), RoundedCornerShape(8.dp))
+                        // C3 (11/12): borde y signo del acento, como el resto de los controles.
+                        .border(BorderStroke(1.dp, acento.copy(alpha = if (activo) 0.78f else 0.25f)), RoundedCornerShape(8.dp)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("↻", color = Ivory.copy(alpha = if (activo) 0.9f else 0.35f), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text("↻", color = acento.copy(alpha = if (activo) 1f else 0.35f), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
