@@ -1,5 +1,8 @@
 package com.rolesencia.diceroller.ui.viewmodel
 
+import com.rolesencia.diceroller.domain.historial.Alternar
+import com.rolesencia.diceroller.domain.historial.MesaArmada
+import com.rolesencia.diceroller.domain.historial.MemoriaAlternar
 import androidx.annotation.StringRes
 import com.rolesencia.diceroller.R
 import com.rolesencia.pro.dominio.AvisoTienda
@@ -136,6 +139,8 @@ data class DiceRollerUiState(
     // Historial (más reciente primero) y tiradas frecuentes guardadas con nombre
     val historial: List<EntradaHistorial> = emptyList(),
     val tiradasGuardadas: List<TiradaGuardada> = emptyList(),
+    /** Lo que recuerda el botón ↻ (no se guarda: vale mientras la app está abierta). */
+    val memoriaAlternar: MemoriaAlternar? = null,
 
     // Discord: publicar cada tirada en el canal de la mesa
     val discord: ConfigDiscord = ConfigDiscord(),
@@ -166,6 +171,11 @@ data class DiceRollerUiState(
      * La skin que se ve en la solapa y en los dados inactivos del carrusel: la misma con la que
      * entrarían a la mesa. La normal, salvo con "Agregar como especial" prendido.
      */
+    val mesaArmada: MesaArmada get() = MesaArmada(sistema.id, pool, parametros)
+
+    /** Adónde lleva el botón ↻, o null si no hay otra tirada del mismo sistema. */
+    val destinoAlternar: MesaArmada? get() = Alternar.destino(historial, mesaArmada, memoriaAlternar)
+
     val skinParaAgregar: SkinDado get() = skinPara(if (especialSiguiente) RolDado.ESPECIAL else RolDado.NORMAL)
 
     companion object {

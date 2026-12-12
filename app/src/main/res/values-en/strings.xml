@@ -99,6 +99,7 @@
     <string name="ui_guardar_mesa_actual">Save the current table: %1$s</string>
     <string name="ui_ejemplo_nombre_guardada">E.g.: Longsword</string>
     <string name="ui_guardar">Save</string>
+    <string name="ui_alternar">Back to the previous roll</string>
     <string name="ui_guardada_x">Saved: %1$s</string>
     <string name="ui_guardadas_vacio_titulo">No saved rolls</string>
     <string name="ui_guardadas_vacio_texto">Save the ones you always repeat: your sword attack, a damage roll, initiative</string>

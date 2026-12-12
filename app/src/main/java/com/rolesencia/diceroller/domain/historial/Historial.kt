@@ -136,32 +136,35 @@ object Ventaja {
  * revés): se alternan con un toque, sin guardar nada.
  */
 object Atajos {
-    const val MAX_RECIENTES = 2
-
     /** Dos tiradas son "la misma" si coinciden el sistema, los dados y los parámetros. */
     internal fun clave(sistemaId: String, pool: List<DadoEnMesa>, parametros: ParametrosTirada): String =
         sistemaId + "|" + pool.map { "${it.tipo.name}${it.rol.ordinal}" }.sorted().joinToString(",") + "|" + parametros
 
-    /**
-     * 11/12: ya no se muestra en la mesa (Lucas sacó los atajos ↻). Queda, con sus tests, para la idea
-     * pendiente de alternar entre dos tiradas de forma más clara.
-     */
-    fun recientes(
-        historial: List<EntradaHistorial>,
-        guardadas: List<TiradaGuardada>,
-        sistemaActual: String,
-        poolActual: List<DadoEnMesa>,
-        parametrosActuales: ParametrosTirada,
-        maximo: Int = MAX_RECIENTES
-    ): List<EntradaHistorial> {
-        // No se repite lo que ya está a un toque: la mesa actual (LANZAR) y las guardadas (su atajo).
-        val vistas = HashSet<String>()
-        vistas += clave(sistemaActual, poolActual, parametrosActuales)
-        guardadas.forEach { vistas += clave(it.sistemaId, it.pool, it.parametros) }
-        return historial.asSequence()
-            .filter { it.pool.isNotEmpty() && vistas.add(clave(it.sistemaId, it.pool, it.parametros)) }
-            .take(maximo)
-            .toList()
+}
+
+/** Una mesa armada: sistema, dados y parámetros. Lo que el botón ↻ deja puesto. */
+data class MesaArmada(val sistemaId: String, val pool: List<DadoEnMesa>, val parametros: ParametrosTirada) {
+    internal val clave get() = Atajos.clave(sistemaId, pool, parametros)
+}
+
+/** Lo que recuerda el botón ↻ después de tocarlo: qué cargó y qué había antes. */
+data class MemoriaAlternar(val cargada: MesaArmada, val antes: MesaArmada)
+
+/**
+ * Botón ↻ de la mesa (idea de Lucas, 11/12): alterna entre dos tiradas sin guardarlas, por ejemplo el
+ * ataque y el daño. Carga los dados sin lanzar.
+ * - Si lo que está en la mesa es lo que ↻ acaba de cargar, vuelve a lo que había antes (aunque no se
+ *   haya tirado nunca): tocar dos veces deja todo como estaba.
+ * - Si no, carga la última tirada del historial que sea distinta de la mesa, **del mismo sistema** (cambiar
+ *   de sistema con un toque desorienta; decisión de Lucas). Las guardadas cuentan como cualquier tirada.
+ * Devuelve null si no hay adónde ir: el botón se ve apagado.
+ */
+object Alternar {
+    fun destino(historial: List<EntradaHistorial>, actual: MesaArmada, memoria: MemoriaAlternar?): MesaArmada? {
+        if (memoria != null && memoria.cargada.clave == actual.clave && memoria.antes.clave != actual.clave) return memoria.antes
+        return historial.firstOrNull {
+            it.sistemaId == actual.sistemaId && it.pool.isNotEmpty() && Atajos.clave(it.sistemaId, it.pool, it.parametros) != actual.clave
+        }?.let { MesaArmada(it.sistemaId, it.pool, it.parametros) }
     }
 }
 

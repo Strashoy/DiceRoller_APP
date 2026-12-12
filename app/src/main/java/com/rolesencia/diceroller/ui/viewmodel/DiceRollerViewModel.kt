@@ -541,6 +541,17 @@ class DiceRollerViewModel(
         )
     }
 
+    /** Botón ↻: alterna con la tirada anterior sin lanzar (ver [com.rolesencia.diceroller.domain.historial.Alternar]). */
+    fun alternarTirada(): Boolean {
+        if (ocupado) return false
+        val estado = _uiState.value
+        val destino = estado.destinoAlternar ?: return false
+        val antes = estado.mesaArmada
+        cargar(destino.sistemaId, destino.pool, destino.parametros)
+        _uiState.update { it.copy(memoriaAlternar = com.rolesencia.diceroller.domain.historial.MemoriaAlternar(it.mesaArmada, antes)) }
+        return true
+    }
+
     /** "Otra vez": repite una tirada del historial tal cual (D&D Beyond, Roll20). */
     fun repetir(entrada: EntradaHistorial): Boolean {
         if (ocupado || entrada.pool.isEmpty()) return false

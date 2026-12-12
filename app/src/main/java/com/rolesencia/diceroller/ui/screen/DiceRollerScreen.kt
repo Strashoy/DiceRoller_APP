@@ -459,6 +459,8 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                 resaltarHistorial = IndicioHistorial.resaltar(state.historialDescubierto, state.historial.size),
                 onGuardar = { pestanaHistorial = 1; hoja = Hoja.HISTORIAL },
                 onLanzarGuardada = { FeedbackTactil.clickBoton(vista); viewModel.lanzarGuardada(it) },
+                puedeAlternar = state.destinoAlternar != null,
+                onAlternar = { FeedbackTactil.clickBoton(vista); viewModel.alternarTirada() },
                 modifier = Modifier.alpha(opacidadControles)
             )
             // Fila de dados: tocar suma uno, mantener quita uno (y se puede deshacer).

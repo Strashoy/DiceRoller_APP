@@ -1,5 +1,7 @@
 package com.rolesencia.diceroller.ui.components
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import com.rolesencia.diceroller.ui.texto.notacionVisible
 import androidx.compose.ui.res.stringResource
 import android.widget.Toast
@@ -66,6 +68,7 @@ import com.rolesencia.diceroller.ui.theme.LocalAcento
  *
  * - **Historial** siempre primero y en el mismo lugar (antes era un ícono arriba de todo).
  * - Las **tiradas guardadas** ("Espada larga"): tocar una la carga y la lanza.
+ * - El botón **↻**: alterna con la tirada anterior del mismo sistema, sin lanzar.
  * - Si todavía no hay ninguna guardada, un atajo que lleva a guardar la mesa actual.
  *
  * Tocar un atajo lanza de inmediato, igual que "Otra vez" y "Lanzar" en la hoja del historial.
@@ -81,6 +84,9 @@ fun FilaAtajos(
     resaltarHistorial: Boolean,
     onGuardar: () -> Unit,
     onLanzarGuardada: (TiradaGuardada) -> Unit,
+    /** Botón ↻: hay otra tirada del mismo sistema a la que volver. */
+    puedeAlternar: Boolean,
+    onAlternar: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val estadoFila = rememberLazyListState()
@@ -163,6 +169,31 @@ fun FilaAtajos(
                 }
             )
         }
+        // ↻ (11/12): alterna con la tirada anterior, sin lanzar. Va segundo para que nunca se vaya de
+        // pantalla aunque haya muchas guardadas.
+        item(key = "alternar") {
+            val activo = habilitado && puedeAlternar
+            val descAlternar = stringResource(R.string.ui_alternar)
+            // 40 dp de ancho (no 48): con 48 no entraban Historial, ↻ y Guardar en 320 dp. La zona táctil
+            // es de 40 × 48: la caja ocupa todo el alto de la fila y el dibujo es de 32.
+            Box(
+                Modifier
+                    .size(width = 40.dp, height = ALTO_ATAJOS)
+                    .clickable(enabled = activo, onClick = onAlternar)
+                    .semantics { contentDescription = descAlternar },
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    Modifier
+                        .size(width = 40.dp, height = 32.dp)
+                        .background(Color.Black.copy(alpha = if (activo) 0.5f else 0.3f), RoundedCornerShape(8.dp))
+                        .border(BorderStroke(1.dp, Ivory.copy(alpha = if (activo) 0.25f else 0.12f)), RoundedCornerShape(8.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("↻", color = Ivory.copy(alpha = if (activo) 0.9f else 0.35f), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
         // Las guardadas llevan el borde del acento del ambiente: son "las mías".
         items(guardadas, key = { "g:" + it.nombre }) { tirada ->
             ChipGuardada(tirada.nombre, habilitado, acento, onClick = { onLanzarGuardada(tirada) })
@@ -178,13 +209,14 @@ fun FilaAtajos(
             color = Color.Black.copy(alpha = if (habilitado) 0.5f else 0.3f),
             border = BorderStroke(1.dp, acento.copy(alpha = if (habilitado) 0.7f else 0.25f)),
             modifier = Modifier
-                // 8 dp de aire a la izquierda: el atajo que se corta al deslizar no queda pegado.
+                // 8 dp de aire a la izquierda, igual que entre atajos. Relleno interno de 8 (no 12): si no,
+                // Historial, ↻ y Guardar no entraban juntos en 320 dp (11/12).
                 .padding(start = 8.dp, end = 16.dp)
                 .minimumInteractiveComponentSize()
                 .height(32.dp)
                 .semantics { contentDescription = descGuardar }
         ) {
-            Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("★", color = if (habilitado) acento else Ivory.copy(alpha = 0.45f), fontSize = 15.sp)
                 Text(
                     stringResource(R.string.ui_guardar),

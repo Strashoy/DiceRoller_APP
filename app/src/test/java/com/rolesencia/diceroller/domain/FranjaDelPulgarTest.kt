@@ -5,7 +5,6 @@ import com.rolesencia.diceroller.domain.dados.ResultadoDado
 import com.rolesencia.diceroller.domain.dados.RolDado
 import com.rolesencia.diceroller.domain.dados.TipoDado
 import com.rolesencia.diceroller.domain.dados.ordenParaElegir
-import com.rolesencia.diceroller.domain.historial.Atajos
 import com.rolesencia.diceroller.domain.historial.EntradaHistorial
 import com.rolesencia.diceroller.domain.historial.Notacion
 import com.rolesencia.diceroller.domain.historial.TiradaGuardada
@@ -108,48 +107,5 @@ class FranjaDelPulgarTest {
                 assertTrue(texto, texto.length <= 9)
             }
         }
-    }
-
-    // --- Los atajos ---
-
-    private val ataque = pool(TipoDado.D20)
-    private val danio = pool(TipoDado.D8)
-    private val mas5 = ParametrosTirada(modificador = 5)
-    private val mas3 = ParametrosTirada(modificador = 3)
-
-    @Test fun despues_del_danio_el_atajo_es_el_ataque() {
-        // Se tiró ataque y después daño; el daño quedó en la mesa.
-        val historial = listOf(entrada(2, "d20", danio, mas3), entrada(1, "d20", ataque, mas5))
-        val atajos = Atajos.recientes(historial, emptyList(), "d20", danio, mas3)
-        assertEquals(listOf(1L), atajos.map { it.instante })
-        // Se toca el atajo: ahora el ataque está en la mesa y el atajo que queda es el daño.
-        val despues = listOf(entrada(3, "d20", ataque, mas5)) + historial
-        assertEquals(listOf(2L), Atajos.recientes(despues, emptyList(), "d20", ataque, mas5).map { it.instante })
-    }
-
-    @Test fun no_repite_tiradas_iguales_ni_las_que_ya_estan_guardadas() {
-        val fuego = pool(TipoDado.D6, TipoDado.D6, TipoDado.D6)
-        val historial = listOf(
-            entrada(5, "d20", ataque, mas5),
-            entrada(4, "d20", ataque, mas5),                    // igual a la anterior
-            entrada(3, "suma", fuego),                          // está guardada como "Bola de fuego"
-            entrada(2, "d20", danio, mas3),
-            entrada(1, "d20", ataque, ParametrosTirada(5, null, Conservar.MAYOR))   // con ventaja: es otra
-        )
-        val guardadas = listOf(TiradaGuardada("Bola de fuego", "suma", fuego.reversed(), ParametrosTirada()))
-        val atajos = Atajos.recientes(historial, guardadas, "suma", pool(TipoDado.D4), ParametrosTirada(), maximo = 5)
-        assertEquals(listOf(5L, 2L, 1L), atajos.map { it.instante })
-        assertEquals(2, Atajos.recientes(historial, guardadas, "suma", pool(TipoDado.D4), ParametrosTirada()).size)
-    }
-
-    @Test fun un_dado_especial_no_es_lo_mismo_que_uno_normal() {
-        val hambre = listOf(DadoEnMesa(0, TipoDado.D10), DadoEnMesa(1, TipoDado.D10, RolDado.ESPECIAL))
-        val normales = pool(TipoDado.D10, TipoDado.D10)
-        val atajos = Atajos.recientes(listOf(entrada(1, "v5", hambre)), emptyList(), "v5", normales, ParametrosTirada())
-        assertEquals(1, atajos.size)
-    }
-
-    @Test fun sin_historial_no_hay_atajos() {
-        assertTrue(Atajos.recientes(emptyList(), emptyList(), "suma", ataque, ParametrosTirada()).isEmpty())
     }
 }
