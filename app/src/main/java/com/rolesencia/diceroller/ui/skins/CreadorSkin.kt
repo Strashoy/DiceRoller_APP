@@ -8,6 +8,7 @@ import com.rolesencia.diceroller.R
 import com.rolesencia.diceroller.domain.apariencia.MuestrasEstilo
 import androidx.compose.material3.TextButton
 import com.rolesencia.pro.ui.Candado
+import com.rolesencia.pro.ui.margenDeColumna
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import com.rolesencia.diceroller.domain.apariencia.ColoresPropios
@@ -197,9 +198,10 @@ fun CreadorSkin(
     val paginas = rememberPagerState { pestanas.size }
     val contraste = ColorArgb.contraste(cuerpo, tinta)
 
+    val margen = margenDeColumna()
     Dialog(onDismissRequest = onCerrar, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Column(Modifier.safeDrawingPadding().fillMaxSize()) {
+            Column(Modifier.safeDrawingPadding().padding(horizontal = margen).fillMaxSize()) {
                 // Arriba, fijo: el nombre y el dado. Al cambiar de pestaña o scrollear, el dado no se va (29/11).
                 Column(
                     Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),

@@ -7,6 +7,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
+    <!-- `portrait` hace que Play exija pantalla vertical y deje afuera tablets: acá se usa, no se exige. -->
+    <uses-feature android:name="android.hardware.screen.portrait" android:required="false" />
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -23,7 +26,8 @@
             android:screenOrientation="portrait"
             android:theme="@style/Theme.App.Starting"
             android:windowSoftInputMode="adjustResize">
-            <!-- Solo vertical (Lucas, 11/12): no hay diseño horizontal. -->
+            <!-- Solo vertical (Lucas, 11/12): no hay diseño horizontal. Las tablets con Android 16 o más
+                 nuevo lo ignoran: ahí los controles van en una columna (pro/ui/ColumnaVertical.kt). -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 

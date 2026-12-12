@@ -14,6 +14,7 @@ import com.rolesencia.diceroller.ui.components.ofertaDadoDice
 import com.rolesencia.pro.ui.Candado
 import com.rolesencia.pro.ui.HojaVentaPro
 import com.rolesencia.pro.ui.BarraProbador
+import com.rolesencia.pro.ui.margenDeColumna
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.activity.compose.BackHandler
@@ -319,7 +320,9 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
     // `safeDrawing` (que lo incluye) la barra inferior crecía con el teclado, a la mesa no le quedaba
     // alto y la app se cerraba al tocar el campo del webhook.
     val margenesBarras = WindowInsets.systemBars.union(WindowInsets.displayCutout)
-    val areaUtil = with(densidad) { PaddingValues(top = altoSuperior.toDp(), bottom = altoInferior.toDp()) }
+    // En tablets y plegables abiertos los controles van en una columna centrada; la mesa sigue a sangre.
+    val margen = margenDeColumna()
+    val areaUtil = with(densidad) { PaddingValues(start = margen, end = margen, top = altoSuperior.toDp(), bottom = altoInferior.toDp()) }
 
     // Mientras ruedan los dados la interfaz se aparta: lo único que importa es la tirada.
     // Se apartan despacio y vuelven rápido (150 ms) para que no parezca un parpadeo.
@@ -423,6 +426,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                 .onSizeChanged { altoSuperior = it.height }
                 .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.65f), Color.Transparent)))
                 .windowInsetsPadding(margenesBarras.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                .padding(horizontal = margen)
         ) {
             BarraSuperior(
                 state = state,
@@ -456,6 +460,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                 .onSizeChanged { altoInferior = it.height }
                 .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f))))
                 .windowInsetsPadding(margenesBarras.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                .padding(horizontal = margen)
                 .padding(bottom = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -617,6 +622,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                 },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
+                    .padding(horizontal = margen)
                     .heightIn(min = with(densidad) { altoInferior.toDp() })
             )
         }
