@@ -144,7 +144,6 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.platform.LocalConfiguration
-import com.rolesencia.diceroller.domain.historial.Atajos
 import com.rolesencia.diceroller.domain.reglas.Veredicto
 import com.rolesencia.diceroller.domain.reglas.totalFueraDelTitulo
 import com.rolesencia.diceroller.ui.components.FilaAtajos
@@ -450,19 +449,16 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                 .padding(bottom = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Atajos: historial, tiradas guardadas y las últimas tiradas distintas, a un toque.
+            // Atajos: historial y tiradas guardadas, a un toque. Los de tiradas recientes (↻) se sacaron el
+            // 11/12 (Lucas): confundían (F14) y en 320 dp no entraban junto a "★ Guardar".
             FilaAtajos(
                 guardadas = state.tiradasGuardadas,
-                recientes = remember(state.historial, state.tiradasGuardadas, state.sistema, state.pool, state.parametros) {
-                    Atajos.recientes(state.historial, state.tiradasGuardadas, state.sistema.id, state.pool, state.parametros)
-                },
                 habilitado = !ocupado,
                 onHistorial = { pestanaHistorial = 0; hoja = Hoja.HISTORIAL; viewModel.marcarHistorialDescubierto() },
                 tiradasEnHistorial = state.historial.size,
                 resaltarHistorial = IndicioHistorial.resaltar(state.historialDescubierto, state.historial.size),
                 onGuardar = { pestanaHistorial = 1; hoja = Hoja.HISTORIAL },
                 onLanzarGuardada = { FeedbackTactil.clickBoton(vista); viewModel.lanzarGuardada(it) },
-                onRepetir = { FeedbackTactil.clickBoton(vista); viewModel.repetir(it) },
                 modifier = Modifier.alpha(opacidadControles)
             )
             // Fila de dados: tocar suma uno, mantener quita uno (y se puede deshacer).

@@ -142,6 +142,10 @@ object Atajos {
     internal fun clave(sistemaId: String, pool: List<DadoEnMesa>, parametros: ParametrosTirada): String =
         sistemaId + "|" + pool.map { "${it.tipo.name}${it.rol.ordinal}" }.sorted().joinToString(",") + "|" + parametros
 
+    /**
+     * 11/12: ya no se muestra en la mesa (Lucas sacó los atajos ↻). Queda, con sus tests, para la idea
+     * pendiente de alternar entre dos tiradas de forma más clara.
+     */
     fun recientes(
         historial: List<EntradaHistorial>,
         guardadas: List<TiradaGuardada>,

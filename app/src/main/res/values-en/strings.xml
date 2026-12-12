@@ -105,7 +105,6 @@
     <string name="ui_lanzar">Roll</string>
     <string name="ui_borrar_x">Delete %1$s</string>
     <string name="ui_lanzar_x">Roll %1$s</string>
-    <string name="ui_repetir_x">Repeat %1$s</string>
     <string name="ui_guardar_esta_tirada">Save this roll</string>
     <string name="ui_sistema_de_juego">Game system</string>
     <string name="ui_reiniciar_mesa">Reset the table: back to the system\'s suggested roll</string>
@@ -354,7 +353,6 @@
     <string name="ui_detalle_con_objetivo">%1$s · %2$s %3$d</string>
 
     <!-- Feedback 02/12: qué son los atajos ↻ -->
-    <string name="ui_atajos_recientes_explicacion">The ↻ shortcuts are your latest unsaved rolls: repeat them with one tap</string>
 
     <!-- Tanda 3: sistemas de suma, Percentil y Dado Legendario -->
     <string name="sistema_suma">Free sum</string>

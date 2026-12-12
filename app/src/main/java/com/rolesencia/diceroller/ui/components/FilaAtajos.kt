@@ -30,7 +30,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.sp
 import com.rolesencia.diceroller.domain.historial.IndicioHistorial
@@ -57,7 +56,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.rolesencia.diceroller.R
-import com.rolesencia.diceroller.domain.historial.EntradaHistorial
 import com.rolesencia.diceroller.domain.historial.TiradaGuardada
 import com.rolesencia.diceroller.ui.theme.Ivory
 import com.rolesencia.diceroller.ui.theme.LocalAcento
@@ -68,8 +66,6 @@ import com.rolesencia.diceroller.ui.theme.LocalAcento
  *
  * - **Historial** siempre primero y en el mismo lugar (antes era un ícono arriba de todo).
  * - Las **tiradas guardadas** ("Espada larga"): tocar una la carga y la lanza.
- * - Las últimas **tiradas distintas** de la que está en la mesa, con su notación: sirven para alternar
- *   ataque y daño sin guardar nada.
  * - Si todavía no hay ninguna guardada, un atajo que lleva a guardar la mesa actual.
  *
  * Tocar un atajo lanza de inmediato, igual que "Otra vez" y "Lanzar" en la hoja del historial.
@@ -77,7 +73,6 @@ import com.rolesencia.diceroller.ui.theme.LocalAcento
 @Composable
 fun FilaAtajos(
     guardadas: List<TiradaGuardada>,
-    recientes: List<EntradaHistorial>,
     habilitado: Boolean,
     onHistorial: () -> Unit,
     /** Cuántas tiradas hay en el historial (el contador del chip). */
@@ -86,7 +81,6 @@ fun FilaAtajos(
     resaltarHistorial: Boolean,
     onGuardar: () -> Unit,
     onLanzarGuardada: (TiradaGuardada) -> Unit,
-    onRepetir: (EntradaHistorial) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val estadoFila = rememberLazyListState()
@@ -173,22 +167,8 @@ fun FilaAtajos(
         items(guardadas, key = { "g:" + it.nombre }) { tirada ->
             ChipGuardada(tirada.nombre, habilitado, acento, onClick = { onLanzarGuardada(tirada) })
         }
-        items(recientes, key = { "r:" + it.instante }) { entrada ->
-            val notacionEntrada = entrada.notacionVisible()
-            val descRepetir = stringResource(R.string.ui_repetir_x, notacionEntrada)
-            AssistChip(
-                onClick = { onRepetir(entrada) },
-                enabled = habilitado,
-                label = { Text(notacionEntrada, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                leadingIcon = { Text("↻", color = Ivory.copy(alpha = if (habilitado) 0.9f else 0.45f)) },
-                colors = colores,
-                border = AssistChipDefaults.assistChipBorder(habilitado, borderColor = Ivory.copy(alpha = 0.25f)),
-                modifier = Modifier.widthIn(max = 168.dp).semantics { contentDescription = descRepetir }
-            )
-        }
     }
         val descGuardar = stringResource(R.string.ui_guardar_esta_tirada)
-        val angosta = LocalConfiguration.current.screenWidthDp < 380
         // "★ Guardar": siempre visible, borde del acento como las guardadas. Con texto desde el 03/12:
         // la ★ sola no se entendía (NN/g: los íconos llevan etiqueta visible). 48 dp de zona táctil.
         Surface(
@@ -206,9 +186,7 @@ fun FilaAtajos(
         ) {
             Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("★", color = if (habilitado) acento else Ivory.copy(alpha = 0.45f), fontSize = 15.sp)
-                // 11/12 (Gate Visual): en pantallas angostas (320 dp) la etiqueta dejaba al atajo ↻ con
-                // sólo el ícono, como un botón vacío. Ahí queda la ★ sola, igual que la torre (mismo umbral).
-                if (!angosta) Text(
+                Text(
                     stringResource(R.string.ui_guardar),
                     color = if (habilitado) Ivory else Ivory.copy(alpha = 0.45f),
                     fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1,
