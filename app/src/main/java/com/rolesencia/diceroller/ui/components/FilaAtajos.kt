@@ -126,7 +126,8 @@ fun FilaAtajos(
                     }
                 }
             },
-            leadingIcon = { Icon(painterResource(R.drawable.ic_historial), contentDescription = null, modifier = Modifier.size(18.dp)) },
+            // El ícono en el acento, como la ★ de Guardar (Lucas, 11/12).
+            leadingIcon = { Icon(painterResource(R.drawable.ic_historial), contentDescription = null, tint = if (habilitado) acento else Ivory.copy(alpha = 0.45f), modifier = Modifier.size(18.dp)) },
             colors = colores,
             border = if (resaltarHistorial) AssistChipDefaults.assistChipBorder(habilitado, borderColor = acento, borderWidth = 2.dp)
             else AssistChipDefaults.assistChipBorder(habilitado, borderColor = Ivory.copy(alpha = 0.25f)),
@@ -155,7 +156,9 @@ fun FilaAtajos(
                     .border(BorderStroke(1.dp, acento.copy(alpha = if (activo) 0.78f else 0.25f)), RoundedCornerShape(8.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                Text("↻", color = acento.copy(alpha = if (activo) 1f else 0.35f), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                // Marfil (Lucas, 11/12): el símbolo solo, sin texto que lo acompañe, va en blanco. Es un vector
+                // centrado: el carácter «↻» venía de otra fuente y quedaba por debajo de la línea media.
+                Icon(painterResource(R.drawable.ic_alternar), contentDescription = null, tint = Ivory.copy(alpha = if (activo) 1f else 0.35f), modifier = Modifier.size(20.dp))
             }
         }
     }

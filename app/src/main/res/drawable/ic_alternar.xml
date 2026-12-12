@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alternar (↻), dibujo propio. Es un vector y no el carácter «↻»: Roboto no lo tiene, Android lo toma
+     de otra fuente y queda bajo dentro del botón (Lucas, 11/12). Centrado en la grilla de 24. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M15.25,6.51A6.5,6.5 0 1,1 7.82,7.16" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M9.97,5.36L8.90,9.38L5.82,5.71Z" />
+</vector>

@@ -92,6 +92,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.BorderStroke
+import com.rolesencia.diceroller.ui.components.estiloCentradoEnCirculo
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawBehind
@@ -144,8 +145,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.toArgb
 import com.rolesencia.diceroller.ui.mesa3d.PedidoFoto
 import com.rolesencia.diceroller.ui.mesa3d.TarjetaTirada
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.platform.LocalConfiguration
 import com.rolesencia.diceroller.domain.reglas.Veredicto
@@ -538,7 +537,6 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                     BotonSecundario(
                         icono = R.drawable.ic_dados,
                         texto = stringResource(R.string.ui_dados),
-                        contador = state.pool.size,
                         descripcion = stringResource(R.string.ui_desc_dados, state.pool.size),
                         habilitado = !ocupado,
                         modifier = Modifier.weight(1f).alpha(opacidadControles),
@@ -969,8 +967,7 @@ private fun BotonSecundario(
     habilitado: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    destacado: String? = null,
-    contador: Int = 0
+    destacado: String? = null
 ) {
     val acento = LocalAcento.current
     FilledTonalButton(
@@ -988,16 +985,14 @@ private fun BotonSecundario(
         modifier = modifier.height(64.dp).semantics { contentDescription = descripcion }
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            if (destacado != null) {
-                Text(destacado, fontSize = 22.sp, lineHeight = 26.sp, fontWeight = FontWeight.Black, maxLines = 1)
-            } else {
-                BadgedBox(
-                    badge = {
-                        if (contador > 0) Badge(containerColor = LocalAcento.current, contentColor = Color.Black) {
-                            Text("$contador", fontWeight = FontWeight.Bold)
-                        }
-                    }
-                ) { Icon(painterResource(icono), contentDescription = null, modifier = Modifier.size(22.dp)) }
+            // Arriba, una caja del mismo alto para el valor o el ícono: así los rótulos de Tirada y Dados
+            // quedan a la misma altura. Dados sin contador (Lucas, 11/12): los dados ya se ven en la fila.
+            Box(Modifier.height(28.dp), contentAlignment = Alignment.Center) {
+                if (destacado != null) {
+                    Text(destacado, fontWeight = FontWeight.Black, maxLines = 1, style = estiloCentradoEnCirculo(22.sp))
+                } else {
+                    Icon(painterResource(icono), contentDescription = null, modifier = Modifier.size(24.dp))
+                }
             }
             // Rótulo de instrumento (C3): mayúsculas espaciadas en el acento, distinto del valor de arriba.
             Text(

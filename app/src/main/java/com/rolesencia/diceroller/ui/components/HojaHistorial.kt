@@ -212,7 +212,10 @@ private fun PestanaHistorial(
                     // 11/12 (Gate Visual): el título usa todo el ancho; la hora baja a la última línea, junto a
                     // Discord. Al lado del título lo cortaba en 320 dp ("Fallo con Esper…").
                     Text(e.titulo.texto(), color = colorDe(e.nivel), fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text("${e.notacionVisible()}  →  ${e.valores}", fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    // Qué se tiró y qué salió, una línea cada uno (Lucas, 11/12): juntos en dos líneas, la
+                    // suma de los resultados quedaba cortada.
+                    Text(e.notacionVisible(), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(e.valores, fontSize = 13.sp, color = Ivory.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     e.detalle.texto().takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 12.sp, color = Ivory.copy(alpha = 0.7f), maxLines = 2, overflow = TextOverflow.Ellipsis) }
                     // Qué pasó con su publicación en Discord (nada, si no se publicó).
                     val discord = when {
