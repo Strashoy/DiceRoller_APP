@@ -130,6 +130,8 @@ import kotlinx.coroutines.launch
 import kotlin.random.Random
 import com.rolesencia.diceroller.tirada.torre.ModelosTorre
 import com.rolesencia.diceroller.ui.components.CarruselDados
+import com.rolesencia.diceroller.ui.components.LetraConTope
+import com.rolesencia.diceroller.ui.components.altoMarcador
 import com.rolesencia.diceroller.ui.components.HojaAjustes
 import com.rolesencia.diceroller.ui.components.HojaHistorial
 import com.rolesencia.diceroller.ui.components.ObjetivoPro
@@ -428,14 +430,16 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                 .windowInsetsPadding(margenesBarras.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                 .padding(horizontal = margen)
         ) {
-            BarraSuperior(
-                state = state,
-                ocupado = ocupado,
-                opacidad = opacidadControles,
-                onSistema = { hoja = Hoja.SISTEMA },
-                onLanzamiento = { id -> if (!viewModel.seleccionarLanzamiento(id) && id != null) objetivoPro = ObjetivoPro.Torre(id) },
-                onAjustes = { hoja = Hoja.AJUSTES }
-            )
+            LetraConTope {
+                BarraSuperior(
+                    state = state,
+                    ocupado = ocupado,
+                    opacidad = opacidadControles,
+                    onSistema = { hoja = Hoja.SISTEMA },
+                    onLanzamiento = { id -> if (!viewModel.seleccionarLanzamiento(id) && id != null) objetivoPro = ObjetivoPro.Torre(id) },
+                    onAjustes = { hoja = Hoja.AJUSTES }
+                )
+            }
             // Aire entre las píldoras y la banda (Lucas, 11/12): sin él el filo quedaba a 7 dp y se veía
             // pegado; con 8 más queda a ~15, como la fila de dados respecto de LANZAR.
             Spacer(Modifier.height(8.dp))
@@ -466,18 +470,20 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
         ) {
             // Atajos: historial y tiradas guardadas, a un toque. Los de tiradas recientes (↻) se sacaron el
             // 11/12 (Lucas): confundían (F14) y en 320 dp no entraban junto a "★ Guardar".
-            FilaAtajos(
-                guardadas = state.tiradasGuardadas,
-                habilitado = !ocupado,
-                onHistorial = { pestanaHistorial = 0; hoja = Hoja.HISTORIAL; viewModel.marcarHistorialDescubierto() },
-                tiradasEnHistorial = state.historial.size,
-                resaltarHistorial = IndicioHistorial.resaltar(state.historialDescubierto, state.historial.size),
-                onGuardar = { pestanaHistorial = 1; hoja = Hoja.HISTORIAL },
-                onLanzarGuardada = { FeedbackTactil.clickBoton(vista); viewModel.lanzarGuardada(it) },
-                puedeAlternar = state.destinoAlternar != null,
-                onAlternar = { FeedbackTactil.clickBoton(vista); viewModel.alternarTirada() },
-                modifier = Modifier.alpha(opacidadControles)
-            )
+            LetraConTope {
+                FilaAtajos(
+                    guardadas = state.tiradasGuardadas,
+                    habilitado = !ocupado,
+                    onHistorial = { pestanaHistorial = 0; hoja = Hoja.HISTORIAL; viewModel.marcarHistorialDescubierto() },
+                    tiradasEnHistorial = state.historial.size,
+                    resaltarHistorial = IndicioHistorial.resaltar(state.historialDescubierto, state.historial.size),
+                    onGuardar = { pestanaHistorial = 1; hoja = Hoja.HISTORIAL },
+                    onLanzarGuardada = { FeedbackTactil.clickBoton(vista); viewModel.lanzarGuardada(it) },
+                    puedeAlternar = state.destinoAlternar != null,
+                    onAlternar = { FeedbackTactil.clickBoton(vista); viewModel.alternarTirada() },
+                    modifier = Modifier.alpha(opacidadControles)
+                )
+            }
             // Fila de dados: tocar suma uno, mantener quita uno (y se puede deshacer).
             CarruselDados(
                 pool = state.pool,
@@ -521,48 +527,50 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                 }
             )
             Spacer(Modifier.height(8.dp))
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                // En 66 dp de ancho no entra "+0 · CD 15 · Mayor": el botón muestra lo que más cambia
-                // (el modificador, grande) y debajo el objetivo en corto. TalkBack lee el resumen entero.
-                val campo = state.sistema.campoObjetivo
-                val botonTirada: @Composable RowScope.() -> Unit = {
-                    BotonSecundario(
-                        icono = R.drawable.ic_parametros,
-                        destacado = if (state.sistema.usaModificador) conSignoTirada(state.parametros.modificador) else null,
-                        texto = if (campo != null && state.parametros.objetivo != null) "${campo.etiquetaCorta.texto()} ${state.parametros.objetivo}" else stringResource(R.string.ui_tirada),
-                        // (Sin modificador ni objetivo el resumen ya es "Tirada": no se lee "Tirada: Tirada".)
-                        descripcion = resumenParametros(state.parametros, state.sistema.usaModificador, campo)
-                            ?.let { stringResource(R.string.ui_tirada_resumen, it) } ?: stringResource(R.string.ui_tirada),
-                        habilitado = !ocupado,
-                        modifier = Modifier.weight(1f).alpha(opacidadControles),
-                        onClick = { hoja = Hoja.PARAMETROS }
+            LetraConTope {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    // En 66 dp de ancho no entra "+0 · CD 15 · Mayor": el botón muestra lo que más cambia
+                    // (el modificador, grande) y debajo el objetivo en corto. TalkBack lee el resumen entero.
+                    val campo = state.sistema.campoObjetivo
+                    val botonTirada: @Composable RowScope.() -> Unit = {
+                        BotonSecundario(
+                            icono = R.drawable.ic_parametros,
+                            destacado = if (state.sistema.usaModificador) conSignoTirada(state.parametros.modificador) else null,
+                            texto = if (campo != null && state.parametros.objetivo != null) "${campo.etiquetaCorta.texto()} ${state.parametros.objetivo}" else stringResource(R.string.ui_tirada),
+                            // (Sin modificador ni objetivo el resumen ya es "Tirada": no se lee "Tirada: Tirada".)
+                            descripcion = resumenParametros(state.parametros, state.sistema.usaModificador, campo)
+                                ?.let { stringResource(R.string.ui_tirada_resumen, it) } ?: stringResource(R.string.ui_tirada),
+                            habilitado = !ocupado,
+                            modifier = Modifier.weight(1f).alpha(opacidadControles),
+                            onClick = { hoja = Hoja.PARAMETROS }
+                        )
+                    }
+                    val botonDados: @Composable RowScope.() -> Unit = {
+                        BotonSecundario(
+                            icono = R.drawable.ic_dados,
+                            texto = stringResource(R.string.ui_dados),
+                            descripcion = stringResource(R.string.ui_desc_dados, state.pool.size),
+                            habilitado = !ocupado,
+                            modifier = Modifier.weight(1f).alpha(opacidadControles),
+                            onClick = { abrirSolapa++ }
+                        )
+                    }
+                    if (state.manoIzquierda) botonDados() else botonTirada()
+                    BotonLanzar(
+                        trabado = ocupado,
+                        habilitado = !ocupado && state.pool.isNotEmpty(),
+                        conservar = state.parametros.conservar,
+                        discordActivo = state.discord.activo,
+                        onLanzar = { FeedbackTactil.clickBoton(vista); viewModel.lanzar() },
+                        onLanzarCon = viewModel::lanzarCon,
+                        onLanzarOculta = viewModel::lanzarOculta
                     )
+                    if (state.manoIzquierda) botonTirada() else botonDados()
                 }
-                val botonDados: @Composable RowScope.() -> Unit = {
-                    BotonSecundario(
-                        icono = R.drawable.ic_dados,
-                        texto = stringResource(R.string.ui_dados),
-                        descripcion = stringResource(R.string.ui_desc_dados, state.pool.size),
-                        habilitado = !ocupado,
-                        modifier = Modifier.weight(1f).alpha(opacidadControles),
-                        onClick = { abrirSolapa++ }
-                    )
-                }
-                if (state.manoIzquierda) botonDados() else botonTirada()
-                BotonLanzar(
-                    trabado = ocupado,
-                    habilitado = !ocupado && state.pool.isNotEmpty(),
-                    conservar = state.parametros.conservar,
-                    discordActivo = state.discord.activo,
-                    onLanzar = { FeedbackTactil.clickBoton(vista); viewModel.lanzar() },
-                    onLanzarCon = viewModel::lanzarCon,
-                    onLanzarOculta = viewModel::lanzarOculta
-                )
-                if (state.manoIzquierda) botonTirada() else botonDados()
             }
         }
 
@@ -1066,7 +1074,7 @@ private fun Marcador(state: DiceRollerUiState, hayTorre: Boolean) {
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .fillMaxWidth()
-            .height(ALTO_MARCADOR)
+            .height(with(LocalDensity.current) { altoMarcador() })
             .semantics { liveRegion = LiveRegionMode.Polite }
     ) { c ->
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -1195,9 +1203,6 @@ private fun datosTarjeta(veredicto: Veredicto, state: DiceRollerUiState, traduci
         ).joinToString(" · ")
     )
 }
-
-/** Alto fijo del marcador: que cambie de contenido no mueve el encuadre de la mesa. */
-private val ALTO_MARCADOR = 104.dp
 
 private data class ContenidoMarcador(
     /** El total, grande. Siempre en marfil salvo que sea lo único que se muestra. */

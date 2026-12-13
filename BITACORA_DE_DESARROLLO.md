@@ -1448,6 +1448,38 @@ conviene leer en el código si de verdad son dos caminos distintos. Acá eran el
 
 **De acá salió…** Confirmar F1 con la tester del A12 en el AAB 5.
 
+## Capítulo 33 · La letra del teléfono y las cajas de medida fija
+
+**El pedido.** Lucas mandó dos capturas (13/12): en el Samsung A33 el número debajo de cada dado quedaba
+cortado por el borde del carrusel, y en el Realme se veía bien. Después preguntó si probar al 150 %
+aseguraba que se viera bien con cualquier ajuste. No lo aseguraba: al 200 % se cortaban también «Guardar»,
+«TIRADA» y «DADOS», y desaparecía el detalle del resultado.
+
+**La solución.** Lucas eligió entre tres opciones con imagen. Lo que se lee (el resultado y los números de
+los dados) crece siempre y **su caja crece con él**. Los botones de la pantalla principal crecen hasta un
+tope: 130 %, o 110 % en pantallas de menos de 360 dp. Todo vive en `LetraDelSistema.kt`; con la letra al
+100 %, el marcador (104 dp) y la fila de dados (108 dp) miden lo mismo que antes.
+
+**Problemas y soluciones.**
+
+| Problema | Causa | Solución |
+|---|---|---|
+| El número del carrusel se cortaba en el A33 | El A33 tiene la letra al 115 %; la fila medía 108 dp fijos y el renglón heredado del tema (24 sp) ya no entraba al 100 % | Renglón explícito de 16 sp y alto calculado (`altoFilaDados`) |
+| El detalle del resultado seguía cortado aunque la banda creciera | Se sumaron los renglones y se convirtieron en bloque. Desde Android 14 la letra chica crece más que la grande | Se convierte renglón por renglón |
+| Faltaban unos dp | Compose agranda el renglón en proporción a su letra, no por su propio valor en sp | `altoRenglon` = letra en dp × (renglón ÷ letra) |
+| Con tope de 130 %, en 320 dp se cortaban «Guardar» y «DADOS» | El tope se había elegido mirando 384 dp | Tope de 110 % por debajo de 360 dp |
+
+**Verificación.** 287 pruebas, 3 nuevas (`LetraDelSistemaTest`). En el A33 al 100, 115, 130 y 200 %
+(cinco sistemas al 200 %). Los anchos de 320 y 360 dp se vieron en una pantalla virtual del A33 al 200 %, en español,
+y 320 dp también en inglés antes de bajar el tope; **falta mirarlo en el Realme físico**. No se revisaron
+las hojas (Ajustes, Historial, Dados) con la letra al 200 %.
+
+**Lo que aprendimos.** Un texto en sp dentro de una caja en dp es un corte esperando a que alguien agrande
+la letra. O la caja crece con el texto, o el texto tiene un tope decidido a propósito. Y el tope se elige
+en la pantalla más angosta, no en la más cómoda.
+
+**De acá salió…** La regla 24 de la [guía de UX](GUIA_UX_UI.md) y mirar las hojas al 200 %.
+
 ## Árbol de ideas: cómo una feature trajo la siguiente
 
 ```

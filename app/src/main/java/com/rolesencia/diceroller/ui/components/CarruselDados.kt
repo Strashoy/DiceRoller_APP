@@ -55,7 +55,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rolesencia.diceroller.domain.apariencia.SkinDado
@@ -185,7 +184,7 @@ fun CarruselDados(
 
     LazyRow(
         // Mientras ruedan los dados la fila se aparta, como el resto de los controles.
-        modifier.fillMaxWidth().height(altoFila()).alpha(if (habilitado) 1f else 0.4f),
+        modifier.fillMaxWidth().height(with(LocalDensity.current) { altoFilaDados() }).alpha(if (habilitado) 1f else 0.4f),
         state = estado,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = PaddingValues(horizontal = 16.dp),
@@ -219,19 +218,6 @@ fun CarruselDados(
     }
 }
 
-/**
- * Alto de la fila: el recuadro del dado más la franja del "−" encima. Crece con la letra del sistema:
- * con un alto fijo, en el A33 con letra al 115 % el número quedaba cortado por el borde (13/12).
- */
-@Composable
-private fun altoFila(): Dp {
-    val renglon = with(LocalDensity.current) { ALTO_RENGLON.toDp() }
-    // Franja del "−", separación, márgenes del recuadro y de la ficha (12 dp), dado (40 dp) y su número.
-    return maxOf(ALTO_FILA_MINIMO, ALTO_QUITAR + SEPARACION_QUITAR + 12.dp + 40.dp + renglon)
-}
-private val ALTO_FILA_MINIMO = 108.dp
-/** Renglón del número o del tipo debajo del dado. Explícito: el heredado del tema (24 sp) no entra. */
-private val ALTO_RENGLON = 16.sp
 private val ALTO_QUITAR = 32.dp
 /** Espacio libre entre el "−" y el recuadro: un toque en el borde no cae en "agregar". */
 private val SEPARACION_QUITAR = 6.dp
@@ -276,7 +262,7 @@ private fun GrupoTipo(
         if (cantidad > 0 && habilitado) Box(
             Modifier.size(24.dp).background(FondoQuitar, CircleShape).border(1.dp, GrisContorno, CircleShape),
             contentAlignment = Alignment.Center
-        ) { Text("−", color = Ivory, fontWeight = FontWeight.Bold, style = estiloCentradoEnCirculo(16.sp)) }
+        ) { LetraConTope { Text("−", color = Ivory, fontWeight = FontWeight.Bold, style = estiloCentradoEnCirculo(16.sp)) } }
     }
     Spacer(Modifier.height(SEPARACION_QUITAR))
     Box(
@@ -325,7 +311,7 @@ private fun GrupoTipo(
                 IconoDado3D(muestra.tipo, muestra.rol, Modifier.size(44.dp), muestra.skin)
                 Text(
                     if (tipo == TipoDado.LEGENDARIO) "dL" else tipo.etiqueta,
-                    color = Ivory.copy(alpha = 0.85f), fontSize = 11.sp, lineHeight = ALTO_RENGLON, fontWeight = FontWeight.SemiBold
+                    color = Ivory.copy(alpha = 0.85f), fontSize = 11.sp, lineHeight = RENGLON_DADO, fontWeight = FontWeight.SemiBold
                 )
             }
         }
@@ -338,7 +324,7 @@ private fun GrupoTipo(
                 .background(acento, CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Text("$cantidad", color = Color.Black, fontWeight = FontWeight.Bold, style = estiloCentradoEnCirculo(11.sp))
+            LetraConTope { Text("$cantidad", color = Color.Black, fontWeight = FontWeight.Bold, style = estiloCentradoEnCirculo(11.sp)) }
         }
     }
     }
@@ -383,7 +369,7 @@ private fun FichaValor(resultado: ResultadoDado, destacado: Boolean) {
                 texto,
                 color = if (destacado) acento else Ivory.copy(alpha = 0.92f),
                 fontSize = 12.sp,
-                lineHeight = ALTO_RENGLON,
+                lineHeight = RENGLON_DADO,
                 fontWeight = if (destacado) FontWeight.Black else FontWeight.Bold,
                 style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                 maxLines = 1
