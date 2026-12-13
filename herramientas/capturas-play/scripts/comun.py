@@ -35,9 +35,14 @@ def al_espanol(lab):
     return lab
 
 
+# PANTALLA=<displayId> usa una pantalla virtual (ver SKILL.md): no toca el tamaño del panel del teléfono.
+PANTALLA = os.environ.get("PANTALLA")
+
+
 class Dispositivo:
     def __init__(self, serial):
         self.serial = serial
+        self.entrada = ["input"] + (["-d", PANTALLA] if PANTALLA else [])
 
     def adb(self, *a):
         return subprocess.run([ADB, "-s", self.serial, *a], capture_output=True).stdout
@@ -47,13 +52,18 @@ class Dispositivo:
 
     def tamano(self):
         """(ancho, alto) lógicos: el override de `wm size` si hay, si no el físico."""
+        if PANTALLA:
+            m = re.search(r"Display id %s:.*?real (\d+) x (\d+)" % PANTALLA, self.sh("cmd", "display", "get-displays"))
+            return int(m.group(1)), int(m.group(2))
         w, h = self.sh("wm", "size").split()[-1].split("x")
         return int(w), int(h)
 
     def volcar(self):
         """Lista de (etiqueta, x, y). El text va tal cual; el content-desc va como '|desc'."""
-        self.sh("uiautomator", "dump", "/sdcard/ui.xml")
+        self.sh("uiautomator", "dump", *(["--windows"] if PANTALLA else []), "/sdcard/ui.xml")
         x = self.adb("exec-out", "cat", "/sdcard/ui.xml").decode("utf-8", "replace")
+        if PANTALLA:
+            x = (x.split(f'<display id="{PANTALLA}">') + [""])[1].split("</display>")[0]
         out = []
         for m in re.finditer(r"<node [^>]*>", x):
             n = m.group(0)
@@ -73,7 +83,7 @@ class Dispositivo:
         return None
 
     def tocar(self, x, y, espera=0.0):
-        self.sh("input", "tap", str(x), str(y))
+        self.sh(*self.entrada, "tap", str(x), str(y))
         time.sleep(espera)
 
     def tocar_texto(self, texto, exacto=False, espera=1.2):
@@ -107,16 +117,20 @@ class Dispositivo:
         return False
 
     def deslizar(self, x1, y1, x2, y2, ms=350, espera=0.9):
-        self.sh("input", "swipe", str(x1), str(y1), str(x2), str(y2), str(ms))
+        self.sh(*self.entrada, "swipe", str(x1), str(y1), str(x2), str(y2), str(ms))
         time.sleep(espera)
 
     def atras(self, espera=1.0):
-        self.sh("input", "keyevent", "BACK")
+        self.sh(*self.entrada, "keyevent", "BACK")
         time.sleep(espera)
 
     def captura(self, ruta):
         """PNG de la pantalla. El emulador redimensionable escribe un aviso antes del PNG: se corta."""
-        b = self.adb("exec-out", "screencap", "-p")
+        extra = []
+        if PANTALLA:
+            ids = re.findall(r"Display (\d+) \(Virtual", self.sh("dumpsys", "SurfaceFlinger", "--display-id"))
+            extra = ["-d", ids[-1]]
+        b = self.adb("exec-out", "screencap", *extra, "-p")
         open(ruta, "wb").write(b[b.index(b"\x89PNG"):])
 
     def en_principal(self, nodos=None):

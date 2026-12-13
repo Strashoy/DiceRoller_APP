@@ -26,22 +26,29 @@ pantalla muestre el resultado buscado. Salida en `store_assets/` (no entra al re
 
 | Carpeta | Dónde | Preparación | Captura | Final |
 |---|---|---|---|---|
-| `celular` | Realme (`98f28f4a`), 1240×2772 físico | `wm size 1240x2480` (la app se arma en 1:2) | 1240×2480 | `final.py … 1200 2400` |
+| `celular` | Realme (`98f28f4a`), 1240×2772 físico | Pantalla virtual de 1240×2480 a densidad 517 (384 dp, la app se arma en 1:2); ver abajo | 1240×2480 | `final.py … 1200 2400` |
 | `tablet-10` | Emulador | `wm size 2560x1440` + `wm density 180` (1422×800 dp) | 2560×1440 | igual |
 | `tablet-7` | Emulador | `wm size 1920x1080` + `wm density 288` (1067×600 dp) | 1920×1080 | igual |
 | `plegable` 1:1 | Emulador | `wm size 1840x1840` + `wm density 420` | 1840×1840 | igual |
 | `plegable` 4:3 | Emulador | `wm size 2208x1656` + `wm density 420` | 2208×1656 | igual |
 | `plegable` 10:16 (exterior) | Emulador | `wm size 1080x1728` + `wm density 420` | 1080×1728 | igual |
 
-- **Realme:** la densidad 620 es un ajuste del usuario: **no** correr `wm density reset`.
-  Al terminar, **`wm size reset`** y confirmar con `wm size` que solo queda el tamaño físico.
+- **Realme: pantalla virtual, nunca `wm size`.** El 12/12/2026, después de usar `wm size`, el panel quedó
+  dibujando solo la mitad izquierda hasta reiniciar (causa probable, no confirmada). La densidad 620 es un
+  ajuste del usuario: **no** correr `wm density reset`.
+  1. `adb -s S shell settings put global overlay_display_devices 1240x2480/517`
+  2. Buscar el id nuevo: `adb -s S shell cmd display get-displays`.
+  3. Abrir la app ahí: `am start --display <id> -n com.rolesencia.diceroller.debug/com.rolesencia.diceroller.MainActivity`.
+  4. `export PANTALLA=<id>` antes de usar `dd.py`: toques, volcado y captura van a esa pantalla.
+  5. Al terminar: `settings delete global overlay_display_devices`.
+  Con otro tamaño y densidad sirve también para tablet y plegable, sin emulador.
 - **Emulador:** AVD `Resizable_Experimental` (API 36). Arrancarlo en segundo plano:
   `/d/DEV/sdk/emulator/emulator.exe -avd Resizable_Experimental -no-snapshot-save -no-boot-anim -gpu host`.
   Instalar `app/build/outputs/apk/debug/app-debug.apk` y poner la app en español:
   `adb -s emulator-5554 shell cmd locale set-app-locales com.rolesencia.diceroller.debug --locales es-AR`.
   En un emulador nuevo, activar Simular Pro (`dd.py toca emulator-5554 "|Ajustes"` y el interruptor).
   Al terminar: `wm size reset`, `wm density reset`, `adb -s emulator-5554 emu kill`.
-- Tras cada `wm size`, esperar ~4 s a que la app se reacomode.
+- Tras cada `wm size` (emulador), esperar ~4 s a que la app se reacomode.
 - En tablet conviene **horizontal**: en pantallas verticales anchas (9:16 de tablet, 3:4 de plegable)
   la cámara de la mesa se acerca demasiado (dados gigantes, paredes fuera de cuadro).
 
@@ -101,7 +108,7 @@ formato en `store_assets/hojas-de-contacto/`. Revisar esas hojas, no las imágen
 
 ## Al terminar
 
-1. Restaurar: Realme `wm size reset` (sin tocar la densidad); emulador `wm size reset`,
+1. Restaurar: Realme `settings delete global overlay_display_devices` y confirmar que `wm size` solo muestra el físico; emulador `wm size reset`,
    `wm density reset` y `emu kill`.
 2. Contar crashes: `adb -s S logcat -d -b crash | grep -c diceroller` (limpiar antes con `logcat -c -b crash`).
 3. Reportar la tabla de cumplimiento, las escenas flojas y lo que se vea mal por el tamaño, con captura.
