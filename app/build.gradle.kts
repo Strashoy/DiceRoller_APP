@@ -44,6 +44,7 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+    testOptions { unitTests.isIncludeAndroidResources = true }
     buildFeatures {
         compose = true
         // BuildConfig.DEBUG: el interruptor "Simular Pro" existe solo en debug (dd-4, hasta Billing).
@@ -74,6 +75,10 @@ dependencies {
     // implementation(libs.jolt.jni.android)
 
     testImplementation(libs.junit)
+    // TextosCortadosTest: solo para pruebas, no entra en la app.
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)

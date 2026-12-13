@@ -38,7 +38,7 @@
 | 21 | **Lo que se borra de un toque se puede deshacer** | Material: acción + "Deshacer" en vez de un diálogo de confirmación. | Quitar un dado, borrar el historial y borrar una tirada guardada ofrecen "Deshacer" (en las hojas, dentro de la hoja misma: los avisos de la pantalla quedan tapados). |
 | 22 | **Los números se cambian con pocos toques** | Un modificador de +7 de a un paso son siete toques. | En la hoja "Tirada", modificador y objetivo se mueven de a 1 y de a 5, con botones de 48 dp. Ventaja y desventaja se llaman igual que en el menú de LANZAR y hacen lo mismo. |
 | 23 | **Toda la interfaz en una sola paleta** | Material rellena con su violeta de fábrica cada rol de color que la app no define. | El esquema oscuro define todos los roles: chips, botones tonales, segmentos, menús, interruptores y avisos salen en la gama azul noche de la app. |
-| 24 | **La letra del teléfono se respeta en lo que se lee** | El diseño decide tipografía y composición; el tamaño de la letra lo elige la persona (Android llega a 200 %). Apple acepta que las barras de pestañas no crezcan. | El resultado y los números de los dados crecen siempre, y su caja con ellos. Los botones de la pantalla principal tienen tope: 130 %, o 110 % por debajo de 360 dp (`LetraDelSistema.kt`). Ningún texto va en una caja de alto fijo sin una de las dos cosas. |
+| 24 | **La letra del teléfono se sigue hasta 115 %** | El diseño decide tipografía y composición; el tamaño lo elige la persona, dentro de lo que el diseño soporta. Es una decisión de Lucas (13/12): Android recomienda llegar a 200 %. | Los textos van siempre en `sp` y el tope está en un solo lugar (`TOPE_LETRA`, en `LetraDelSistema.kt`). Ninguna palabra se parte ni se corta: lo revisa `TextosCortadosTest` en 320 dp, en los dos idiomas. Una pantalla nueva se suma a esa prueba. |
 
 ## 2. Diagnóstico de la versión anterior y estado actual
 
@@ -98,8 +98,8 @@ las capturas (bitácora, capítulos 19 y 20).
       superior ni en los botones de abajo; el dado en uso, primero en la fila.
 - [ ] En un teléfono ancho (el A33): la barra superior muestra el nombre del escenario y los atajos no
       quedan apretados. **No se probó después de los cambios de noviembre.**
-- [ ] Con la letra del sistema al 200 %, en 320 y 384 dp: nada cortado en la pantalla principal ni en las hojas.
-      **Las hojas no se probaron (13/12).**
+- [ ] `TextosCortadosTest` en verde. Con la letra del teléfono al 200 %, mirar lo que no abre: pantalla principal,
+      menús y solapa de dados.
 - [ ] Alternar ataque y daño sólo con los atajos, sin abrir ninguna hoja.
 
 ## 5. Ideas de UX todavía no implementadas

@@ -13,9 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -86,19 +83,8 @@ fun ControlesParametros(
                 Conservar.MAYOR to stringResource(R.string.ui_ventaja),
                 Conservar.MENOR to stringResource(R.string.ui_desventaja)
             )
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                opciones.forEachIndexed { i, (modo, texto) ->
-                    SegmentedButton(
-                        selected = parametros.conservar == modo,
-                        onClick = { onConservar(modo) },
-                        enabled = habilitado,
-                        shape = SegmentedButtonDefaults.itemShape(i, opciones.size),
-                        // Sin el tilde ni el relleno de fábrica: en 272 dp no entraría "Desventaja".
-                        icon = {},
-                        contentPadding = PaddingValues(horizontal = 4.dp),
-                        label = { Text(texto, maxLines = 1, fontSize = 14.sp) }
-                    )
-                }
+            SelectorSegmentado(opciones.map { it.second }, opciones.indexOfFirst { it.first == parametros.conservar }, habilitado) {
+                onConservar(opciones[it].first)
             }
             Text(
                 stringResource(R.string.ui_ventaja_explicacion),

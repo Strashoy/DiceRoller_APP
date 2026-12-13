@@ -2,6 +2,7 @@ package com.rolesencia.diceroller
 
 import com.rolesencia.diceroller.data.CargadorFichas
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -12,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import com.rolesencia.diceroller.ui.components.limitarLetra
 import com.rolesencia.diceroller.ui.screen.DiceRollerScreen
 import com.rolesencia.diceroller.ui.theme.DiceRollerTheme
 import com.rolesencia.diceroller.ui.viewmodel.DiceRollerViewModel
@@ -21,6 +23,12 @@ class MainActivity : ComponentActivity() {
 
     // A nivel Activity para que el Splash sepa cuándo terminó de cargar DataStore.
     private val viewModel: DiceRollerViewModel by viewModels { DiceRollerViewModelFactory(applicationContext) }
+
+    /** La letra del sistema, hasta 115 % en toda la app (ver LetraDelSistema.kt). */
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base)
+        limitarLetra(base)
+    }
 
     /** dd-3: al volver a la app se releen las compras (un pago pendiente pudo confirmarse). */
     override fun onResume() {

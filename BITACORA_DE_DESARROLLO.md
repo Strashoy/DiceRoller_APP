@@ -1469,16 +1469,40 @@ tope: 130 %, o 110 % en pantallas de menos de 360 dp. Todo vive en `LetraDelSist
 | Faltaban unos dp | Compose agranda el renglón en proporción a su letra, no por su propio valor en sp | `altoRenglon` = letra en dp × (renglón ÷ letra) |
 | Con tope de 130 %, en 320 dp se cortaban «Guardar» y «DADOS» | El tope se había elegido mirando 384 dp | Tope de 110 % por debajo de 360 dp |
 
-**Verificación.** 287 pruebas, 3 nuevas (`LetraDelSistemaTest`). En el A33 al 100, 115, 130 y 200 %
-(cinco sistemas al 200 %). Los anchos de 320 y 360 dp se vieron en una pantalla virtual del A33 al 200 %, en español,
-y 320 dp también en inglés antes de bajar el tope; **falta mirarlo en el Realme físico**. No se revisaron
-las hojas (Ajustes, Historial, Dados) con la letra al 200 %.
+**Cambio de rumbo el mismo día: tope de 115 % en toda la app.** Al revisar las hojas al 200 % aparecieron
+cortes en cinco. Lucas propuso volver atrás: la app está diseñada al milímetro, ¿no convenía poner la letra
+en `dp`? Se compararon 100, 115, 130 y 200 % con capturas y eligió **115 %**. El tope está en un solo lugar:
+`limitarLetra()`, que `MainActivity` llama en `attachBaseContext`. Alcanza a la pantalla, las hojas y los menús.
 
-**Lo que aprendimos.** Un texto en sp dentro de una caja en dp es un corte esperando a que alguien agrande
-la letra. O la caja crece con el texto, o el texto tiene un tope decidido a propósito. Y el tope se elige
-en la pantalla más angosta, no en la más cómoda.
+**Cómo saber qué palabras se van a cortar.** Una palabra se parte cuando es más ancha que su lugar. Compose
+informa dónde termina cada renglón, así que se puede preguntar en vez de mirar. `TextosCortadosTest` abre las
+hojas sin teléfono, en 320 dp, en español e inglés, al 100 y al 115 %, y revisa cada texto:
 
-**De acá salió…** La regla 24 de la [guía de UX](GUIA_UX_UI.md) y mirar las hojas al 200 %.
+1. ¿Un renglón termina en medio de una palabra? Compose no lo cuenta como error.
+2. ¿El texto es más ancho o más alto que su lugar, termina en "…" o le faltan renglones?
+
+Antes de corregir nada encontró las mismas palabras que se habían visto en el Realme, sin falsas alarmas.
+
+| Palabra | Por qué no entraba | Solución |
+|---|---|---|
+| «Disadvantage», ya al 100 % | Las tres opciones medían lo mismo, aunque «Normal» es mucho más corta | `SelectorSegmentado`: si no entran parejas, el ancho se reparte según la palabra |
+| «Aguamarina», ya al 100 %; «Esmeralda», «Pergamino», «Turquoise» y «Parchment» al 115 % | Cinco dados por fila dejan unos 55 dp por nombre | `SinPartirPalabras`: solo esa palabra se achica lo justo |
+| «Volver a la tirada sugerida» fuera de alcance | La hoja Tirada no se podía deslizar | Ahora se desliza |
+
+**Verificación.** 319 pruebas, 32 del detector. En el Realme, con el teléfono al 200 %, en español e inglés, y
+al 100 %: pantalla principal, Tirada, Ajustes y la parte de arriba de los sets, sin cortes y con 0 cierres. El
+detector no abre la pantalla principal, los menús ni la solapa de dados: eso se mira en el teléfono.
+
+**Lo que aprendimos.**
+- **Se escribe en `sp` y se limita por código.** No hace falta pasar todo a `dp` para cuidar un diseño: un solo
+  número decide cuánto puede crecer la letra (y, si hiciera falta, cuánto achicarse). En `dp` la decisión queda
+  repartida en cada texto, y volver atrás es reescribirlos todos. Un tope de 100 % da lo mismo que `dp`.
+- El límite es una decisión de producto con un costo: quien necesita la letra muy grande no la tiene.
+- Fijar la letra no garantiza que todo entre: dos palabras ya se cortaban al 100 %. El otro idioma corta tanto
+  como la letra grande.
+- Lo que se puede medir no se busca a ojo. Mirar hoja por hoja llevó horas; el detector tarda un minuto.
+
+**De acá salió…** La regla 24 de la [guía de UX](GUIA_UX_UI.md) y el detector, que corre con las demás pruebas.
 
 ## Árbol de ideas: cómo una feature trajo la siguiente
 

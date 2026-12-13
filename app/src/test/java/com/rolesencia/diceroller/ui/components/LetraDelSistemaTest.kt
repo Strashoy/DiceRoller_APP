@@ -28,8 +28,8 @@ class LetraDelSistemaTest {
     }
 
     @Test fun los_botones_siguen_la_letra_hasta_el_tope() {
-        assertEquals(1.15f, letra(1.15f).conTope(topeBotones(384)).fontScale, 0f)
-        assertEquals(1.3f, letra(2f).conTope(topeBotones(384)).fontScale, 0f)
+        assertEquals(1f, letra(1f).conTope(topeBotones(384)).fontScale, 0f)
+        assertEquals(1.15f, letra(2f).conTope(topeBotones(384)).fontScale, 0f)
         assertEquals(1.1f, letra(2f).conTope(topeBotones(320)).fontScale, 0f)
     }
 }

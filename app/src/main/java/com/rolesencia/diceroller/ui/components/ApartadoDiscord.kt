@@ -18,9 +18,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -206,21 +203,15 @@ fun ApartadoDiscord(
         if (config.conFoto) {
             // La tirada animada: los dados terminando de caer y la cámara bajando al resultado.
             Text(stringResource(R.string.ui_dc_gif), fontWeight = FontWeight.SemiBold)
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                AnimacionDiscord.entries.forEachIndexed { i, opcion ->
-                    SegmentedButton(
-                        selected = config.animacion == opcion,
-                        onClick = { onCambio(config.copy(animacion = opcion)) },
-                        shape = SegmentedButtonDefaults.itemShape(i, AnimacionDiscord.entries.size),
-                        icon = {},
-                        label = { Text(stringResource(when (opcion) {
-                            AnimacionDiscord.NUNCA -> R.string.ui_dc_gif_nunca
-                            AnimacionDiscord.CRITICOS -> R.string.ui_dc_gif_criticos
-                            AnimacionDiscord.SIEMPRE -> R.string.ui_dc_gif_siempre
-                        }), maxLines = 1, fontSize = 14.sp) }
-                    )
-                }
-            }
+            val opciones = AnimacionDiscord.entries
+            SelectorSegmentado(
+                opciones.map { stringResource(when (it) {
+                    AnimacionDiscord.NUNCA -> R.string.ui_dc_gif_nunca
+                    AnimacionDiscord.CRITICOS -> R.string.ui_dc_gif_criticos
+                    AnimacionDiscord.SIEMPRE -> R.string.ui_dc_gif_siempre
+                }) },
+                elegida = config.animacion.ordinal
+            ) { onCambio(config.copy(animacion = opciones[it])) }
             Text(
                 stringResource(R.string.ui_dc_gif_detalle),
                 fontSize = 12.sp,

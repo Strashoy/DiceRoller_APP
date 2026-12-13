@@ -96,7 +96,8 @@ fun HojaParametros(
         OcultarBarrasEnHoja()
         TituloHoja(stringResource(R.string.ui_tirada))
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp),
+            // Desliza: en pantallas bajas el último botón quedaba fuera de alcance.
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {

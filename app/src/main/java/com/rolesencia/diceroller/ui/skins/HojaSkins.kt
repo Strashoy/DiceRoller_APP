@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.rolesencia.diceroller.BuildConfig
 import com.rolesencia.diceroller.R
@@ -59,6 +60,7 @@ import com.rolesencia.diceroller.domain.apariencia.SkinDado
 import com.rolesencia.diceroller.domain.dados.RolDado
 import com.rolesencia.diceroller.domain.dados.TipoDado
 import com.rolesencia.diceroller.ui.components.FilaDeshacer
+import com.rolesencia.diceroller.ui.components.SinPartirPalabras
 import com.rolesencia.diceroller.ui.components.TituloHoja
 import com.rolesencia.diceroller.ui.mesa3d.IconoDado3D
 import com.rolesencia.diceroller.ui.components.OcultarBarrasEnHoja
@@ -202,7 +204,7 @@ private fun TarjetaDado(skin: SkinDado, dado: TipoDado, marcada: Boolean, conCan
             .padding(2.dp)
             .then(if (marcada) Modifier.border(2.dp, LocalAcento.current, RoundedCornerShape(10.dp)) else Modifier)
             .clickable(onClick = onClick)
-            .padding(vertical = 4.dp, horizontal = 2.dp)
+            .padding(vertical = 4.dp)
             .semantics { contentDescription = nombre },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -211,7 +213,7 @@ private fun TarjetaDado(skin: SkinDado, dado: TipoDado, marcada: Boolean, conCan
             if (conCandado) Candado(Modifier.align(Alignment.BottomEnd))
         }
         Text(
-            nombre, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 2, textAlign = TextAlign.Center,
+            nombre, autoSize = SinPartirPalabras(10.sp), letterSpacing = 0.05.em, lineHeight = 12.sp, maxLines = 2, textAlign = TextAlign.Center,
             color = if (conCandado) Ivory.copy(alpha = 0.7f) else Ivory,
             fontWeight = if (marcada) FontWeight.Bold else FontWeight.Normal
         )
