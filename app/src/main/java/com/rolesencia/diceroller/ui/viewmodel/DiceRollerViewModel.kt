@@ -243,13 +243,12 @@ class DiceRollerViewModel(
                 torreEnPrueba = null,
                 vistaPrevia = null
             )
-            val ids = nuevo.pool.map { it.id }.toSet()
             val mesa = mesaPara(nuevo.pool.size, nuevo.modeloTorre)
             nuevo.copy(
                 mesa = mesa,
                 resultados = emptyList(),
                 veredicto = null,
-                valoresElegidos = nuevo.valoresElegidos.filterKeys { it in ids },
+                valoresElegidos = ModoDecision.conservarElegidos(nuevo.valoresElegidos, nuevo.pool),
                 dadosEnMesa = disposicion(nuevo.pool, mesa, nuevo.modeloTorre)
             )
         }

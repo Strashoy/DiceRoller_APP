@@ -1,5 +1,7 @@
 package com.rolesencia.diceroller.tirada
 
+import com.rolesencia.diceroller.domain.dados.TipoDado
+import com.rolesencia.diceroller.domain.reglas.pool
 import com.rolesencia.diceroller.tirada.ModoDecision.FISICA_REAL
 import com.rolesencia.diceroller.tirada.ModoDecision.PREDETERMINADO
 import org.junit.Assert.assertEquals
@@ -29,5 +31,14 @@ class ModoEfectivoTest {
         assertFalse(ModoDecision.valoresElegidos(PREDETERMINADO, elegirValores = true, debug = false))
         assertFalse(ModoDecision.valoresElegidos(FISICA_REAL, elegirValores = true, debug = true))
         assertTrue(ModoDecision.valoresElegidos(PREDETERMINADO, elegirValores = true, debug = true))
+    }
+
+    /** Cada sistema numera sus dados desde 0: el id se repite con otro tipo de dado (13/12). */
+    @Test fun al_cambiar_los_dados_solo_quedan_los_valores_que_el_dado_nuevo_tiene() {
+        val elegidos = mapOf(0 to 8, 1 to 5, 2 to 3)
+        val d6 = pool { agregar(TipoDado.D6, 2) }
+        assertEquals(mapOf(1 to 5), ModoDecision.conservarElegidos(elegidos, d6))
+        val d20 = pool { agregar(TipoDado.D20, 3) }
+        assertEquals(elegidos, ModoDecision.conservarElegidos(elegidos, d20))
     }
 }

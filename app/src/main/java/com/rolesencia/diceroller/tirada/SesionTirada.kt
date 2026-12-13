@@ -32,6 +32,16 @@ enum class ModoDecision(val titulo: String) {
         /** Elegir los números a mano: solo en debug y con el modo forzado a mano. */
         fun valoresElegidos(elegido: ModoDecision, elegirValores: Boolean, debug: Boolean): Boolean =
             debug && elegido == PREDETERMINADO && elegirValores
+
+        /**
+         * Los valores elegidos que siguen sirviendo para [pool]. No alcanza con mirar el id: cada sistema
+         * numera sus dados desde 0, así que el 8 de un d20 le quedaba al d6 del sistema nuevo y la tirada
+         * cerraba la app (13/12).
+         */
+        fun conservarElegidos(elegidos: Map<Int, Int>, pool: List<DadoEnMesa>): Map<Int, Int> {
+            val tipos = pool.associate { it.id to it.tipo }
+            return elegidos.filter { (id, valor) -> tipos[id]?.valoresCaras?.contains(valor) == true }
+        }
     }
 }
 

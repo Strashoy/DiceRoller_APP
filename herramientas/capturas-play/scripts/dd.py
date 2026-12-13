@@ -215,7 +215,7 @@ def fichas(d):
     out = []
     for lab, x, y in nodos:
         if y > y0 and re.fullmatch(r"d(\d+|%|F|L)", lab):
-            arriba = [e for e in nodos if abs(e[1] - x) < 25 and 0 < y - e[2] < 90]
+            arriba = [e for e in nodos if abs(e[1] - x) < 25 and 0 < y - e[2] < 130]
             if arriba:
                 out.append((lab, max(arriba, key=lambda e: e[2])[0], x, y))
     return out
