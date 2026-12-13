@@ -201,10 +201,11 @@ private fun TarjetaDado(skin: SkinDado, dado: TipoDado, marcada: Boolean, conCan
     val nombre = skin.nombreVisible()
     Column(
         Modifier
-            .padding(2.dp)
+            .padding(vertical = 2.dp)
             .then(if (marcada) Modifier.border(2.dp, LocalAcento.current, RoundedCornerShape(10.dp)) else Modifier)
             .clickable(onClick = onClick)
-            .padding(vertical = 4.dp)
+            // El marco mide 2 dp y se dibuja encima: con menos margen que eso tapa el borde del nombre.
+            .padding(vertical = 4.dp, horizontal = if (marcada) 4.dp else 2.dp)
             .semantics { contentDescription = nombre },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -213,7 +214,7 @@ private fun TarjetaDado(skin: SkinDado, dado: TipoDado, marcada: Boolean, conCan
             if (conCandado) Candado(Modifier.align(Alignment.BottomEnd))
         }
         Text(
-            nombre, autoSize = SinPartirPalabras(10.sp), letterSpacing = 0.05.em, lineHeight = 12.sp, maxLines = 2, textAlign = TextAlign.Center,
+            nombre, autoSize = SinPartirPalabras(10.sp), letterSpacing = if (marcada) 0.em else 0.05.em, lineHeight = 12.sp, maxLines = 2, textAlign = TextAlign.Center,
             color = if (conCandado) Ivory.copy(alpha = 0.7f) else Ivory,
             fontWeight = if (marcada) FontWeight.Bold else FontWeight.Normal
         )

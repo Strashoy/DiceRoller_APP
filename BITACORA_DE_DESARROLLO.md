@@ -1500,6 +1500,8 @@ detector no abre la pantalla principal, los menús ni la solapa de dados: eso se
 - El límite es una decisión de producto con un costo: quien necesita la letra muy grande no la tiene.
 - Fijar la letra no garantiza que todo entre: dos palabras ya se cortaban al 100 %. El otro idioma corta tanto
   como la letra grande.
+- El detector mide si el texto entra, no si algo se dibuja encima. Al ganar lugar para «Aguamarina», el marco del
+  set elegido pasó a tapar los bordes de su nombre, con todas las pruebas en verde. Se vio en el A33.
 - Lo que se puede medir no se busca a ojo. Mirar hoja por hoja llevó horas; el detector tarda un minuto.
 
 **De acá salió…** La regla 24 de la [guía de UX](GUIA_UX_UI.md) y el detector, que corre con las demás pruebas.
