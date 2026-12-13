@@ -1480,6 +1480,7 @@ hojas sin teléfono, en 320 dp, en español e inglés, al 100 y al 115 %, y revi
 
 1. ¿Un renglón termina en medio de una palabra? Compose no lo cuenta como error.
 2. ¿El texto es más ancho o más alto que su lugar, termina en "…" o le faltan renglones?
+3. ¿Un marco (`Modifier.border`) se dibuja sobre sus bordes?
 
 Antes de corregir nada encontró las mismas palabras que se habían visto en el Realme, sin falsas alarmas.
 
@@ -1500,8 +1501,9 @@ detector no abre la pantalla principal, los menús ni la solapa de dados: eso se
 - El límite es una decisión de producto con un costo: quien necesita la letra muy grande no la tiene.
 - Fijar la letra no garantiza que todo entre: dos palabras ya se cortaban al 100 %. El otro idioma corta tanto
   como la letra grande.
-- El detector mide si el texto entra, no si algo se dibuja encima. Al ganar lugar para «Aguamarina», el marco del
-  set elegido pasó a tapar los bordes de su nombre, con todas las pruebas en verde. Se vio en el A33.
+- Una prueba solo ve lo que se le pregunta. Al ganar lugar para «Aguamarina», el marco del set elegido pasó a
+  tapar los bordes de su nombre con todo en verde, y se vio en el A33. El detector ahora también compara cada
+  texto con los marcos que lo rodean. Se comprobó con el código anterior: encontró esa falla y dos más.
 - Lo que se puede medir no se busca a ojo. Mirar hoja por hoja llevó horas; el detector tarda un minuto.
 
 **De acá salió…** La regla 24 de la [guía de UX](GUIA_UX_UI.md) y el detector, que corre con las demás pruebas.

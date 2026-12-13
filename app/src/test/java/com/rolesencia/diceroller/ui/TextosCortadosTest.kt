@@ -2,40 +2,45 @@ package com.rolesencia.diceroller.ui
 
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.text.TextLayoutResult
-import com.rolesencia.diceroller.domain.apariencia.CatalogoSkins
-import com.rolesencia.diceroller.domain.discord.ConfigDiscord
-import com.rolesencia.diceroller.domain.reglas.CatalogoSistemas
-import com.rolesencia.diceroller.domain.reglas.ParametrosTirada
-import com.rolesencia.diceroller.ui.components.HojaParametros
-import com.rolesencia.diceroller.ui.components.SelectorSistema
-import com.rolesencia.diceroller.sensorial.MaterialMesa
-import com.rolesencia.diceroller.domain.dados.ResultadoDado
-import com.rolesencia.diceroller.domain.historial.EntradaHistorial
-import com.rolesencia.diceroller.domain.historial.Notacion
-import com.rolesencia.diceroller.domain.historial.TiradaGuardada
-import com.rolesencia.diceroller.tirada.ModoDecision
-import com.rolesencia.diceroller.ui.components.HojaAjustes
-import com.rolesencia.diceroller.ui.components.HojaHistorial
-import com.rolesencia.diceroller.ui.components.HojaLicencias
-import com.rolesencia.diceroller.ui.components.ObjetivoPro
-import com.rolesencia.diceroller.ui.components.ofertaDadoDice
-import com.rolesencia.diceroller.ui.components.textosProbadorDadoDice
-import com.rolesencia.diceroller.ui.components.titulo
-import com.rolesencia.diceroller.ui.skins.CreadorSkin
-import com.rolesencia.pro.ui.BarraProbador
-import com.rolesencia.pro.ui.HojaVentaPro
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.LayoutInfo
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.InspectableValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Dp
+import com.rolesencia.diceroller.domain.apariencia.CatalogoSkins
+import com.rolesencia.diceroller.domain.dados.ResultadoDado
+import com.rolesencia.diceroller.domain.discord.ConfigDiscord
+import com.rolesencia.diceroller.domain.historial.EntradaHistorial
+import com.rolesencia.diceroller.domain.historial.Notacion
+import com.rolesencia.diceroller.domain.historial.TiradaGuardada
+import com.rolesencia.diceroller.domain.reglas.CatalogoSistemas
+import com.rolesencia.diceroller.domain.reglas.ParametrosTirada
+import com.rolesencia.diceroller.sensorial.MaterialMesa
+import com.rolesencia.diceroller.tirada.ModoDecision
+import com.rolesencia.diceroller.ui.components.HojaAjustes
+import com.rolesencia.diceroller.ui.components.HojaHistorial
+import com.rolesencia.diceroller.ui.components.HojaLicencias
+import com.rolesencia.diceroller.ui.components.HojaParametros
+import com.rolesencia.diceroller.ui.components.ObjetivoPro
+import com.rolesencia.diceroller.ui.components.SelectorSistema
+import com.rolesencia.diceroller.ui.components.ofertaDadoDice
+import com.rolesencia.diceroller.ui.components.textosProbadorDadoDice
+import com.rolesencia.diceroller.ui.components.titulo
+import com.rolesencia.diceroller.ui.skins.CreadorSkin
 import com.rolesencia.diceroller.ui.skins.HojaSkins
 import com.rolesencia.diceroller.ui.theme.DiceRollerTheme
+import com.rolesencia.pro.ui.BarraProbador
+import com.rolesencia.pro.ui.HojaVentaPro
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -52,7 +57,8 @@ import org.robolectric.annotation.GraphicsMode
  *
  * Un texto está mal si ([cortes]):
  * - se salió de su lugar, o terminó en "…";
- * - un renglón termina en medio de una palabra ("Aguamarin-a"). Esto Compose no lo cuenta como error.
+ * - un renglón termina en medio de una palabra ("Aguamarin-a"). Esto Compose no lo cuenta como error;
+ * - un marco se dibuja encima ([tapadoPorMarco]). El texto entra en su lugar, pero no se lee entero.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -80,7 +86,7 @@ class TextosCortadosTest(private val idioma: String, private val letra: Float) {
         val textos = regla.textos()
         assertTrue("no se midió ningún texto", textos.size > 2)
         println("$idioma $letra: ${textos.size} textos")
-        assertEquals(nombre, emptyList<String>(), textos.mapNotNull { it.corte() }.filterNot { conPuntos && it.startsWith("termina en …") })
+        assertEquals(nombre, emptyList<String>(), textos.mapNotNull { (nodo, texto) -> texto.corte() ?: texto.tapadoPorMarco(nodo) }.filterNot { conPuntos && it.startsWith("termina en …") })
     }
 
     @Test fun tirada() = CatalogoSistemas.todos.forEach { s ->
@@ -88,7 +94,7 @@ class TextosCortadosTest(private val idioma: String, private val letra: Float) {
     }
 
     /** También con cada nombre marcado, que va en negrita y ocupa más. */
-    @Test fun sets() = listOf("por_tipo", "aguamarina", "pergamino", "esmeralda", "turquesa").forEach { id ->
+    @Test fun sets() = listOf("por_tipo", "aguamarina", "pergamino", "esmeralda", "turquesa", "cristal", "zafiro_cristal").forEach { id ->
         revisar(id) { HojaSkins(CatalogoSkins.porId(id), emptyList(), "d20", { false }, {}, {}, {}, {}, {}, {}) }
     }
 
@@ -127,11 +133,32 @@ class TextosCortadosTest(private val idioma: String, private val letra: Float) {
     }
 }
 
-internal fun androidx.compose.ui.test.junit4.ComposeTestRule.textos(): List<TextLayoutResult> =
+internal fun androidx.compose.ui.test.junit4.ComposeTestRule.textos(): List<Pair<SemanticsNode, TextLayoutResult>> =
     onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
         .fetchSemanticsNodes().flatMap { n ->
-            buildList { n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(this) }
+            buildList { n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(this) }.map { n to it }
         }
+
+/**
+ * Un `Modifier.border` se dibuja por encima de lo que tiene adentro: si el margen es menor que el grosor del
+ * marco, tapa el borde del texto. Busca los marcos que rodean al texto y compara sus lados con los de cada renglón.
+ */
+internal fun TextLayoutResult.tapadoPorMarco(nodo: SemanticsNode): String? {
+    if (lineCount == 0) return null
+    val x = nodo.layoutInfo.coordinates.positionInRoot().x
+    val izquierda = x + (0 until lineCount).minOf { getLineLeft(it) }
+    val derecha = x + (0 until lineCount).maxOf { getLineRight(it) }
+    generateSequence<LayoutInfo>(nodo.layoutInfo) { it.parentInfo }.flatMap { it.getModifierInfo() }.forEach { info ->
+        val marco = info.modifier as? InspectableValue ?: return@forEach
+        if (marco.nameFallback != "border") return@forEach
+        val grosor = marco.inspectableElements.firstOrNull { it.name == "width" }?.value as? Dp ?: return@forEach
+        val px = with(nodo.layoutInfo.density) { grosor.toPx() }
+        val inicio = info.coordinates.positionInRoot().x
+        if (izquierda < inicio + px - 1f || derecha > inicio + info.coordinates.size.width - px + 1f)
+            return "tapado por un marco: «${layoutInput.text.text}»"
+    }
+    return null
+}
 
 /**
  * Dónde se corta el texto, o null si se lee entero. Mide contra el lugar que le dieron: `hasVisualOverflow`
