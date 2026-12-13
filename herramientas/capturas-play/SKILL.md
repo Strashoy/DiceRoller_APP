@@ -1,13 +1,13 @@
 ---
 name: capturas-play
-description: Rehace las capturas de la ficha de Google Play de Dado Dice (celular, tablet 7" y 10", plegable) por adb, con el teléfono y el emulador redimensionable, y las valida contra los requisitos de Play. Usala cuando cambie la interfaz, una skin o una torre y haya que regenerar las capturas de la tienda, o cuando pidan capturas, screenshots o imágenes para la ficha.
+description: Rehace las capturas de la ficha de Google Play de Dado Dice (celular, tablet 7" y 10", plegable) por adb, con pantallas virtuales en el Realme, y las valida contra los requisitos de Play. Usala cuando cambie la interfaz, una skin o una torre y haya que regenerar las capturas de la tienda, o cuando pidan capturas, screenshots o imágenes para la ficha.
 ---
 
 # Capturas de la ficha de Play
 
 Todo se hace por adb sobre la build **debug** (`com.rolesencia.diceroller.debug`), sin tocar el código.
-Las escenas se arman tocando por texto (volcado de `uiautomator`) y se tira en bucle hasta que la
-pantalla muestre el resultado buscado. Salida en `store_assets/` (no entra al repo: está en `.gitignore`).
+Las escenas se arman tocando por texto (volcado de `uiautomator`) y el resultado de la
+tirada se elige con `dd.py fijar`, sin depender del azar. Salida en `store_assets/` (no entra al repo: está en `.gitignore`).
 
 **No subir nada a Play Console, no generar el AAB, no hacer commit** salvo que lo pidan.
 
@@ -27,12 +27,16 @@ pantalla muestre el resultado buscado. Salida en `store_assets/` (no entra al re
 | Carpeta | Dónde | Preparación | Captura | Final |
 |---|---|---|---|---|
 | `celular` | Realme (`98f28f4a`), 1240×2772 físico | Pantalla virtual de 1240×2480 a densidad 517 (384 dp, la app se arma en 1:2); ver abajo | 1240×2480 | `final.py … 1200 2400` |
-| `tablet-10` | Emulador | `wm size 2560x1440` + `wm density 180` (1422×800 dp) | 2560×1440 | igual |
-| `tablet-7` | Emulador | `wm size 1920x1080` + `wm density 288` (1067×600 dp) | 1920×1080 | igual |
-| `plegable` 1:1 | Emulador | `wm size 1840x1840` + `wm density 420` | 1840×1840 | igual |
-| `plegable` 4:3 | Emulador | `wm size 2208x1656` + `wm density 420` | 2208×1656 | igual |
-| `plegable` 10:16 (exterior) | Emulador | `wm size 1080x1728` + `wm density 420` | 1080×1728 | igual |
+| `tablet-10` | Realme, pantalla virtual | `2560x1440/288` (1422×800 dp) | 2560×1440 | igual |
+| `tablet-7` | Realme, pantalla virtual | `1920x1080/288` (1067×600 dp) | 1920×1080 | igual |
+| `plegable` 1:1 | Realme, pantalla virtual | `1840x1840/420` | 1840×1840 | igual |
+| `plegable` 4:3 | Realme, pantalla virtual | `2208x1656/420` | 2208×1656 | igual |
+| `plegable` 10:16 (exterior) | Realme, pantalla virtual | `1080x1728/420` | 1080×1728 | igual |
 
+- Las versiones en inglés van en la misma carpeta con `-en` (`celular-en`, `tablet-7-en`…); `validar.py` las revisa solas.
+  Antes de usar `dd.py`: `export IDIOMA=en` y la debug en `en-US` (`cmd locale set-app-locales`).
+- **Tablet y plegable de una vez:** `T=D:/temporal bash scripts/pantallas_grandes.sh es` (o `en`), ~20 min por idioma.
+  Deja varias candidatas por escena; elegir una y copiarla a `store_assets/`.
 - **Realme: pantalla virtual, nunca `wm size`.** El 12/12/2026, después de usar `wm size`, el panel quedó
   dibujando solo la mitad izquierda hasta reiniciar (causa probable, no confirmada). La densidad 620 es un
   ajuste del usuario: **no** correr `wm density reset`.
@@ -41,8 +45,7 @@ pantalla muestre el resultado buscado. Salida en `store_assets/` (no entra al re
   3. Abrir la app ahí: `am start --display <id> -n com.rolesencia.diceroller.debug/com.rolesencia.diceroller.MainActivity`.
   4. `export PANTALLA=<id>` antes de usar `dd.py`: toques, volcado y captura van a esa pantalla.
   5. Al terminar: `settings delete global overlay_display_devices`.
-  Con otro tamaño y densidad sirve también para tablet y plegable, sin emulador.
-- **Emulador:** AVD `Resizable_Experimental` (API 36). Arrancarlo en segundo plano:
+- **Emulador (solo si Lucas lo pide; por ahora no se enciende):** AVD `Resizable_Experimental` (API 36). Arrancarlo en segundo plano:
   `/d/DEV/sdk/emulator/emulator.exe -avd Resizable_Experimental -no-snapshot-save -no-boot-anim -gpu host`.
   Instalar `app/build/outputs/apk/debug/app-debug.apk` y poner la app en español:
   `adb -s emulator-5554 shell cmd locale set-app-locales com.rolesencia.diceroller.debug --locales es-AR`.
@@ -51,6 +54,22 @@ pantalla muestre el resultado buscado. Salida en `store_assets/` (no entra al re
 - Tras cada `wm size` (emulador), esperar ~4 s a que la app se reacomode.
 - En tablet conviene **horizontal**: en pantallas verticales anchas (9:16 de tablet, 3:4 de plegable)
   la cámara de la mesa se acerca demasiado (dados gigantes, paredes fuera de cuadro).
+
+## Elegir el resultado (solo debug)
+
+No tirar al azar hasta que salga. Ajustes → «Resultado predeterminado» → «Valores elegidos»:
+
+```bash
+python dd.py fijar  $S d20=8 d20=20          # repetidos, en orden; dF usa -1/0/1 y dL 1–12
+python dd.py lanzar $S $T/x.png --max 1 --candidatas 3   # mismo resultado, tres encuadres
+python dd.py azar   $S                       # al terminar, volver al azar
+```
+
+- Las tiradas con valores elegidos nunca van a Discord.
+- **Elegir los valores al final**, con el sistema y los dados ya puestos. Cambiar de sistema con valores
+  elegidos puede cerrar la debug («d6 no tiene la cara 8»): reiniciar la app antes de cada sistema.
+  No pasa en la versión de Play.
+- Cada lectura de pantalla tarda ~3 s; eso, y no las tiradas, es lo que queda de demora.
 
 ## Escenas
 
@@ -75,12 +94,11 @@ S=98f28f4a; T=/ruta/temporal
 python dd.py sistema $S "Pool de d10 con dados de riesgo"
 python dd.py torre   $S "Torre de madera"
 python dd.py skin    $S "Marfil"
-python dd.py lanzar  $S $T/c03.png --hasta "Crítico" --max 60
+python dd.py fijar   $S d10=10 d10=10 d10=8 d10=3 d10=7 d10=5
+python dd.py lanzar  $S $T/c03.png --max 1 --candidatas 3
 # mirar $T/c03_prev.jpg; si sirve:
 python final.py $T/c03.png ../../../store_assets/celular/03-pool-d10-critico-madera.png 1200 2400
 ```
-
-Tiempos: un crítico de d10 o un 20 natural con ventaja salen en 10–30 tiradas (~6 s cada una).
 
 **Historial (08):** queda mejor si arriba hay resultados variados y no diez fallos seguidos. Antes de
 abrirlo, tirar una vez en 4–5 sistemas distintos (`--max 1`, sin `--hasta`), y si algún fallo queda
@@ -108,7 +126,7 @@ formato en `store_assets/hojas-de-contacto/`. Revisar esas hojas, no las imágen
 
 ## Al terminar
 
-1. Restaurar: Realme `settings delete global overlay_display_devices` y confirmar que `wm size` solo muestra el físico; emulador `wm size reset`,
+1. Restaurar: `dd.py azar`, Realme `settings delete global overlay_display_devices` y confirmar que `wm size` solo muestra el físico; emulador `wm size reset`,
    `wm density reset` y `emu kill`.
 2. Contar crashes: `adb -s S logcat -d -b crash | grep -c diceroller` (limpiar antes con `logcat -c -b crash`).
 3. Reportar la tabla de cumplimiento, las escenas flojas y lo que se vea mal por el tamaño, con captura.

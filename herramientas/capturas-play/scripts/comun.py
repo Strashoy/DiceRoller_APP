@@ -17,6 +17,8 @@ EXACTAS = {
     "d20 vs difficulty": "d20 contra dificultad", "d10 pool with risk dice": "Pool de d10 con dados de riesgo",
     "d6 pool, hits on 5–6": "Pool de d6, hits con 5–6", "Legendary Die (d12)": "Dado Legendario (d12)",
     "Gold": "Oro", "Ocean": "Océano", "Ivory": "Marfil", "Red": "Rojo", "White": "Blanco", "Legendary Die": "Dado Legendario",
+    "Preset result": "Resultado predeterminado", "Random values": "Valores sorteados al azar",
+    "Chosen values (tap a die to change it)": "Valores elegidos (tocá un dado para cambiarlo)",
     "Legendary success!": "¡Éxito legendario!", "Success": "Éxito", "Critical!": "¡Crítico!",
 }
 PARTES = [
@@ -73,6 +75,16 @@ class Dispositivo:
             for lab in ([t] if t else []) + (["|" + d] if d else []):
                 out.append((al_espanol(lab) if INGLES else lab, (a + c) // 2, (b + e) // 2))
         return out
+
+    def interruptores(self):
+        """Centros (x, y) de los interruptores en pantalla."""
+        self.volcar()
+        x = self.adb("exec-out", "cat", "/sdcard/ui.xml").decode("utf-8", "replace")
+        if PANTALLA:
+            x = (x.split(f'<display id="{PANTALLA}">') + [""])[1].split("</display>")[0]
+        return [((a + c) // 2, (b + e) // 2) for a, b, c, e in (
+            map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n).groups())
+            for n in re.findall(r"<node [^>]*>", x) if 'checkable="true"' in n)]
 
     def buscar(self, texto, exacto=False, nodos=None):
         nodos = self.volcar() if nodos is None else nodos

@@ -18,7 +18,9 @@ def nombre_ratio(w, h, ratios):
     return None
 todo_ok = True
 print(f"{'carpeta':10} {'archivo':48} {'px':>11} {'relación':>9} {'MB':>5}  ok")
-for carpeta, r in REGLAS.items():
+# cada formato y, si existe, su versión en inglés (celular-en, tablet-7-en…)
+con_ingles = [(c + x, r) for c, r in REGLAS.items() for x in ("", "-en") if not x or os.path.isdir(os.path.join(raiz, c + x))]
+for carpeta, r in con_ingles:
     d = os.path.join(raiz, carpeta)
     archivos = sorted(f for f in os.listdir(d) if f.lower().endswith((".png", ".jpg", ".jpeg")))
     vistos = set(); imgs = []
@@ -33,7 +35,7 @@ for carpeta, r in REGLAS.items():
         else:
             rn = f"{w/h:.3f}"
             if max(w, h) > 2 * min(w, h): fallas.append("relación>2:1")
-        if carpeta == "tablet-7" or carpeta == "tablet-10":
+        if carpeta.startswith("tablet"):
             if min(w, h) < 1080: fallas.append("(aviso: lado corto <1080)")
         ok = not [x for x in fallas if not x.startswith("(")]
         todo_ok &= ok

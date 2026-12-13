@@ -9,8 +9,10 @@
   tirada   SERIAL [--mod 5] [--dif 15] [--modo Normal|Ventaja|Desventaja]
   dados    SERIAL d4 d6 d8 ...         agrega un dado de cada tipo nombrado
   quitar   SERIAL d6 [N]               quita N dados de ese tipo (pulsación larga)
-  lanzar   SERIAL SALIDA.png [--hasta REGEX] [--max 40] [--espera 6]
+  lanzar   SERIAL SALIDA.png [--hasta REGEX] [--max 40] [--espera 6] [--candidatas N]
                                        tira hasta que la UI coincida con REGEX y captura
+  fijar    SERIAL d20=17 d6=5 d6=3 ... elige el resultado de la próxima tirada (solo debug; los repetidos, en orden)
+  azar     SERIAL                      vuelve a sortear los valores
   captura  SERIAL SALIDA.png           captura + vista previa reducida (SALIDA_prev.jpg)
   historial SERIAL                     abre el historial y lo expande
   creador  SERIAL                      abre Dados y sets > Set > + Crear set
@@ -156,6 +158,102 @@ def cmd_quitar(d, a):
     print(d.buscar(f"|{a.tipo}, ")[0])
 
 
+AZAR = "Valores sorteados al azar"
+ELEGIDOS = "Valores elegidos (tocá un dado para cambiarlo)"
+
+
+def abrir_valores(d):
+    """Baja en Ajustes hasta el apartado «Resultado predeterminado». Devuelve los nodos o None."""
+    d.a_principal()
+    W, H = d.tamano()
+    if not d.abrir("|Ajustes", "Ajustes"):
+        return None
+    for _ in range(4):  # a ciegas: cada volcado tarda ~3 s y el apartado está casi al final
+        d.deslizar(W // 2, int(H * .85), W // 2, int(H * .15), 150, 0.4)
+    prev = None
+    for _ in range(14):
+        nodos = d.volcar()
+        marca = d.buscar(AZAR, True, nodos) or d.buscar(ELEGIDOS, True, nodos)
+        if marca and marca[2] < H * .72:
+            return nodos
+        if nodos == prev:
+            if marca:
+                return nodos
+            # Al final y sin la marca: quedó arriba (muchos dados alargan la medición). Se sube de a poco.
+            for _ in range(5):
+                d.deslizar(W // 2, int(H * .45), W // 2, int(H * .75), 500, 0.8)
+                nodos = d.volcar()
+                if d.buscar(AZAR, True, nodos) or d.buscar(ELEGIDOS, True, nodos):
+                    return nodos
+                r = d.buscar("Resultado predeterminado", True, nodos)
+                if r:
+                    d.tocar(r[1], r[2], 1)  # estaba en «Física real»
+            break
+        prev = nodos
+        d.deslizar(W // 2, int(H * .85), W // 2, int(H * .25), 300, 0.8)
+    print("no se encontró el apartado de valores elegidos")
+    return None
+
+
+def conmutar_valores(d, elegir):
+    nodos = abrir_valores(d)
+    if nodos is None:
+        sys.exit(1)
+    quiero, otro = (ELEGIDOS, AZAR) if elegir else (AZAR, ELEGIDOS)
+    r = d.buscar(otro, True, nodos)
+    if r:  # el interruptor está en la misma fila, a la izquierda del texto
+        fila = [x for x, y in d.interruptores() if abs(y - r[2]) < 40]
+        d.tocar(min(fila), r[2], 1)
+    if not d.buscar(quiero, True):
+        print("no cambió el interruptor de valores"); sys.exit(1)
+
+
+def fichas(d):
+    """Fichas del apartado: [(tipo, valor, x, y)]. El valor es el texto que está justo encima del tipo."""
+    nodos = d.volcar()
+    y0 = d.buscar(ELEGIDOS, True, nodos)[2]
+    out = []
+    for lab, x, y in nodos:
+        if y > y0 and re.fullmatch(r"d(\d+|%|F|L)", lab):
+            arriba = [e for e in nodos if abs(e[1] - x) < 25 and 0 < y - e[2] < 90]
+            if arriba:
+                out.append((lab, max(arriba, key=lambda e: e[2])[0], x, y))
+    return out
+
+
+def cmd_fijar(d, a):
+    """Los números se eligen; la trayectoria y el encuadre siguen siendo los de una tirada normal."""
+    conmutar_valores(d, True)
+    W, H = d.tamano()
+    if d.buscar(ELEGIDOS, True)[2] > H * .55:
+        d.deslizar(W // 2, int(H * .7), W // 2, int(H * .4), 500, 0.8)
+    pedidos = [p.split("=") for p in a.valores]
+    usadas, objetivos = set(), []
+    inicio = fichas(d)
+    for tipo, valor in pedidos:
+        i = next((i for i, f in enumerate(inicio) if f[0] == tipo and i not in usadas), None)
+        if i is None:
+            print("no hay ficha para", tipo, "en", [f[:2] for f in inicio]); sys.exit(1)
+        usadas.add(i); objetivos.append((i, valor))
+    for _ in range(12):
+        actuales = fichas(d)
+        faltan = [(actuales[i], v) for i, v in objetivos if actuales[i][1] != v]
+        if not faltan:
+            break
+        for f, v in faltan:  # cada toque pasa al valor siguiente: se calculan todos y se verifica una vez
+            for _ in range((int(v) - int(f[1])) % int(f[0][1:]) if f[0][1:].isdigit() else 1):
+                d.tocar(f[2], f[3])
+    else:
+        print("no se llegó a", objetivos); sys.exit(1)
+    print("valores:", [f[:2] for f in actuales])
+    d.a_principal()
+
+
+def cmd_azar(d, a):
+    conmutar_valores(d, False)
+    d.a_principal()
+
+
 def cmd_lanzar(d, a):
     d.a_principal()
     l = d.buscar("LANZAR", True)
@@ -174,7 +272,12 @@ def cmd_lanzar(d, a):
         etiquetas = " ## ".join(ahora)
         if not a.hasta or re.search(a.hasta, etiquetas):
             d.captura(a.salida); vista_previa(a.salida)
-            print("OK en el intento", i + 1); return
+            print("OK en el intento", i + 1)
+            for n in range(2, a.candidatas + 1):  # mismo resultado (con `fijar`), otro encuadre
+                d.tocar(l[1], l[2], a.espera)
+                ruta = a.salida.replace(".png", f"-{n}.png")
+                d.captura(ruta); vista_previa(ruta)
+            return
     print("sin suerte en", a.max, "intentos"); sys.exit(1)
 
 
@@ -212,8 +315,9 @@ sub("sistema", (["nombre"], {})); sub("torre", (["nombre"], {})); sub("skin", ([
 sub("tirada", (["--mod"], dict(type=int)), (["--dif"], dict(type=int)), (["--modo"], {}))
 sub("dados", (["tipos"], dict(nargs="+")))
 sub("quitar", (["tipo"], {}), (["n"], dict(type=int, nargs="?", default=1)))
+sub("fijar", (["valores"], dict(nargs="+"))); sub("azar")
 sub("lanzar", (["salida"], {}), (["--hasta"], {}), (["--max"], dict(type=int, default=40)),
-    (["--espera"], dict(type=float, default=6)))
+    (["--candidatas"], dict(type=int, default=1)), (["--espera"], dict(type=float, default=6)))
 sub("captura", (["salida"], {}))
 a = p.parse_args()
 globals()["cmd_" + a.cmd](Dispositivo(a.serial), a)
