@@ -10,7 +10,7 @@ import com.rolesencia.diceroller.ui.viewmodel.DiceRollerUiState
 import com.rolesencia.diceroller.ui.viewmodel.conSetElegido
 import com.rolesencia.diceroller.ui.viewmodel.conSetGuardado
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** 11/12: guardar un set nuevo lo pone en uso, aunque estén prendidos los sets del sistema de juego. */
@@ -28,7 +28,9 @@ class GuardarSetTest {
         assertEquals("dh_esperanza", antes.skinPara(RolDado.NORMAL).id)
         val despues = antes.conSetGuardado(nuevo)
         assertEquals(listOf(nuevo), despues.skinsPersonalizadas)
-        assertFalse(despues.skinsDelSistema)
+        // 15/12: ya no apaga el interruptor; el set elegido vale en este sistema.
+        assertTrue(despues.skinsDelSistema)
+        assertEquals("daggerheart", despues.setAManoEn)
         assertEquals(nuevo, despues.skinPara(RolDado.NORMAL))
     }
 

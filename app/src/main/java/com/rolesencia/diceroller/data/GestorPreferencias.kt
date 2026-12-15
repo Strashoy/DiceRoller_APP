@@ -52,6 +52,8 @@ data class PreferenciasGuardadas(
     val materialMesa: MaterialMesa,
     val modeloTorre: String?,
     val skinsDelSistema: Boolean,
+    /** Sistema donde se eligió un set a mano (15/12, ver DiceRollerUiState.setAManoEn). */
+    val setAManoEn: String? = null,
     val audioHabilitado: Boolean,
     val vibracionHabilitada: Boolean,
     val pantallaEncendida: Boolean,
@@ -91,6 +93,12 @@ class GestorPreferencias(private val context: Context) {
         val MATERIAL = stringPreferencesKey("material_mesa")
         val TORRE = stringPreferencesKey("modelo_torre")
         val SKINS_SISTEMA = booleanPreferencesKey("skins_del_sistema")
+        val SET_A_MANO_EN = stringPreferencesKey("set_a_mano_en")
+        /**
+         * 15/12: hasta la versión 8, elegir un set apagaba "Sets del sistema de juego" sin preguntar. Sin
+         * esta marca, el apagado viene de esa regla vieja y no de la persona: se lee prendido una vez.
+         */
+        val REGLA_SETS_15_12 = booleanPreferencesKey("regla_sets_15_12")
         val AUDIO = booleanPreferencesKey("audio_habilitado")
         val VIBRACION = booleanPreferencesKey("vibracion_habilitada")
         val PANTALLA = booleanPreferencesKey("pantalla_encendida")
@@ -133,7 +141,8 @@ class GestorPreferencias(private val context: Context) {
                 modo = p[MODO]?.let { runCatching { ModoDecision.valueOf(it) }.getOrNull() } ?: ModoDecision.FISICA_REAL,
                 materialMesa = p[MATERIAL]?.let { runCatching { MaterialMesa.valueOf(it) }.getOrNull() } ?: MaterialMesa.LONA,
                 modeloTorre = p[TORRE]?.takeIf { it.isNotEmpty() },
-                skinsDelSistema = p[SKINS_SISTEMA] ?: true,
+                skinsDelSistema = if (p[REGLA_SETS_15_12] == true) p[SKINS_SISTEMA] ?: true else true,
+                setAManoEn = p[SET_A_MANO_EN]?.takeIf { it.isNotEmpty() },
                 audioHabilitado = p[AUDIO] ?: true,
                 vibracionHabilitada = p[VIBRACION] ?: true,
                 pantallaEncendida = p[PANTALLA] ?: true,
@@ -167,6 +176,8 @@ class GestorPreferencias(private val context: Context) {
             p[MATERIAL] = prefs.materialMesa.name
             p[TORRE] = prefs.modeloTorre.orEmpty()
             p[SKINS_SISTEMA] = prefs.skinsDelSistema
+            p[SET_A_MANO_EN] = prefs.setAManoEn.orEmpty()
+            p[REGLA_SETS_15_12] = true
             p[AUDIO] = prefs.audioHabilitado
             p[VIBRACION] = prefs.vibracionHabilitada
             p[PANTALLA] = prefs.pantallaEncendida

@@ -86,8 +86,16 @@ data class DiceRollerUiState(
     val skinEspecial: SkinDado? = null,
     /** Los dados nuevos se agregan como ESPECIALES (Hambre, Miedo…). */
     val especialSiguiente: Boolean = false,
-    /** Los dados de un sistema que propone skins (V5, Daggerheart…) las usan automáticamente. */
+    /**
+     * Prendido: cada sistema que propone sets (V5, Daggerheart…) pone los suyos al elegirlo. Apagado: el
+     * set elegido a mano queda fijo en todos los sistemas (15/12). Elegir un set ya no lo apaga.
+     */
     val skinsDelSistema: Boolean = true,
+    /**
+     * Sistema en el que se eligió un set a mano (15/12): ahí gana el elegido aunque [skinsDelSistema] esté
+     * prendido. Al cambiar de sistema se borra y vuelven los sets del sistema nuevo.
+     */
+    val setAManoEn: String? = null,
 
     // Pro (dd-4): qué puede usar la persona. Los candados de la pantalla leen esto.
     val estadoPro: EstadoPro = EstadoPro(),
@@ -169,8 +177,11 @@ data class DiceRollerUiState(
      * del sistema están activados) o la elegida por el usuario.
      */
     fun skinPara(rol: RolDado, enSistema: SistemaReglas = sistema): SkinDado =
-        (if (skinsDelSistema) CatalogoSkins.sugeridaPara(enSistema.id, rol == RolDado.ESPECIAL) else null)
+        (if (mandaElSistema(enSistema.id)) CatalogoSkins.sugeridaPara(enSistema.id, rol == RolDado.ESPECIAL) else null)
             ?: if (rol == RolDado.ESPECIAL) skinEspecial ?: skinActual else skinActual
+
+    /** El sistema pone su set: interruptor prendido y sin un set elegido a mano en ese sistema. */
+    fun mandaElSistema(sistemaId: String = sistema.id): Boolean = skinsDelSistema && setAManoEn != sistemaId
 
     /**
      * La skin que se ve en la solapa y en los dados inactivos del carrusel: la misma con la que

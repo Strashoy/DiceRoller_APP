@@ -145,6 +145,7 @@ class DiceRollerViewModel(
                     pool = pool,
                     modeloTorre = torre,
                     skinsDelSistema = prefs.skinsDelSistema,
+                    setAManoEn = prefs.setAManoEn,
                     mesa = mesaPara(pool.size, torre),
                     dadosEnMesa = disposicion(pool, mesaPara(pool.size, torre), torre),
                     parametros = ParametrosTirada(
@@ -204,6 +205,7 @@ class DiceRollerViewModel(
                     materialMesa = s.materialMesa,
                     modeloTorre = s.modeloTorre,
                     skinsDelSistema = s.skinsDelSistema,
+                    setAManoEn = s.setAManoEn,
                     audioHabilitado = s.audioHabilitado,
                     vibracionHabilitada = s.vibracionHabilitada,
                     pantallaEncendida = s.pantallaEncendida,
@@ -259,13 +261,8 @@ class DiceRollerViewModel(
     private fun skinPara(estado: DiceRollerUiState, sistema: SistemaReglas, rol: RolDado): SkinDado =
         estado.skinPara(rol, sistema)
 
-    fun seleccionarSistema(sistema: SistemaReglas) = editarMesa {
-        it.copy(
-            sistema = sistema,
-            pool = sistema.tiradaSugerida().map { d -> d.copy(skin = skinPara(it, sistema, d.rol)) },
-            parametros = MesaInicial.parametros(sistema)
-        )
-    }
+    /** Ver [conSistema]. */
+    fun seleccionarSistema(sistema: SistemaReglas) = editarMesa { it.conSistema(sistema) }
 
     fun cambiarModificador(delta: Int) = editarMesa {
         it.copy(parametros = it.parametros.copy(modificador = (it.parametros.modificador + delta).coerceIn(-20, 20)))
