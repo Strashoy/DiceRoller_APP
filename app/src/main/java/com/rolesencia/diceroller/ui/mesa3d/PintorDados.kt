@@ -141,6 +141,7 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
             dibujarCara(scope, camara, dado, poli.radio, poli.inradio, cara, i, normal, centro, mundo, pantalla,
                 camino(cara), colorBase(i, cara), estilo, legendario, borde, anchoBorde, destacado, k)
         }
+        if (estilo == EstiloSkin.METALICO && !destacado) MetalPulido.destello(scope, camara, dado, poli, mundo, pantalla, 1f, e)
     }
 
     private fun dibujarCara(
@@ -168,8 +169,15 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
             EstiloSkin.DEGRADADO -> rellenarDegradado(scope, radioDado, cara, i, pantalla, luz, tipo, skin, path)
             EstiloSkin.IMAGEN -> rellenarImagen(scope, camara, skin.imagenes, i, path, centro, arriba, derecha, radioCara, base, luz)
             EstiloSkin.METALICO -> {
-                // Metal: poca luz difusa y un reflejo especular fuerte que se desliza al rodar.
-                scope.drawPath(path, Sombreado.metal(base, normal, vista, plana, k))
+                // Metal pulido (15/12): cada vértice refleja el ambiente y la cara va en degradado
+                // del vértice más claro al más oscuro.
+                val tonos = cara.vertices.map { Sombreado.metalVertice(base, normal, mundo[it], dado.posicion, camara.ojo, plana, k) }
+                val lum = tonos.map { it.luminance() }
+                val claro = lum.indices.maxBy { lum[it] }
+                val oscuro = lum.indices.minBy { lum[it] }
+                if (claro == oscuro) scope.drawPath(path, tonos[claro])
+                else scope.drawPath(path, Brush.linearGradient(listOf(tonos[claro], tonos[oscuro]),
+                    pantalla[cara.vertices[claro]], pantalla[cara.vertices[oscuro]]))
             }
             EstiloSkin.GEMA -> {
                 scope.drawPath(path, lerp(Color.Black, base, luz).copy(alpha = 0.68f))
@@ -218,6 +226,9 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
             scope.drawPath(path, resplandor, style = trazo(1.4f * e))
         } else {
             scope.drawPath(path, borde, style = trazo(anchoBorde))
+        }
+        if (estilo == EstiloSkin.METALICO && !destacado) {
+            MetalPulido.filos(scope, cara.vertices.map { mundo[it] }, cara.vertices.map { pantalla[it] }, dado.posicion, camara.ojo, plana, base, anchoBorde, 1f)
         }
 
         // 4. Números o símbolos.

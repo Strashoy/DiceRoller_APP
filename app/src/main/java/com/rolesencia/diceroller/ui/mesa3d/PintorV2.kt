@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import com.rolesencia.diceroller.domain.apariencia.ColorArgb
@@ -164,9 +165,27 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
                     pintura.color = Color(p.cuerpo).copy(alpha = alfaCuerpo).toArgb()
                     nc.drawPath(path.asAndroidPath(), pintura)
                 }
-                // 2. Sombra según la luz (el brillo la levanta, el metal oscurece lo que no mira a la luz).
-                val sombra = (1f - luz) * (1f - cb.brillo * 0.65f) + cb.metal * 0.3f * (1f - dif)
+                // 2. Sombra según la luz (el brillo la levanta).
+                val sombra = (1f - luz) * (1f - cb.brillo * 0.65f)
                 velo(nc, path, Color.Black, clamp(sombra * 0.85f))
+                // 2b. Metal pulido (15/12): el ambiente reflejado, teñido del cuerpo y en degradado del
+                // vértice más claro al más oscuro. Tapa el cuerpo según el metal de la ficha.
+                if (cb.metal > 0.05f) {
+                    val vs = poli.caras[i].vertices
+                    val tonos = vs.map { Sombreado.metalVertice(Color(p.cuerpo), normal, mundo[it], dado.posicion, camara.ojo, plana, kLuz) }
+                    val lum = tonos.map { it.luminance() }
+                    val claro = lum.indices.maxBy { lum[it] }
+                    val oscuro = lum.indices.minBy { lum[it] }
+                    val a = cb.metal * 0.85f
+                    if (claro == oscuro) velo(nc, path, tonos[claro], a)
+                    else {
+                        val pc = pantalla[vs[claro]]; val po = pantalla[vs[oscuro]]
+                        pintura.shader = LinearGradient(pc.x, pc.y, po.x, po.y, tonos[claro].copy(alpha = a).toArgb(),
+                            tonos[oscuro].copy(alpha = a).toArgb(), Shader.TileMode.CLAMP)
+                        nc.drawPath(path.asAndroidPath(), pintura)
+                        pintura.shader = null
+                    }
+                }
                 // 3. Esmerilado: velo lechoso que difunde la luz.
                 if (esm > 0.01f) velo(nc, path, Color.White, esm * (0.08f + 0.16f * dif))
                 if (cv != null && conMatriz) {
@@ -181,21 +200,13 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
                     pinturaImagen.alpha = 255
                     nc.restore()
                 }
-                // 5. Reflejo: chico y fuerte en la resina, ancho en lo translúcido, metálico en el metal.
-                val luzB = (0.1f * spec.pow(60) + cb.translucidez * 0.6f * spec.pow(16)) * (1f - esm * 0.9f) + cb.metal * 0.85f * spec.pow(30)
+                // 5. Reflejo: chico y fuerte en la resina, ancho en lo translúcido (el del metal va en 2b).
+                val luzB = (0.1f * spec.pow(60) + cb.translucidez * 0.6f * spec.pow(16)) * (1f - esm * 0.9f)
                 if (luzB > 0.01f) velo(nc, path, Color.White, min(0.9f, luzB))
                 if (cv != null && conMatriz) {
                     nc.save()
                     nc.concat(matriz)
-                    val t = tamTex.toFloat()
-                    // 6. Brillo metálico: una franja clara en diagonal.
-                    if (cb.metal > 0.05f) {
-                        val a = cb.metal * (0.1f + 0.3f * spec.pow(10))
-                        pintura.shader = LinearGradient(0f, 0f, t, t,
-                            intArrayOf(0x00FFFFFF, Color.White.copy(alpha = clamp(a)).toArgb(), 0x00FFFFFF), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
-                        nc.drawRect(-t * 0.25f, -t * 0.25f, t * 1.25f, t * 1.25f, pintura)
-                        pintura.shader = null
-                    }
+                    // 6. (La franja diagonal del metal se reemplazó por el metal pulido de 2b, 15/12.)
                     // 7. Foil: cada faceta se prende en su momento.
                     if (f.particulas.foil > 0.02f) {
                         val brF = Color(ColorArgb.mezclar(p.terciario, ColorArgb.BLANCO, 0.45f))
@@ -230,10 +241,15 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
             } else {
                 scope.drawPath(path, arista, style = trazo(anchoArista))
             }
+            if (cb.metal > 0.05f && !destacado && !especial) {
+                val vs = poli.caras[i].vertices
+                MetalPulido.filos(scope, vs.map { mundo[it] }, vs.map { pantalla[it] }, dado.posicion, camara.ojo, plana, Color(p.cuerpo), anchoArista, cb.metal)
+            }
 
             // 10. Número o símbolo.
             dibujarNumero(scope, camara, f, p, tipo, i, poli.caras[i].vertices.map { mundo[it] }, centro, normal, luz)
         }
+        if (cb.metal > 0.05f && !destacado) MetalPulido.destello(scope, camara, dado, poli, mundo, pantalla, cb.metal, escalaTrazo)
     }
 
     private fun velo(nc: android.graphics.Canvas, path: Path, color: Color, alfa: Float) {

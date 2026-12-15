@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import com.rolesencia.diceroller.domain.apariencia.EstiloSkin
 import com.rolesencia.diceroller.fisica.Vec3
+import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -37,8 +38,68 @@ internal object Sombreado {
     fun reflejo(normal: Vec3, vista: Vec3, potencia: Int, plana: Float): Float =
         max(0f, normal dot (LUZ + vista).normalizado()).pow(potencia) * (1f - plana)
 
+    /**
+     * Metal pulido (Lucas, 15/12, opción B): en vez de un color plano con un reflejo que casi nunca
+     * aparecía, el metal refleja un ambiente de estudio: la luz grande ([LUZ]), un cielo claro, la franja
+     * del horizonte y la mesa abajo. El reflejo se tiñe del color del metal y solo lo más fuerte se va a
+     * blanco. La mesa refleja un tono medio, así la tinta oscura se sigue leyendo en las caras oscuras.
+     * Mismos números en el laboratorio (OUTPUTS/2026-11-28-laboratorio-dados.html, `ambienteMetal`).
+     */
+    fun ambienteMetal(r: Vec3): Float {
+        val sol = max(0f, r dot LUZ).pow(10) * 1.5f
+        val cielo = if (r.y > 0f) 0.45f + 0.4f * r.y.pow(0.6f) else 0f
+        val d = (r.y - 0.08f) / 0.09f
+        val horizonte = exp(-d * d) * 0.75f
+        val mesa = if (r.y <= 0f) 0.42f else 0f
+        return sol + cielo + horizonte + mesa
+    }
+
+    private fun reflejar(normal: Vec3, vista: Vec3): Vec3 = (normal * (2f * (normal dot vista)) - vista).normalizado()
+
+    /** El metal sin reflejos: lo que queda en la toma cenital (ver [plana]). */
+    private fun metalMate(base: Color, normal: Vec3, k: Float): Color = lerp(Color.Black, base, 0.3f + 0.55f * difusa(normal, k))
+
+    private fun metalPulido(base: Color, normal: Vec3, vista: Vec3, dif: Float): Color {
+        val e = ambienteMetal(reflejar(normal, vista))
+        val t = min(1.05f, e)
+        val tinte = Color(
+            (base.red * t + 0.06f * dif).coerceIn(0f, 1f),
+            (base.green * t + 0.06f * dif).coerceIn(0f, 1f),
+            (base.blue * t + 0.06f * dif).coerceIn(0f, 1f)
+        )
+        return lerp(tinte, Color.White, ((e - 1.05f) * 0.7f).coerceIn(0f, 1f))
+    }
+
+    /** Tono de la cara entera, mirado desde su centro. */
     fun metal(base: Color, normal: Vec3, vista: Vec3, plana: Float, k: Float = 1f): Color =
-        lerp(lerp(Color.Black, base, 0.3f + 0.55f * difusa(normal, k)), Color.White, min(1f, reflejo(normal, vista, 28, plana) * 0.95f))
+        lerp(metalPulido(base, normal, vista, max(0f, normal dot LUZ)), metalMate(base, normal, k), plana)
+
+    /**
+     * Tono de la cara en uno de sus vértices: la normal se inclina hacia el vértice (55 % cara, 45 %
+     * vértice), así la cara tiene un degradado adentro como un metal real. Con [plana] = 1 todos los
+     * vértices dan el mismo tono mate.
+     */
+    fun metalVertice(base: Color, normalCara: Vec3, vertice: Vec3, centroDado: Vec3, ojo: Vec3, plana: Float, k: Float): Color {
+        val n = (normalCara * 0.55f + (vertice - centroDado).normalizado() * 0.45f).normalizado()
+        val pulido = metalPulido(base, n, (ojo - vertice).normalizado(), max(0f, normalCara dot LUZ))
+        return lerp(pulido, metalMate(base, normalCara, k), plana)
+    }
+
+    /** Cuánta luz refleja la cara en ese vértice (para ubicar el destello en su punto más claro). */
+    fun reflejoVertice(normalCara: Vec3, vertice: Vec3, centroDado: Vec3, ojo: Vec3): Float {
+        val n = (normalCara * 0.55f + (vertice - centroDado).normalizado() * 0.45f).normalizado()
+        return ambienteMetal(reflejar(n, (ojo - vertice).normalizado()))
+    }
+
+    /** Filo pulido: cuánto mira a la luz el bisel de la arista [a]–[b] (0..1). */
+    fun filoMetal(a: Vec3, b: Vec3, centroDado: Vec3, ojo: Vec3, plana: Float): Float {
+        val medio = (a + b) * 0.5f
+        val r = reflejar((medio - centroDado).normalizado(), (ojo - medio).normalizado())
+        return max(0f, r dot LUZ).pow(6) * (1f - plana)
+    }
+
+    /** Destello del metal: la cara que pasa por la luz (0..1). */
+    fun destelloMetal(normal: Vec3, vista: Vec3, plana: Float): Float = reflejo(normal, vista, 12, plana)
 
     fun destelloGema(normal: Vec3, vista: Vec3, plana: Float): Float = reflejo(normal, vista, 40, plana) * 0.55f
 
