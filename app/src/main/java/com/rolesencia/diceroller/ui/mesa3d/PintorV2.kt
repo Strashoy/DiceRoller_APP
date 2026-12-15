@@ -127,12 +127,13 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
             val normal = normalesMundo[i]
             val centro = centrosMundo[i]
             val path = camino(i)
-            val vista = (camara.ojo - centro).normalizado()
-            val medio = (LUZ + vista).normalizado()
+            // En la toma cenital los reflejos se ven como en la vista general (Lucas, 15/12).
             val plana = camara.cenital * max(0f, normal.y).pow(4)
+            val vista = Sombreado.vistaCenital((camara.ojo - centro).normalizado(), plana)
+            val medio = (LUZ + vista).normalizado()
             val dif = Sombreado.difusa(normal, kLuz)
             val luz = 0.32f + 0.68f * dif
-            val spec = max(0f, normal dot medio) * (1f - plana)
+            val spec = max(0f, normal dot medio)
             // "Ángulo de la luz" del laboratorio: acá cambia con la orientación de la cara.
             val th = (normal dot medio) * 4f + normal.x * 2f + normal.z * 3f
             val cv = caras?.getOrNull(i)

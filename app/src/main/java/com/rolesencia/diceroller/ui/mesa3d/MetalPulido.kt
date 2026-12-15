@@ -53,7 +53,7 @@ internal object MetalPulido {
             val sp = Sombreado.destelloMetal(n, (camara.ojo - c).normalizado(), plana)
             if (sp > mejor) {
                 mejor = sp
-                punto = pantalla[cara.vertices.maxBy { Sombreado.reflejoVertice(n, mundo[it], dado.posicion, camara.ojo) }]
+                punto = pantalla[cara.vertices.maxBy { Sombreado.reflejoVertice(n, mundo[it], dado.posicion, camara.ojo, plana) }]
             }
         }
         val centro = punto ?: return

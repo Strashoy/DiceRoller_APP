@@ -152,12 +152,12 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
         val tipo = dado.dado.tipo
         val skin = dado.dado.skin
         val dorado = legendarioDorado(dado.dado)
-        val vista = (camara.ojo - centro).normalizado()
-        val medio = (LUZ + vista).normalizado()
-        // En la toma cenital, las caras que miran arriba conservan el tono de la vista normal: se
-        // apagan los reflejos (dependen del ángulo de la cámara, y mirando a plomo aclaraban la cara
-        // hasta el gris). La luz difusa es fija al mundo y no cambia.
+        // En la toma cenital, las caras que miran arriba conservan el tono y el brillo de la vista
+        // general (Lucas, 15/12): los reflejos se calculan desde ahí y no desde arriba (mirando a plomo
+        // aclaraban la cara hasta el gris). La luz difusa es fija al mundo y no cambia.
         val plana = camara.cenital * max(0f, normal.y).pow(4)
+        val vista = Sombreado.vistaCenital((camara.ojo - centro).normalizado(), plana)
+        val medio = (LUZ + vista).normalizado()
         val luz = Sombreado.luz(normal, k)
         val base = Color(baseLong)
         val arriba = direccionArriba(cara.vertices.map { mundo[it] }, centro)
