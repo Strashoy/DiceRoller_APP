@@ -1,5 +1,6 @@
 package com.rolesencia.diceroller.ui.components
 
+import com.rolesencia.diceroller.ui.theme.LocalAcento
 import com.rolesencia.diceroller.BuildConfig
 
 import androidx.compose.ui.res.stringResource
@@ -45,7 +46,6 @@ import com.rolesencia.diceroller.domain.reglas.Conservar
 import com.rolesencia.diceroller.domain.reglas.ParametrosTirada
 import com.rolesencia.diceroller.sensorial.MaterialMesa
 import com.rolesencia.diceroller.tirada.ModoDecision
-import com.rolesencia.diceroller.ui.theme.DoradoLegendario
 import com.rolesencia.diceroller.ui.viewmodel.MetricasTirada
 import com.rolesencia.diceroller.ui.viewmodel.PruebaDiscord
 import com.rolesencia.pro.ui.HojaInferior
@@ -57,7 +57,7 @@ internal fun TituloHoja(texto: String) {
         texto,
         fontSize = 20.sp,
         fontWeight = FontWeight.Bold,
-        color = DoradoLegendario,
+        color = LocalAcento.current,
         modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp)
     )
 }

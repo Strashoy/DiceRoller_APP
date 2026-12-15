@@ -1,5 +1,6 @@
 package com.rolesencia.diceroller.ui.components
 
+import com.rolesencia.diceroller.ui.theme.LocalAcento
 import androidx.compose.ui.res.stringResource
 import com.rolesencia.diceroller.R
 import androidx.compose.foundation.layout.Arrangement
@@ -16,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.rolesencia.diceroller.ui.theme.DoradoLegendario
 import com.rolesencia.diceroller.ui.theme.Ivory
 import com.rolesencia.pro.ui.HojaInferior
 
@@ -44,7 +44,7 @@ fun HojaLicencias(onCerrar: () -> Unit) {
                 .padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(stringResource(R.string.ui_licencias), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = DoradoLegendario)
+            Text(stringResource(R.string.ui_licencias), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = LocalAcento.current)
             Parrafo(stringResource(R.string.lic_intro))
 
             Titulo("Forged in the Dark")
@@ -74,7 +74,7 @@ fun HojaLicencias(onCerrar: () -> Unit) {
 
 @Composable
 private fun Titulo(texto: String) {
-    Text(texto, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = DoradoLegendario, modifier = Modifier.padding(top = 4.dp))
+    Text(texto, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = LocalAcento.current, modifier = Modifier.padding(top = 4.dp))
 }
 
 /** Todos los avisos con el mismo tamaño: es un requisito de las licencias CC BY de Evil Hat y One Seven Design. */

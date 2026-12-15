@@ -6,6 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
 import com.rolesencia.diceroller.domain.apariencia.PaletasAmbiente
 
 /**
@@ -18,18 +19,28 @@ val LocalAmbiente = staticCompositionLocalOf { PaletasAmbiente.BANDEJA_LONA }
 val LocalAcento = staticCompositionLocalOf { Color(PaletasAmbiente.acento(PaletasAmbiente.BANDEJA_LONA)) }
 
 /**
- * Tiñe [content] con el ambiente donde se lanza. Regla de color de la app (Lucas, 11/12): **el acento de la
- * torre es para lo que se toca o está elegido; el dorado, para títulos y Pro**. Por eso también es el color
- * primario de Material: botones, pestañas, interruptores y "Deshacer" lo toman solos.
+ * Tiñe [content] con el ambiente donde se lanza. Regla de color (Lucas, 15/12, P1-B del análisis con el
+ * *Premium App Playbook*): **un fondo y un acento por ambiente.** El acento es para títulos, lo que se toca
+ * y lo elegido; el fondo de hojas y paneles es el material de la mesa en oscuro. El dorado queda solo para
+ * lo Pro (candados) y el Legendario; el verde y el rojo, para éxito y fallo. Antes (11/12) los títulos
+ * eran dorados sobre un azul fijo: al abrir una hoja parecía otra app.
  */
 @Composable
 fun ConAmbiente(ambiente: String, content: @Composable () -> Unit) {
     val acento = Color(PaletasAmbiente.acento(ambiente))
+    val fondo = Color(PaletasAmbiente.fondoHoja(ambiente))
+    // Las capas de arriba: el mismo material, un poco más claro cada vez (menús, tarjetas, rieles).
+    fun capa(luz: Float) = lerp(fondo, Ivory, luz)
     MaterialTheme(
         colorScheme = MaterialTheme.colorScheme.copy(
             primary = acento, onPrimary = Color.Black, surfaceTint = acento,
             // El segmento elegido y los botones de apoyo: el mismo acento, suave.
-            secondaryContainer = acento.copy(alpha = 0.20f).compositeOver(PiedraInactiva), onSecondaryContainer = Ivory
+            secondaryContainer = acento.copy(alpha = 0.20f).compositeOver(fondo), onSecondaryContainer = Ivory,
+            surfaceVariant = fondo,
+            surfaceContainer = capa(0.05f),
+            surfaceContainerHigh = capa(0.08f),
+            surfaceContainerHighest = capa(0.12f),
+            outlineVariant = capa(0.20f)
         ),
         shapes = MaterialTheme.shapes,
         typography = MaterialTheme.typography

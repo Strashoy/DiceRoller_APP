@@ -1,5 +1,6 @@
 package com.rolesencia.diceroller.ui.components
 
+import com.rolesencia.diceroller.ui.theme.LocalAcento
 import androidx.compose.ui.res.stringResource
 import com.rolesencia.diceroller.R
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -29,7 +30,6 @@ import com.rolesencia.diceroller.domain.dados.DadoEnMesa
 import com.rolesencia.diceroller.tirada.ModoDecision
 import com.rolesencia.diceroller.ui.mesa3d.colorCuerpo
 import com.rolesencia.diceroller.ui.mesa3d.colorTinta
-import com.rolesencia.diceroller.ui.theme.DoradoLegendario
 import com.rolesencia.diceroller.ui.theme.Ivory
 import com.rolesencia.diceroller.ui.viewmodel.MetricasTirada
 
@@ -40,7 +40,7 @@ private fun Tarjeta(titulo: String, contenido: @Composable () -> Unit) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(titulo, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = DoradoLegendario)
+            Text(titulo, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = LocalAcento.current)
             contenido()
         }
     }

@@ -289,7 +289,7 @@ private fun Trio48(skin: SkinDado) {
 private fun TituloBloque(@StringRes texto: Int) {
     Text(
         stringResource(texto).uppercase(),
-        fontSize = 12.sp, fontWeight = FontWeight.Bold, color = DoradoLegendario,
+        fontSize = 12.sp, fontWeight = FontWeight.Bold, color = LocalAcento.current,
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)
     )
 }
@@ -327,6 +327,6 @@ private fun BotonImportarFicha(onImportada: (SkinDado) -> Unit) {
             if (id != null) onImportada(CatalogoSkins.porId(id))
         },
         modifier = Modifier.padding(horizontal = 16.dp)
-    ) { Text(stringResource(R.string.ui_importar_ficha), color = DoradoLegendario, fontSize = 12.sp) }
+    ) { Text(stringResource(R.string.ui_importar_ficha), color = LocalAcento.current, fontSize = 12.sp) }
 }
 

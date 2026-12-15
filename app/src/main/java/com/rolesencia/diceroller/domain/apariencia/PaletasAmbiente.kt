@@ -53,6 +53,18 @@ object PaletasAmbiente {
         TORRE_CUERO to 0xFFF0D3A0L      // hilo crema de la costura
     )
 
+    /**
+     * Fondo de las hojas y paneles en ese ambiente (P1-B, Lucas, 15/12): el material de la mesa, muy oscuro,
+     * para que al abrir una hoja la mesa siga presente. Todos llevan texto marfil con contraste de sobra.
+     */
+    private val fondosHoja: Map<String, Long> = mapOf(
+        BANDEJA_LONA to 0xFF142320L,    // tapete verde
+        BANDEJA_MADERA to 0xFF20180FL,  // madera clara en sombra
+        TORRE_MADERA to 0xFF22170EL,    // madera de la torre
+        TORRE_CASTILLO to 0xFF1D1828L,  // piedra violácea del castillo
+        TORRE_CUERO to 0xFF211812L      // cuero oscuro
+    )
+
     /** Color del tipo de dado en ese ambiente (skin "Por tipo"). */
     fun porTipo(clave: String, tipo: TipoDado): Long {
         if (tipo == TipoDado.LEGENDARIO) return DORADO_LEGENDARIO
@@ -72,4 +84,7 @@ object PaletasAmbiente {
 
     /** Color de resaltado del ambiente. */
     fun acento(clave: String): Long = acentos[clave] ?: acentos.getValue(BANDEJA_LONA)
+
+    /** Fondo de las hojas del ambiente. */
+    fun fondoHoja(clave: String): Long = fondosHoja[clave] ?: fondosHoja.getValue(BANDEJA_LONA)
 }

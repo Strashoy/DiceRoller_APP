@@ -133,7 +133,7 @@
     <!-- Tanda 4: panel de la tirada -->
     <string name="ui_modificador">Modificador</string>
     <string name="ui_sin_x">Sin %1$s</string>
-    <string name="ui_sin_objetivo_explicacion">Sin %1$s el marcador muestra sólo el total. Tocá + o − para fijarla.</string>
+    <string name="ui_sin_objetivo_explicacion">Sin %1$s ves solo el total. Tocá + o − para ponerle una.</string>
     <string name="ui_normal">Normal</string>
     <string name="ui_ventaja">Ventaja</string>
     <string name="ui_desventaja">Desventaja</string>
@@ -270,13 +270,13 @@
     <string name="ui_dc_gif_nunca">Nunca</string>
     <string name="ui_dc_gif_criticos">Críticos</string>
     <string name="ui_dc_gif_siempre">Siempre</string>
-    <string name="ui_dc_gif_detalle">En vez de la foto, se ve rodar la tirada dentro de Discord. Pesa bastante más que la foto y tarda unos segundos en salir. «Críticos»: sólo en los críticos y las pifias.</string>
+    <string name="ui_dc_gif_detalle">La tirada rueda dentro de Discord, en vez de la foto fija. Tarda unos segundos más en llegar. «Críticos»: sólo en los críticos y las pifias.</string>
     <string name="ui_dc_enviar_prueba">Enviar prueba</string>
     <string name="ui_dc_prueba_en_curso">Enviando…</string>
     <string name="ui_dc_prueba_llego">Llegó. Fijate en el canal.</string>
-    <string name="ui_dc_prueba_sin_conexion">No hay conexión. Probá de nuevo.</string>
+    <string name="ui_dc_prueba_sin_conexion">Sin internet no llega a Discord. Probá cuando vuelva la señal.</string>
     <string name="ui_dc_prueba_webhook_invalido">Discord no reconoce ese webhook. Copialo de nuevo.</string>
-    <string name="ui_dc_prueba_rechazada">Discord rechazó el mensaje</string>
+    <string name="ui_dc_prueba_rechazada">Discord no aceptó la prueba. Probá de nuevo en un momento.</string>
     <string name="ui_dc_pie">Las tiradas se guardan siempre en el teléfono. Sin conexión esperan hasta 10 minutos para publicarse; pasado ese tiempo no se envían. Las tiradas ocultas (mantené LANZAR) y las de valores elegidos a mano nunca se publican.</string>
 
     <!-- Tanda 4b: modos (quién decide el número) -->
@@ -327,7 +327,9 @@
     <string name="pro_mas_abajo">Deslizá para ver más</string>
     <string name="pro_pago_pendiente">Pago en proceso…</string>
     <string name="pro_ayuda_pendiente">Cuando Google lo confirme, el Pro se activa solo</string>
-    <string name="pro_sin_producto">No disponible por ahora</string>
+    <string name="pro_sin_producto">La tienda de Google no responde</string>
+    <string name="pro_sin_producto_detalle">Tu mesa sigue completa. Probá de nuevo en un rato; si ya lo compraste, no lo perdés.</string>
+    <string name="pro_reintentar">Reintentar</string>
 
     <!-- Tanda 4b: selector de skins -->
     <string name="ui_crear_skin">+  Crear set</string>

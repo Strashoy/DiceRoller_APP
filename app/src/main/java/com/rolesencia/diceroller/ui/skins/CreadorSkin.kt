@@ -207,7 +207,7 @@ fun CreadorSkin(
                     Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(stringResource(R.string.cr_titulo), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = DoradoLegendario)
+                    Text(stringResource(R.string.cr_titulo), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = LocalAcento.current)
                     OutlinedTextField(nombre, { nombre = it.take(24) }, label = { Text(stringResource(R.string.cr_nombre)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     // Vista previa en 3D con la misma malla y pintor que la mesa.
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {

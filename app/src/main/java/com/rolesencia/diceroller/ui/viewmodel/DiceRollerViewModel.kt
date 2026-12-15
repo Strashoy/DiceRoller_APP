@@ -683,6 +683,9 @@ class DiceRollerViewModel(
 
     fun restaurarPro() { tienda?.restaurar() }
 
+    /** "Reintentar" de la hoja de venta cuando la tienda no respondió: vuelve a pedir el precio. */
+    fun reintentarTienda() { tienda?.conectar() }
+
     /** Al volver a la app: un pago pendiente pudo confirmarse o la compra pudo reembolsarse. */
     fun refrescarCompras() { tienda?.refrescar() }
 

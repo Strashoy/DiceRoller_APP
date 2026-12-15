@@ -1,5 +1,10 @@
 package com.rolesencia.diceroller.ui.screen
 
+import com.rolesencia.pro.ui.EstiloPro
+import com.rolesencia.pro.ui.LocalEstiloPro
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.border
+import androidx.compose.foundation.Image
 import com.rolesencia.diceroller.domain.reglas.MesaInicial
 import com.rolesencia.diceroller.ui.texto.notacion
 import com.rolesencia.diceroller.ui.components.resTorre
@@ -742,6 +747,10 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
     // Hoja de venta: solo desde "Ver Pro" (probador o aviso después de probar). Cerrarla vuelve al probador.
     val objetivoVenta = objetivoPro
     if (objetivoVenta != null && ventaAbierta) {
+        // 15/12 (P1-B y P2): la venta también toma el fondo y el acento del ambiente, con el Dado
+        // Legendario arriba. El dorado queda para los candados de afuera.
+        ConAmbiente(ambiente) {
+        CompositionLocalProvider(LocalEstiloPro provides EstiloPro(acento = LocalAcento.current, texto = Ivory, textoSobreAcento = Color.Black)) {
         HojaVentaPro(
             oferta = ofertaDadoDice(objetivoVenta, state.tienda.porcentajeDescuento),
             precio = state.tienda.precio,
@@ -751,8 +760,17 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
             onComprar = { mensajeVenta = null; actividad?.let { viewModel.comprarPro(it) } },
             onRestaurar = { mensajeVenta = null; viewModel.restaurarPro() },
             onCerrar = { ventaAbierta = false; mensajeVenta = null },
-            mensaje = mensajeVenta
+            mensaje = mensajeVenta,
+            onReintentar = { mensajeVenta = null; viewModel.reintentarTienda() },
+            cabecera = {
+                Image(
+                    painterResource(R.drawable.pro_dado_legendario), contentDescription = null,
+                    modifier = Modifier.size(96.dp).clip(CircleShape).border(2.dp, LocalAcento.current.copy(alpha = 0.5f), CircleShape)
+                )
+            }
         )
+        }
+        }
     }
 }
 

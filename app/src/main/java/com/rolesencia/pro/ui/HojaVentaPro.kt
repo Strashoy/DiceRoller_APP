@@ -27,7 +27,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
@@ -68,8 +76,14 @@ data class OfertaPro(
     val masAbajo: String = "Deslizá para ver más",
     val pagoPendiente: String = "Pago en proceso…",
     val ayudaPendiente: String = "Cuando Google lo confirme, el Pro se activa solo.",
-    val sinProducto: String = "No disponible por ahora"
+    val sinProducto: String = "No disponible por ahora",
+    /** Qué hacer cuando la tienda no responde (15/12): la pantalla que cobra no puede ser un cuadro gris. */
+    val sinProductoDetalle: String? = null,
+    val reintentar: String = "Reintentar"
 )
+
+/** Sin precio después de esta espera, la hoja deja de decir "Cargando…" y explica qué pasa. */
+private const val ESPERA_PRECIO_MS = 8_000L
 
 /**
  * Hoja de venta Pro: se abre **entera** y solo cuando se pide ("Ver Pro"). Es una ventana de venta y
@@ -96,9 +110,21 @@ fun HojaVentaPro(
      * Respuesta de la tienda mientras la hoja está abierta (error, restaurar sin compra, pago
      * pendiente). Va adentro de la hoja: un aviso de la pantalla quedaría tapado por ella.
      */
-    mensaje: String? = null
+    mensaje: String? = null,
+    /** Vuelve a pedirle el precio a la tienda. null = sin botón "Reintentar" (queda el de comprar apagado). */
+    onReintentar: (() -> Unit)? = null,
+    /** Imagen de la app arriba de la oferta (el objeto propio de la marca). */
+    cabecera: (@Composable () -> Unit)? = null
 ) {
     val c = coloresPro()
+    // La tienda no responde: dijo que no hay producto (y no se reintentó todavía) o pasó la espera sin precio.
+    var intento by remember { mutableIntStateOf(0) }
+    var esperaVencida by remember { mutableStateOf(false) }
+    LaunchedEffect(precio, intento) {
+        esperaVencida = false
+        if (precio == null) { delay(ESPERA_PRECIO_MS); esperaVencida = true }
+    }
+    val sinRespuesta = onReintentar != null && precio == null && !pendiente && (esperaVencida || (sinProducto && intento == 0))
     val desplazamiento = rememberScrollState()
     val fondo = MaterialTheme.colorScheme.surfaceVariant
     HojaInferior(
@@ -129,6 +155,7 @@ fun HojaVentaPro(
                     .padding(bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                cabecera?.let { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { it() } }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(IconoCandado, contentDescription = null, tint = c.acento, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
@@ -181,35 +208,56 @@ fun HojaVentaPro(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             HorizontalDivider(Modifier.padding(bottom = 4.dp))
-            val conAncla = precioSinDescuento != null && precio != null
-            Row(verticalAlignment = Alignment.Bottom) {
-                if (conAncla) {
+            if (sinRespuesta) {
+                // Qué pasó y qué hacer, con la salida a un toque (en vez de un precio gris y "Comprar" apagado).
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(14.dp))
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(oferta.sinProducto, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = c.texto)
+                    oferta.sinProductoDetalle?.let { Text(it, fontSize = 14.sp, color = c.texto.copy(alpha = 0.8f), lineHeight = 19.sp) }
+                }
+                Button(
+                    onClick = { intento++; onReintentar?.invoke() },
+                    colors = ButtonDefaults.buttonColors(containerColor = c.acento, contentColor = c.textoSobreAcento),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                ) { Text(oferta.reintentar, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+                mensaje?.let { Text(it, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = c.acento) }
+                TextButton(onClick = onCerrar, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text(oferta.ahoraNo, color = c.texto) }
+            } else {
+                val conAncla = precioSinDescuento != null && precio != null
+                Row(verticalAlignment = Alignment.Bottom) {
+                    if (conAncla) {
+                        Text(
+                            precioSinDescuento!!, fontSize = 15.sp, color = c.texto.copy(alpha = 0.5f),
+                            style = TextStyle(textDecoration = TextDecoration.LineThrough)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                    }
                     Text(
-                        precioSinDescuento!!, fontSize = 15.sp, color = c.texto.copy(alpha = 0.5f),
-                        style = TextStyle(textDecoration = TextDecoration.LineThrough)
+                        precio ?: if (sinProducto) oferta.sinProducto else oferta.cargandoPrecio,
+                        fontSize = 22.sp, fontWeight = FontWeight.Bold,
+                        color = if (precio != null) c.texto else c.texto.copy(alpha = 0.5f)
                     )
-                    Spacer(Modifier.width(8.dp))
+                    if (conAncla && oferta.etiquetaDescuento != null) {
+                        Spacer(Modifier.width(8.dp))
+                        Text(oferta.etiquetaDescuento, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = c.acento)
+                    }
                 }
-                Text(
-                    precio ?: if (sinProducto) oferta.sinProducto else oferta.cargandoPrecio,
-                    fontSize = 22.sp, fontWeight = FontWeight.Bold,
-                    color = if (precio != null) c.texto else c.texto.copy(alpha = 0.5f)
-                )
-                if (conAncla && oferta.etiquetaDescuento != null) {
-                    Spacer(Modifier.width(8.dp))
-                    Text(oferta.etiquetaDescuento, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = c.acento)
-                }
+                Text(oferta.tranquilidad, fontSize = 13.sp, color = c.texto.copy(alpha = 0.75f))
+                Button(
+                    onClick = onComprar,
+                    enabled = precio != null && !pendiente,
+                    colors = ButtonDefaults.buttonColors(containerColor = c.acento, contentColor = c.textoSobreAcento),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                ) { Text(if (pendiente) oferta.pagoPendiente else oferta.comprar, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+                if (pendiente) Text(oferta.ayudaPendiente, fontSize = 12.sp, color = c.texto.copy(alpha = 0.7f))
+                mensaje?.let { Text(it, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = c.acento) }
+                TextButton(onClick = onCerrar, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text(oferta.ahoraNo, color = c.texto) }
             }
-            Text(oferta.tranquilidad, fontSize = 13.sp, color = c.texto.copy(alpha = 0.75f))
-            Button(
-                onClick = onComprar,
-                enabled = precio != null && !pendiente,
-                colors = ButtonDefaults.buttonColors(containerColor = c.acento, contentColor = c.textoSobreAcento),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
-            ) { Text(if (pendiente) oferta.pagoPendiente else oferta.comprar, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
-            if (pendiente) Text(oferta.ayudaPendiente, fontSize = 12.sp, color = c.texto.copy(alpha = 0.7f))
-            mensaje?.let { Text(it, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = c.acento) }
-            TextButton(onClick = onCerrar, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text(oferta.ahoraNo, color = c.texto) }
         }
     }
 }

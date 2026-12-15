@@ -121,7 +121,7 @@
     <!-- Tanda 4: panel de la tirada -->
     <string name="ui_modificador">Modifier</string>
     <string name="ui_sin_x">No %1$s</string>
-    <string name="ui_sin_objetivo_explicacion">With no %1$s the scoreboard shows only the total. Tap + or − to set it.</string>
+    <string name="ui_sin_objetivo_explicacion">With no %1$s you only see the total. Tap + or − to add one.</string>
     <string name="ui_normal">Normal</string>
     <string name="ui_ventaja">Advantage</string>
     <string name="ui_desventaja">Disadvantage</string>
@@ -257,13 +257,13 @@
     <string name="ui_dc_gif_nunca">Never</string>
     <string name="ui_dc_gif_criticos">Criticals</string>
     <string name="ui_dc_gif_siempre">Always</string>
-    <string name="ui_dc_gif_detalle">Instead of the picture, the roll plays inside Discord. It is much heavier than the picture and takes a few seconds to send. “Criticals”: only on criticals and fumbles.</string>
+    <string name="ui_dc_gif_detalle">The roll plays inside Discord instead of a still picture. It takes a few more seconds to arrive. “Criticals”: only on criticals and fumbles.</string>
     <string name="ui_dc_enviar_prueba">Send test</string>
     <string name="ui_dc_prueba_en_curso">Sending…</string>
     <string name="ui_dc_prueba_llego">It arrived. Check the channel.</string>
-    <string name="ui_dc_prueba_sin_conexion">No connection. Try again.</string>
+    <string name="ui_dc_prueba_sin_conexion">Without internet it can’t reach Discord. Try again when you’re back online.</string>
     <string name="ui_dc_prueba_webhook_invalido">Discord does not recognize that webhook. Copy it again.</string>
-    <string name="ui_dc_prueba_rechazada">Discord rejected the message</string>
+    <string name="ui_dc_prueba_rechazada">Discord didn’t accept the test. Try again in a moment.</string>
     <string name="ui_dc_pie">Rolls are always saved on the phone. Offline, they wait up to 10 minutes to be posted; after that they are not sent. Hidden rolls (hold ROLL) and rolls with hand-picked values are never posted.</string>
 
     <!-- Tanda 4b: modos (quién decide el número) -->
@@ -314,7 +314,9 @@
     <string name="pro_mas_abajo">Swipe to see more</string>
     <string name="pro_pago_pendiente">Payment in progress…</string>
     <string name="pro_ayuda_pendiente">Pro turns on by itself once Google confirms it</string>
-    <string name="pro_sin_producto">Not available right now</string>
+    <string name="pro_sin_producto">Google’s store isn’t answering</string>
+    <string name="pro_sin_producto_detalle">Your table still works in full. Try again in a while; if you already bought it, you keep it.</string>
+    <string name="pro_reintentar">Try again</string>
 
     <!-- Tanda 4b: selector de skins -->
     <string name="ui_crear_skin">+  Create skin</string>

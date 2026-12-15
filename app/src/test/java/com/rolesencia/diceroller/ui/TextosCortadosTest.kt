@@ -129,6 +129,8 @@ class TextosCortadosTest(private val idioma: String, private val letra: Float) {
 
     @Test fun venta_y_probador() = listOf("madera", "castillo", "cuero").forEach { id ->
         revisar("venta $id") { HojaVentaPro(ofertaDadoDice(ObjetivoPro.Torre(id), 40), "US$ 3,99", {}, {}, {}, precioSinDescuento = "US$ 6,99") }
+        // 15/12: la tienda no respondió. En vez del precio, el aviso con "Reintentar".
+        revisar("venta sin tienda $id") { HojaVentaPro(ofertaDadoDice(ObjetivoPro.Torre(id)), null, {}, {}, {}, sinProducto = true, onReintentar = {}) }
         revisar("probador $id") { BarraProbador(ObjetivoPro.Torre(id).titulo(LocalContext.current), {}, {}, {}, false, textos = textosProbadorDadoDice()) }
     }
 }

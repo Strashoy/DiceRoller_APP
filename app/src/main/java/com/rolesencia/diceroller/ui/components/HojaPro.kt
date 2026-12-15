@@ -90,7 +90,9 @@ fun ofertaDadoDice(objetivo: ObjetivoPro, porcentajeDescuento: Int? = null) = Of
     masAbajo = stringResource(R.string.pro_mas_abajo),
     pagoPendiente = stringResource(R.string.pro_pago_pendiente),
     ayudaPendiente = stringResource(R.string.pro_ayuda_pendiente),
-    sinProducto = stringResource(R.string.pro_sin_producto)
+    sinProducto = stringResource(R.string.pro_sin_producto),
+    sinProductoDetalle = stringResource(R.string.pro_sin_producto_detalle),
+    reintentar = stringResource(R.string.pro_reintentar)
 )
 
 /** Íconos de los beneficios Pro, dibujados en código (como el candado del kit): gema, imagen y torre. */
