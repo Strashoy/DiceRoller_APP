@@ -105,9 +105,15 @@ object IconosDadoDice {
     /** Gema facetada: la silueta de un diamante. */
     val gema: ImageVector by lazy { icono("Gema", "M6,3H18L22,9L12,21L2,9ZM8.2,9L12,17.6L15.8,9Z") }
 
-    /** Marco con montañas y sol: una imagen. */
+    /**
+     * Silueta de un d6 en perspectiva: tres caras lisas separadas por una ranura
+     * (Lucas, 15/12: reemplaza al marco con montañas; sin puntos).
+     */
     val imagen: ImageVector by lazy {
-        icono("Imagen", "M19,3H5C3.9,3 3,3.9 3,5v14c0,1.1 0.9,2 2,2h14c1.1,0 2,-0.9 2,-2V5C21,3.9 20.1,3 19,3zM5,17l3.5,-4.5l2.5,3l3.5,-4.5L19,17H5zM8,9.5C8,8.7 8.7,8 9.5,8S11,8.7 11,9.5S10.3,11 9.5,11S8,10.3 8,9.5z")
+        icono(
+            "Dado d6",
+            "M12,2.8L19.6,7.2L12,11.6L4.4,7.2ZM3.4,8.6L11.2,13.1V22L3.4,17.5ZM12.8,13.1L20.6,8.6V17.5L12.8,22Z"
+        )
     }
 
     /** Torre almenada: la misma silueta que el ícono de "Dónde se lanza". */
