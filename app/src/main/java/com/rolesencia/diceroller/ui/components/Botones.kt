@@ -5,12 +5,11 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.rolesencia.diceroller.ui.theme.GrisContorno
-import com.rolesencia.diceroller.ui.theme.GrisContornoSuave
 import com.rolesencia.diceroller.ui.theme.Ivory
 import com.rolesencia.diceroller.ui.theme.LocalAcento
 
@@ -22,7 +21,8 @@ import com.rolesencia.diceroller.ui.theme.LocalAcento
 internal fun BotonSecundario(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) =
     OutlinedButton(
         onClick = onClick, modifier = modifier, enabled = enabled,
-        border = BorderStroke(1.dp, if (enabled) GrisContorno else GrisContornoSuave),
+        // 15/12: el borde es el del ambiente (colorScheme.outline, 3,8:1 o más), ya no el gris azul fijo.
+        border = BorderStroke(1.dp, if (enabled) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.outlineVariant),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = Ivory),
         content = content
     )
@@ -42,7 +42,7 @@ internal fun ChipOpcion(
         ),
         border = FilterChipDefaults.filterChipBorder(
             enabled = enabled, selected = selected,
-            borderColor = GrisContorno, selectedBorderColor = acento.copy(alpha = 0.85f), selectedBorderWidth = 1.5.dp
+            borderColor = MaterialTheme.colorScheme.outline, selectedBorderColor = acento.copy(alpha = 0.85f), selectedBorderWidth = 1.5.dp
         )
     )
 }

@@ -40,7 +40,9 @@ fun ConAmbiente(ambiente: String, content: @Composable () -> Unit) {
             // Crear set (pantalla entera) y las pestañas toman el mismo material (15/12, punto 1).
             background = fondo, surface = fondo,
             // Bordes de chips, campos y botones contorneados: el acento apagado, no un gris azul fijo (punto 2).
-            outline = lerp(fondo, acento, 0.45f),
+            // Al 60 % del acento el borde da 3,8:1 o más contra el fondo en los 5 ambientes (mínimo 3:1); al 45 %
+            // el Castillo quedaba en 2,7:1.
+            outline = lerp(fondo, acento, 0.60f),
             surfaceContainer = capa(0.05f),
             surfaceContainerHigh = capa(0.08f),
             surfaceContainerHighest = capa(0.12f),
