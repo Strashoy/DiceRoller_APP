@@ -42,6 +42,14 @@ class FranjaDelPulgarTest {
         )
     }
 
+    @Test fun con_la_mesa_vacia_la_fila_vuelve_al_orden_natural() {
+        // Lucas (15/12): al quitar todo con los "−" la fila quedaba d6, dL, d4… con la mesa vacía.
+        val leyenda = listOf(TipoDado.D4, TipoDado.D6, TipoDado.D8, TipoDado.D10, TipoDado.LEGENDARIO)
+        assertEquals(listOf(TipoDado.D6, TipoDado.LEGENDARIO, TipoDado.D4, TipoDado.D8, TipoDado.D10),
+            ordenParaElegir(pool(TipoDado.D6, TipoDado.LEGENDARIO), leyenda))
+        assertEquals(leyenda, ordenParaElegir(pool(), leyenda))
+    }
+
     @Test fun el_orden_siempre_trae_todos_los_tipos_una_vez() {
         listOf(pool(), pool(TipoDado.D20), pool(*TipoDado.entries.toTypedArray())).forEach { p ->
             val orden = ordenParaElegir(p)

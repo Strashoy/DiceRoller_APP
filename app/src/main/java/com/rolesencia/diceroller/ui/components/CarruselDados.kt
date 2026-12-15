@@ -177,6 +177,11 @@ fun CarruselDados(
         orden = ordenParaElegir(poolActual, tipos)
         estado.animateScrollToItem(0)
     }
+    // Cuando cambian los tipos que hay en la mesa (sumar un tipo nuevo, quitar el último de uno, por el
+    // motivo que sea), la fila vuelve al orden que le corresponde (Lucas, 15/12): sin dados en la mesa,
+    // d4, d6, d8… Sumar otro dado de un tipo que ya está no la mueve.
+    val tiposEnMesa = pool.map { it.tipo }.toSet()
+    LaunchedEffect(tiposEnMesa) { orden = ordenParaElegir(poolActual, tipos) }
 
     val entradas = remember(orden, pool, resultados, estaRodando, skinActual) {
         construirEntradasCarrusel(orden, pool, resultados, estaRodando, skinActual)
