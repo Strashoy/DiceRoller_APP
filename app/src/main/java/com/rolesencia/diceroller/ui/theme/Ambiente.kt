@@ -37,6 +37,10 @@ fun ConAmbiente(ambiente: String, content: @Composable () -> Unit) {
             // El segmento elegido y los botones de apoyo: el mismo acento, suave.
             secondaryContainer = acento.copy(alpha = 0.20f).compositeOver(fondo), onSecondaryContainer = Ivory,
             surfaceVariant = fondo,
+            // Crear set (pantalla entera) y las pestañas toman el mismo material (15/12, punto 1).
+            background = fondo, surface = fondo,
+            // Bordes de chips, campos y botones contorneados: el acento apagado, no un gris azul fijo (punto 2).
+            outline = lerp(fondo, acento, 0.45f),
             surfaceContainer = capa(0.05f),
             surfaceContainerHigh = capa(0.08f),
             surfaceContainerHighest = capa(0.12f),
