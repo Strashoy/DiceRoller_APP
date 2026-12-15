@@ -19,7 +19,9 @@ data class SkinV2(
     val cuerpo: CuerpoV2 = CuerpoV2(),
     val vetas: VetasV2 = VetasV2(),
     val particulas: ParticulasV2 = ParticulasV2(),
-    val numeros: NumerosV2 = NumerosV2()
+    val numeros: NumerosV2 = NumerosV2(),
+    /** Capas extra de partículas o vetas, cada una con su color (15/12). Se usan las primeras [CapaExtraV2.MAX]. */
+    val extras: List<CapaExtraV2> = emptyList()
 ) {
     companion object {
         const val FORMATO = "dadodice.skin/2"
@@ -80,6 +82,39 @@ data class VetasV2(
     /** Por todo el dado → juntas en una zona. */
     val zona: Float = 0f
 )
+
+/**
+ * Capa extra (Lucas, 15/12): otra capa de partículas o de vetas con su propio color, encima de las de la
+ * ficha. Sirve, por ejemplo, para purpurina blanca sobre la galaxia del Dado Legendario, o para dos
+ * purpurinas de distinto color. Hasta [MAX] por ficha; cada una usa su propia semilla ([semilla]).
+ * Las perillas son las mismas que en [ParticulasV2] y [VetasV2], sin núcleo, nácar ni tercer tono.
+ */
+@Serializable
+data class CapaExtraV2(
+    /** [PARTICULAS] o [VETAS]. */
+    val tipo: String = PARTICULAS,
+    val color: String = "#FFFFFF",
+    val cantidad: Float = 0.5f,
+    // Partículas.
+    val forma: Float = 0f,
+    val tamano: Float = 0.5f,
+    val destello: Float = 0f,
+    val foil: Float = 0f,
+    // Vetas.
+    val turbulencia: Float = 0f,
+    val escala: Float = 0f,
+    val remolino: Float = 0f,
+    val zona: Float = 0f
+) {
+    companion object {
+        const val PARTICULAS = "particulas"
+        const val VETAS = "vetas"
+        const val MAX = 2
+
+        /** Semilla de la capa extra número [n] (desde 0): la misma cuenta que el laboratorio. */
+        fun semilla(semillaFicha: Int, n: Int): Int = semillaFicha + 1009 * (n + 1)
+    }
+}
 
 @Serializable
 data class ParticulasV2(

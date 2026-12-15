@@ -8,9 +8,11 @@ import android.os.Handler
 import android.os.Looper
 import android.util.LruCache
 import androidx.compose.runtime.mutableIntStateOf
+import com.rolesencia.diceroller.domain.apariencia.CapaExtraV2
 import com.rolesencia.diceroller.domain.apariencia.ColorArgb
 import com.rolesencia.diceroller.domain.apariencia.FichasV2
 import com.rolesencia.diceroller.domain.apariencia.PaletaV2
+import com.rolesencia.diceroller.domain.apariencia.ParticulasV2
 import com.rolesencia.diceroller.domain.apariencia.RuidoV2.Azar
 import com.rolesencia.diceroller.domain.apariencia.RuidoV2.clamp
 import com.rolesencia.diceroller.domain.apariencia.RuidoV2.fbm
@@ -65,11 +67,14 @@ class MarcoCara(
     }
 }
 
-/** Destello de purpurina en coordenadas de la textura (píxeles de 0 a la resolución de la cara). */
-class Destello(val x: Float, val y: Float, val r: Float, val fase: Float)
+/**
+ * Destello de purpurina en coordenadas de la textura (píxeles de 0 a la resolución de la cara).
+ * [peso] es el destello de su capa (la de la ficha o una capa extra, 15/12).
+ */
+class Destello(val x: Float, val y: Float, val r: Float, val fase: Float, val peso: Float)
 
-/** Faceta de foil: un triángulo que brilla según la luz. */
-class Faceta(val puntos: FloatArray, val fase: Float)
+/** Faceta de foil: un triángulo que brilla según la luz, con el foil y el color de brillo de su capa. */
+class Faceta(val puntos: FloatArray, val fase: Float, val peso: Float, val brillo: Int)
 
 /** Lo que se pinta de una cara: el cuerpo y las capas que se prenden y apagan con la luz. */
 class CaraV2(
@@ -265,6 +270,12 @@ object TexturasV2 {
         val micaA = if (conMica) IntArray(tam * tam) else null
         val micaB = if (conMica) IntArray(tam * tam) else null
         val mc = canales(ColorArgb.mezclar(p.secundario, ColorArgb.BLANCO, 0.5f))
+        // Capas extra de vetas (15/12): cada una con su color y su semilla, después de las de la ficha.
+        val vetasExtra = f.extras.take(CapaExtraV2.MAX).mapIndexedNotNull { n, e ->
+            val color = ColorArgb.desdeHex(e.color)
+            if (e.tipo != CapaExtraV2.VETAS || e.cantidad <= 0.01f || color == null) null
+            else Triple(e, canales(color), CapaExtraV2.semilla(seed, n))
+        }
         val baseArgb = argb(b0[0], b0[1], b0[2])
         val px = IntArray(tam * tam) { baseArgb }
         val k3d = 1f / radioDado
@@ -380,12 +391,24 @@ object TexturasV2 {
                         r = lerp(r, t3[0], k3); g = lerp(g, t3[1], k3); b = lerp(b, t3[2], k3)
                     }
                 }
+                for ((e, ce, se) in vetasExtra) {
+                    val k = mascaraVetas(X, Y, Z, e, se)
+                    r = lerp(r, ce[0], k); g = lerp(g, ce[1], k); b = lerp(b, ce[2], k)
+                }
                 px[i] = argb(r, g, b)
             }
         }
 
         val cuerpo = Bitmap.createBitmap(tam, tam, Bitmap.Config.ARGB_8888).apply { setPixels(px, 0, tam, 0, 0, tam, tam) }
-        val (destellos, facetas) = particulas(f, p, cuerpo, idx, mk, m.radio / radioDado, tam)
+        val (destellos, facetas) = particulas(f.particulas, p.terciario, seed, cb.translucidez, cuerpo, idx, mk, m.radio / radioDado, tam)
+        // Capas extra de partículas (15/12): encima de las de la ficha, sin núcleo.
+        f.extras.take(CapaExtraV2.MAX).forEachIndexed { n, e ->
+            val color = ColorArgb.desdeHex(e.color) ?: return@forEachIndexed
+            if (e.tipo != CapaExtraV2.PARTICULAS) return@forEachIndexed
+            val pe = ParticulasV2(cantidad = e.cantidad, forma = e.forma, tamano = e.tamano, destello = e.destello, foil = e.foil)
+            val (d2, f2) = particulas(pe, color, CapaExtraV2.semilla(seed, n), cb.translucidez, cuerpo, idx, null, m.radio / radioDado, tam)
+            destellos += d2; facetas += f2
+        }
         if (blurRadio > 0) desenfocar(cuerpo, blurRadio, tam)
 
         val nucleo = mk?.let { mask -> // el núcleo es una masa opaca: se copia aparte para dibujarlo sin la translucidez
@@ -419,14 +442,50 @@ object TexturasV2 {
         bmp.setPixels(src, 0, n, 0, 0, n, n)
     }
 
-    private fun particulas(f: SkinV2, p: PaletaV2, lienzo: Bitmap, idx: Int, mk: FloatArray?, radioCara: Float, tam: Int): Pair<List<Destello>, List<Faceta>> {
-        val pt = f.particulas
-        if (pt.cantidad <= 0.01f) return emptyList<Destello>() to emptyList()
+    /**
+     * Vetas de una capa extra (15/12): la misma cuenta que las de la ficha (remolino, zona, vetas finas o
+     * nubes), con sus perillas y su semilla. Devuelve cuánto tiñe ese punto (0..1).
+     */
+    private fun mascaraVetas(X: Float, Y: Float, Z: Float, e: CapaExtraV2, seed: Int): Float {
+        val px0 = X; val py0 = -Y
+        val sc = 2f + (1f - e.escala) * 6f
+        val rm = e.remolino
+        var uu = X * ESCALA_VETAS; var ww = -Y * ESCALA_VETAS; var zz = Z * ESCALA_VETAS
+        if (rm > 0.01f) {
+            val qx = ruido(uu * 1.6f + 1.7f, ww * 1.6f + 9.2f, zz * 1.6f + 4.4f, seed + 31) - 0.5f
+            val qy = ruido(uu * 1.6f + 8.3f, ww * 1.6f + 2.8f, zz * 1.6f + 6.1f, seed + 37) - 0.5f
+            val qz = ruido(uu * 1.6f + 3.9f, ww * 1.6f + 5.5f, zz * 1.6f + 0.6f, seed + 39) - 0.5f
+            val u2 = uu + rm * 1.4f * (ruido(uu * 1.8f + qx * 3 + 4.1f, ww * 1.8f + qy * 3 + 7.3f, zz * 1.8f + qz * 3 + 2.2f, seed + 43) - 0.5f + qx)
+            val w2 = ww + rm * 1.4f * (ruido(uu * 1.8f + qx * 3 + 1.2f, ww * 1.8f + qy * 3 + 3.4f, zz * 1.8f + qz * 3 + 8.8f, seed + 47) - 0.5f + qy)
+            val z2 = zz + rm * 1.4f * (ruido(uu * 1.8f + qx * 3 + 6.6f, ww * 1.8f + qy * 3 + 0.9f, zz * 1.8f + qz * 3 + 5.1f, seed + 49) - 0.5f + qz)
+            uu = u2; ww = w2; zz = z2
+        }
+        var zm = 1f
+        if (e.zona > 0.01f) {
+            val th = lerp(0.3f, 0.68f, e.zona)
+            zm = lerp(1f, smooth(th - 0.1f, th + 0.1f, fbm(px0 * 1.1f + 6.7f, py0 * 1.1f + 2.9f, Z * 1.1f, seed + 83)), min(1f, e.zona * 3f))
+        }
+        var mv = 0f
+        if (e.turbulencia < 0.98f) {
+            val sn = abs(sin((uu * 1.3f + ww * 0.7f + zz * 0.5f) * sc * 1.6f + fbm(uu * sc, ww * sc, zz * sc, seed) * 7f * (1f - rm * 0.6f)))
+            mv += (1f - e.turbulencia) * (1f - smooth(0f, 0.18f + rm * 0.45f, sn))
+        }
+        if (e.turbulencia > 0.02f) mv += e.turbulencia * smooth(0.42f - rm * 0.1f, 0.8f - rm * 0.15f, fbm(uu * sc * 0.8f + 9.1f, ww * sc * 0.8f + 3.7f, zz * sc * 0.8f + 1.3f, seed + 7))
+        return clamp(mv * e.cantidad * 1.25f) * zm
+    }
+
+    /** Purpurina, splatter y foil de una capa ([pt] con su [color] y su [semilla]) sobre el [lienzo]. */
+    private fun particulas(
+        pt: ParticulasV2, color: Long, semilla: Int, translucidez: Float,
+        lienzo: Bitmap, idx: Int, mk: FloatArray?, radioCara: Float, tam: Int
+    ): Pair<MutableList<Destello>, MutableList<Faceta>> {
+        if (pt.cantidad <= 0.01f) return mutableListOf<Destello>() to mutableListOf()
         val g = Canvas(lienzo)
         val pintura = Paint(Paint.ANTI_ALIAS_FLAG)
-        val rnd = Azar(f.semilla * 7 + 3 + idx * 131)
+        val rnd = Azar(semilla * 7 + 3 + idx * 131)
         val fo = pt.foil; val fz = pt.forma
-        val pc = canales(p.terciario)
+        val pc = canales(color)
+        val brilloFoil = ColorArgb.mezclar(color, ColorArgb.BLANCO, 0.45f).toInt()
         // La misma densidad física en todos los dados: más partículas en las caras grandes, del mismo tamaño real.
         val lado = 2f * radioCara
         val area = (lado / ladoReferencia).pow(2)
@@ -472,10 +531,10 @@ object TexturasV2 {
                 for (i in 0 until kk) {
                     val a = pts[i]; val b = pts[(i + 1) % kk]
                     pintura.color = tono((rnd.siguiente() - 0.5f) * 0.7f)
-                    pintura.alpha = (255 * 0.88f * (1f - f.cuerpo.translucidez * 0.35f)).toInt()
+                    pintura.alpha = (255 * 0.88f * (1f - translucidez * 0.35f)).toInt()
                     camino.reset(); camino.moveTo(x, y); camino.lineTo(a[0], a[1]); camino.lineTo(b[0], b[1]); camino.close()
                     g.drawPath(camino, pintura)
-                    facetas += Faceta(floatArrayOf(x, y, a[0], a[1], b[0], b[1]), rnd.siguiente() * 6.283f)
+                    facetas += Faceta(floatArrayOf(x, y, a[0], a[1], b[0], b[1]), rnd.siguiente() * 6.283f, fo, brilloFoil)
                 }
                 pintura.style = Paint.Style.STROKE; pintura.strokeWidth = 0.5f
                 pintura.color = argb(pc[0] * 0.55f, pc[1] * 0.55f, pc[2] * 0.55f)
@@ -492,7 +551,7 @@ object TexturasV2 {
                 val a = rnd.siguiente() * 6.283f; val d = rr * (1.3f + rnd.siguiente() * 1.6f)
                 mancha(x + cos(a) * d, y + sin(a) * d, rr * (0.15f + rnd.siguiente() * 0.3f), fz * 0.5f)
             }
-            if (fz < 0.6f) destellos += Destello(x, y, rr, rnd.siguiente() * 6.283f)
+            if (fz < 0.6f) destellos += Destello(x, y, rr, rnd.siguiente() * 6.283f, pt.destello)
         }
         return destellos to facetas
     }

@@ -49,5 +49,16 @@
     "tamano": 0.8,
     "margen": 0.2,
     "trazo": 0.5
-  }
+  },
+  "extras": [
+    {
+      "tipo": "particulas",
+      "color": "#ECE8FF",
+      "cantidad": 0.9,
+      "forma": 0,
+      "tamano": 0.2,
+      "destello": 0.85,
+      "foil": 0
+    }
+  ]
 }

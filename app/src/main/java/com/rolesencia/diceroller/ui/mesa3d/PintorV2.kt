@@ -208,22 +208,24 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
                     nc.concat(matriz)
                     // 6. (La franja diagonal del metal se reemplazó por el metal pulido de 2b, 15/12.)
                     // 7. Foil: cada faceta se prende en su momento.
-                    if (f.particulas.foil > 0.02f) {
-                        val brF = Color(ColorArgb.mezclar(p.terciario, ColorArgb.BLANCO, 0.45f))
+                    // Cada faceta trae el foil y el color de su capa (la de la ficha o una extra, 15/12).
+                    if (cv.facetas.isNotEmpty()) {
                         cv.facetas.forEach { fa ->
+                            if (fa.peso <= 0.02f) return@forEach
                             val b = 0.5f + 0.5f * cos(th * 2f - fa.fase + i * 0.7f)
-                            val a = f.particulas.foil * 0.85f * b.pow(6)
+                            val a = fa.peso * 0.85f * b.pow(6)
                             if (a < 0.03f) return@forEach
-                            pintura.color = brF.copy(alpha = clamp(a)).toArgb()
+                            pintura.color = Color(fa.brillo).copy(alpha = clamp(a)).toArgb()
                             val pts = fa.puntos
                             val tri = android.graphics.Path().apply { moveTo(pts[0], pts[1]); lineTo(pts[2], pts[3]); lineTo(pts[4], pts[5]); close() }
                             nc.drawPath(tri, pintura)
                         }
                     }
                     // 8. Destellos de la purpurina.
-                    if (f.particulas.destello > 0.01f) cv.destellos.forEach { d ->
+                    cv.destellos.forEach { d ->
+                        if (d.peso <= 0.01f) return@forEach
                         val b = 0.5f + 0.5f * sin(d.fase + th * 3f + i)
-                        val a = f.particulas.destello * b * b * b
+                        val a = d.peso * b * b * b
                         if (a < 0.04f) return@forEach
                         pintura.color = Color.White.copy(alpha = clamp(a)).toArgb()
                         nc.drawCircle(d.x, d.y, d.r * 1.1f, pintura)
