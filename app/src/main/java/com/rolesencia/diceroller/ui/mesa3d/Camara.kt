@@ -40,6 +40,10 @@ class Camara(val ojo: Vec3, objetivo: Vec3) {
     /** Tamaño en píxeles de un objeto de [radio] cm a la distancia de [p]. */
     fun tamanoEnPantalla(p: Vec3, radio: Float): Float = escala * radio / profundidad(p).coerceAtLeast(0.1f)
 
+    /** Misma posición, dirección y encuadre que [otra]: proyecta todo exactamente igual. */
+    fun igualA(otra: Camara?): Boolean = otra != null && ojo == otra.ojo && adelante == otra.adelante &&
+        escala == otra.escala && cx == otra.cx && cy == otra.cy
+
     /**
      * Encuadra [puntos] en un rectángulo de [ancho] × [alto] px cuya esquina superior izquierda está
      * en ([x0], [y0]). Con la mesa a pantalla completa, ese rectángulo es el "área útil": lo que no

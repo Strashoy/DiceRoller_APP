@@ -1,6 +1,7 @@
 package com.rolesencia.diceroller.ui.mesa3d
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -32,7 +33,18 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /** Algo para dibujar en orden de profundidad (lo más lejano primero). */
-class Dibujable(val profundidad: Float, val dibujar: DrawScope.() -> Unit)
+/**
+ * Algo que se ordena por profundidad (algoritmo del pintor). [caja]: el rectángulo de pantalla que puede pintar;
+ * null = no se sabe (se trata como si tocara todo).
+ */
+class Dibujable(val profundidad: Float, val caja: Rect? = null, val dibujar: DrawScope.() -> Unit)
+
+/** El rectángulo que encierra [puntos], agrandado [margen] px de cada lado. */
+internal fun cajaDe(puntos: List<Offset>, margen: Float): Rect {
+    var x0 = Float.MAX_VALUE; var y0 = Float.MAX_VALUE; var x1 = -Float.MAX_VALUE; var y1 = -Float.MAX_VALUE
+    for (o in puntos) { if (o.x < x0) x0 = o.x; if (o.x > x1) x1 = o.x; if (o.y < y0) y0 = o.y; if (o.y > y1) y1 = o.y }
+    return Rect(x0 - margen, y0 - margen, x1 + margen, y1 + margen)
+}
 
 private val LUZ_TORRE = Vec3(-0.35f, 1f, 0.45f).normalizado()
 
@@ -621,8 +633,11 @@ class EscenaTorre(val modelo: ModeloTorre) {
         }
     }
 
-    /** Fondo con su degradado y resplandores (o de un solo color, [fondoLiso]), y el piso iluminado (va debajo de todo). */
-    fun dibujarFondoYPiso(scope: DrawScope, camara: Camara, fondoLiso: Color? = null) = with(scope) {
+    /**
+     * Fondo con su degradado y resplandores (o de un solo color, [fondoLiso]), y el piso iluminado (va debajo de todo).
+     * Con [solo], solo las baldosas del piso que tocan alguno de esos rectángulos (quien llama ya recortó ahí).
+     */
+    fun dibujarFondoYPiso(scope: DrawScope, camara: Camara, fondoLiso: Color? = null, solo: List<Rect>? = null) = with(scope) {
         val amb = modelo.ambiente
         if (fondoLiso != null) drawRect(fondoLiso)
         else drawRect(Brush.verticalGradient(*paradas(listOf(Color(amb.fondoArriba), Color(amb.fondoAbajo)))))
@@ -632,7 +647,11 @@ class EscenaTorre(val modelo: ModeloTorre) {
             drawCircle(radial(listOf(Color(r.color), Color.Transparent), c, radio), radio, c)
         }
         if (luzPiso != null) dibujarPisoDeGamuza(camara, luzPiso)
-        else for (t in piso) dibujarTesela(t, camara.let { cam -> t.esquinas.map { cam.proyectar(it) } }, camara)
+        else for (t in piso) {
+            val pts = t.esquinas.map { camara.proyectar(it) }
+            if (solo != null) { val c = cajaDe(pts, 2f); if (solo.none { it.overlaps(c) }) continue }
+            dibujarTesela(t, pts, camara)
+        }
     }
 
     /** Viñeta: oscurece apenas los bordes (sólo en la vista general). */
@@ -677,12 +696,24 @@ class EscenaTorre(val modelo: ModeloTorre) {
         if (t.uv != null && escalones <= 0) gamuza.pintar(drawContext.canvas.nativeCanvas, path.asAndroidPath(), t.uv, pts)
     }
 
+    private var camaraGuardada: Camara? = null
+    private var dibujablesGuardados: List<Dibujable> = emptyList()
+
+    /**
+     * Las piezas de la torre listas para ordenar con los dados. Mientras la cámara no cambie (toda la caída en la
+     * vista general) se reusan: antes se volvían a proyectar todas las baldosas en cada cuadro (19/12).
+     */
     fun dibujables(camara: Camara): List<Dibujable> {
+        if (camara.igualA(camaraGuardada)) return dibujablesGuardados
+        return calcularDibujables(camara).also { dibujablesGuardados = it; camaraGuardada = camara }
+    }
+
+    private fun calcularDibujables(camara: Camara): List<Dibujable> {
         val lista = ArrayList<Dibujable>(teselas.size + contornos.size + adornos.size + 4)
         for (t in teselas) {
             if (((camara.ojo - t.centro) dot t.normal) <= 0f) continue
             val pts = t.esquinas.map { camara.proyectar(it) }
-            lista += Dibujable(camara.profundidad(t.centro) + if (t.interior) 1.5f else 0f) { dibujarTesela(t, pts, camara) }
+            lista += Dibujable(camara.profundidad(t.centro) + if (t.interior) 1.5f else 0f, cajaDe(pts, 2f)) { dibujarTesela(t, pts, camara) }
         }
         for (c in contornos) {
             if (((camara.ojo - c.centro) dot c.normal) <= 0f) continue
@@ -691,12 +722,13 @@ class EscenaTorre(val modelo: ModeloTorre) {
             for ((p0, p1) in c.tramos) {
                 val o0 = camara.proyectar(p0)
                 val o1 = camara.proyectar(p1)
-                lista += Dibujable(camara.profundidad((p0 + p1) * 0.5f) - 0.05f) { drawLine(c.color, o0, o1, strokeWidth = 1.2f) }
+                lista += Dibujable(camara.profundidad((p0 + p1) * 0.5f) - 0.05f, cajaDe(listOf(o0, o1), 2f)) { drawLine(c.color, o0, o1, strokeWidth = 1.2f) }
             }
         }
         for (c in costuras) {
             if (((camara.ojo - c.centro) dot c.normal) <= 0f) continue
-            lista += Dibujable(minOf(camara.profundidad(c.centro), c.pisadas.minOfOrNull { camara.profundidad(it) } ?: Float.MAX_VALUE) - 0.07f) {
+            val cajaCostura = cajaDe((c.puntos + c.agujeros).map { camara.proyectar(it) }, camara.tamanoEnPantalla(c.centro, c.grosor) * 2.2f + 2f)
+            lista += Dibujable(minOf(camara.profundidad(c.centro), c.pisadas.minOfOrNull { camara.profundidad(it) } ?: Float.MAX_VALUE) - 0.07f, cajaCostura) {
                 val ancho = camara.tamanoEnPantalla(c.centro, c.grosor)
                 val lineas = FloatArray(c.puntos.size * 2)
                 c.puntos.forEachIndexed { k, p -> val o = camara.proyectar(p); lineas[k * 2] = o.x; lineas[k * 2 + 1] = o.y }

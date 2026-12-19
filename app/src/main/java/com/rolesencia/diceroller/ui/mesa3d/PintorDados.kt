@@ -1,5 +1,7 @@
 package com.rolesencia.diceroller.ui.mesa3d
 
+import androidx.compose.ui.geometry.Rect
+
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.drawable.Drawable
@@ -60,6 +62,24 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
      * la luz de las caras ([LUZ]) y se rellena el contorno. Así un d4 tira una sombra triangular y todas
      * caen hacia el mismo lado, el contrario a la luz. Un solo tono, sin borde (Lucas, 04/12).
      */
+    /** Rectángulo de pantalla que puede pintar la sombra de [dado] (con un margen por el suavizado). */
+    fun cajaSombra(camara: Camara, dado: DadoVisual): Rect {
+        val q = dado.orientacion
+        return cajaDe(Poliedros.de(dado.dado.tipo).vertices.map { v ->
+            val p = dado.posicion + q.rotar(v)
+            val t = max(0f, p.y) / LUZ.y
+            camara.proyectar(Vec3(p.x - LUZ.x * t, 0f, p.z - LUZ.z * t))
+        }, 3f)
+    }
+
+    /** Rectángulo de pantalla que puede pintar [dado]: su contorno más el ancho de aristas, brillos y resaltado. */
+    fun cajaDado(camara: Camara, dado: DadoVisual): Rect {
+        val poli = Poliedros.de(dado.dado.tipo)
+        val q = dado.orientacion
+        val margen = camara.tamanoEnPantalla(dado.posicion, poli.radio * 0.35f) + 8f
+        return cajaDe(poli.vertices.map { camara.proyectar(dado.posicion + q.rotar(it)) }, margen)
+    }
+
     fun dibujarSombra(scope: DrawScope, camara: Camara, dado: DadoVisual) {
         val poli = Poliedros.de(dado.dado.tipo)
         val altura = dado.posicion.y

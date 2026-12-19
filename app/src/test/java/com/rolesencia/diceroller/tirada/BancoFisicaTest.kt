@@ -48,6 +48,29 @@ class BancoFisicaTest {
         }
     }
 
+    /** Con `BANCO_FISICA`: 5 y 20 dados en cada torre (la física sola, sin dibujar). */
+    @Test fun costo_en_las_torres() {
+        assumeTrue(System.getenv("BANCO_FISICA") != null)
+        repeat(3) { correrTorre("madera", 5, 7L + it) }
+        for (id in com.rolesencia.diceroller.tirada.torre.ModelosTorre.ids) for (n in listOf(5, 20)) {
+            var ns = 0L; var pasos = 0; var segundos = 0f; var peor = 0L
+            repeat(5) { k -> val r = correrTorre(id, n, 500L * n + k); ns += r.ns; pasos += r.pasos; segundos += r.segundos; peor = maxOf(peor, r.peorCuadroNs) }
+            println("BANCO torre=$id n=$n: ${"%.2f".format(ns / 1e6 / pasos * 4)} ms por 1/60 s de tirada, peor ${"%.1f".format(peor / 1e6)} ms, " +
+                "${"%.2f".format(ns / 1e6 / (segundos * 1000f))} ms de cálculo por ms de tirada, tirada ${"%.2f".format(segundos / 5)} s")
+        }
+    }
+
+    private fun correrTorre(id: String, n: Int, semilla: Long): Resultado {
+        val mesa = ConfigMesa.para(n, 1.6f)
+        val torre = com.rolesencia.diceroller.tirada.torre.ModelosTorre.construir(id, mesa)
+        val dados = pool { repeat(n) { i -> agregar(TipoDado.entries[i % 6]) } }
+        val imp = GeneradorLanzamiento.impulsosTorre(dados, torre, Random(semilla), torre.alturaCaida)
+        val sim = SimulacionTirada(dados, imp, emptyList(), mesa, semilla, escenario = torre.escenarioFisico())
+        val t0 = System.nanoTime(); var peor = 0L
+        while (!sim.terminada) { val c0 = System.nanoTime(); repeat(4) { if (!sim.terminada) sim.paso() }; peor = maxOf(peor, System.nanoTime() - c0) }
+        return Resultado(System.nanoTime() - t0, 0L, sim.pasos, peor, sim.tiempo, 0L)
+    }
+
     /** [huella]: resumen exacto de dónde y cómo quedó cada dado; si cambia, cambió la física, no solo la velocidad. */
     /** Con `BANCO_FISICA=perfil`: muestrea la pila cada 0,5 ms con 100 d10 y cuenta en qué función del motor se está. */
     @Test fun donde_se_va_el_tiempo_con_100() {

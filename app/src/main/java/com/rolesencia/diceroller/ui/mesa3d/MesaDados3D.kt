@@ -39,6 +39,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -263,11 +266,9 @@ fun MesaDados3D(
                     cuadro(FrameMesa(frame.dados, emptyList()), ahora)
                     grabacion.clear()   // tirada salteada: no hay caída que mostrar
                 } else {
-                    // Como mucho 1/20 s de tirada por cuadro (19/12, decisión de Lucas): solo en un teléfono que va
-                    // por debajo de 20 cuadros por segundo la tirada va más lenta pero fluida. Antes intentaba alcanzar
-                    // al reloj con hasta 1/10 s (24 sub-pasos) por cuadro; eso hacía cada cuadro más lento que el
-                    // anterior y en un Galaxy A12 50 dados iban a 1 cuadro por segundo. Por encima de 20, nada cambia.
-                    val frame = actual.avanzar(minOf((ahora - anterior) / 1e9f, MAXIMO_POR_CUADRO))
+                    // Tiempo real siempre (19/12, decisión de Lucas: sin cámara lenta). La tirada dura lo mismo en
+                    // cualquier teléfono; uno lento muestra menos cuadros, no una tirada más larga.
+                    val frame = actual.avanzar((ahora - anterior) / 1e9f)
                     dibujo = frame.dados
                     cuadro(frame, ahora)
                     grabacion.addLast(ahora to frame.dados)
@@ -291,6 +292,9 @@ fun MesaDados3D(
     var arribaEnVentana by remember { mutableFloatStateOf(0f) }
     // Última cámara con la que se dibujó: sirve para saber qué dado hay debajo del dedo.
     val camaraDibujada = remember { arrayOfNulls<Camara>(1) }
+    // Capa del fondo: se pinta en una textura aparte y se reusa mientras no cambie lo que se ve en ella.
+    val capaFondo = rememberGraphicsLayer().apply { compositingStrategy = androidx.compose.ui.graphics.layer.CompositingStrategy.Offscreen }
+    val claveFondoGrabado = remember { arrayOfNulls<Any>(1) }
 
     /** El dado quieto cuyo contorno en pantalla contiene (con un poco de margen) al punto tocado. */
     fun dadoEn(punto: Offset): DadoVisual? {
@@ -302,22 +306,6 @@ fun MesaDados3D(
     }
 
     Box(modifier) {
-        // Fondo y bandeja (o fondo y piso de la torre) en su propio lienzo con capa guardada (19/12): no cambian
-        // mientras ruedan los dados, así que la GPU los pinta una vez y después solo copia la capa. Encima va el
-        // lienzo de los dados, que sí cambia en cada cuadro. Se ve igual que dibujar todo junto.
-        Canvas(
-            Modifier
-                .fillMaxSize()
-                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-        ) {
-            // Los dados solo importan para el encuadre de la toma cenital; en la vista general no se leen, así
-            // el lienzo no se invalida en cada cuadro de la tirada.
-            val t = vistaResultado.value
-            dibujarMesa(
-                mesa, material, escena, if (t > 0f) dibujo else emptyList(), destacados, pintor, acento, t, izq, arr, der, aba,
-                capa = CapaMesa.FONDO
-            )
-        }
         Canvas(
             Modifier
                 .fillMaxSize()
@@ -390,8 +378,24 @@ fun MesaDados3D(
                     }
                 }
         ) {
+            // Fondo y bandeja (o fondo, piso y torre) en una capa grabada aparte (19/12): se vuelve a grabar solo si
+            // cambia algo que se ve en ella. Mientras ruedan los dados la GPU reusa la imagen guardada y en cada cuadro
+            // se dibujan solo los dados. Antes el lienzo del fondo se rearmaba en cada recomposición de la mesa, que
+            // durante la tirada pasa en cada cuadro: en un Galaxy A12 era un tercio del tiempo del cuadro.
+            val t = vistaResultado.value
+            val claveFondo = listOf(size, mesa, material, escena, acento, izq, arr, der, aba, t, if (t > 0f) dibujo else null)
+            if (claveFondo != claveFondoGrabado[0]) {
+                capaFondo.record {
+                    dibujarMesa(
+                        mesa, material, escena, if (t > 0f) dibujo else emptyList(), destacados, pintor, acento, t, izq, arr, der, aba,
+                        capa = CapaMesa.FONDO
+                    )
+                }
+                claveFondoGrabado[0] = claveFondo
+            }
+            drawLayer(capaFondo)
             camaraDibujada[0] = dibujarMesa(
-                mesa, material, escena, dibujo, destacados, pintor, acento, vistaResultado.value, izq, arr, der, aba,
+                mesa, material, escena, dibujo, destacados, pintor, acento, t, izq, arr, der, aba,
                 capa = CapaMesa.DADOS
             )
         }
@@ -400,9 +404,6 @@ fun MesaDados3D(
 }
 
 private fun mezcla(a: Vec3, b: Vec3, t: Float) = a + (b - a) * t
-
-/** Tope de tiempo de tirada que avanza un cuadro (s): por debajo de 20 cuadros por segundo, cámara lenta. */
-private const val MAXIMO_POR_CUADRO = 1f / 20f
 
 /** Qué parte de la mesa dibuja [dibujarMesa]: todo (GIF y foto), solo lo que no se mueve o solo lo que se mueve. */
 internal enum class CapaMesa { TODO, FONDO, DADOS }
@@ -452,8 +453,20 @@ internal fun DrawScope.dibujarMesa(
         else Camara(ojoGeneral, miraGeneral).also { it.ajustar(general, anchoUtil, altoUtil, margen = 6f, x0 = izq, y0 = arr) }
     }
     if (escena != null) {
-        if (conFondo) escena.dibujarFondoYPiso(this, camara, fondoLiso)
-        if (conDados) dibujarConTorre(escena, camara, dibujo, destacados, pintor, vineta = if (fondoLiso != null) 0f else 1f - t, acento = acento)
+        val vineta = if (fondoLiso != null) 0f else 1f - t
+        when (capa) {
+            CapaMesa.TODO -> {
+                escena.dibujarFondoYPiso(this, camara, fondoLiso)
+                dibujarConTorre(escena, camara, dibujo, destacados, pintor, vineta, acento)
+            }
+            // La torre entera va en la capa guardada: durante la caída la cámara no se mueve y la torre se pinta
+            // una sola vez (19/12). Antes se volvía a armar baldosa por baldosa en cada cuadro.
+            CapaMesa.FONDO -> {
+                escena.dibujarFondoYPiso(this, camara, fondoLiso)
+                escena.dibujables(camara).sortedByDescending { it.profundidad }.forEach { it.dibujar(this) }
+            }
+            CapaMesa.DADOS -> dibujarDadosSobreTorre(escena, camara, dibujo, destacados, pintor, vineta, acento, fondoLiso)
+        }
         return camara
     }
     if (conFondo && !PerfilDibujo.sinFondo) {
@@ -602,6 +615,34 @@ private fun DrawScope.dibujarConTorre(
         }
     }
     lista.sortedByDescending { it.profundidad }.forEach { it.dibujar(this) }
+    escena.dibujarVineta(this, vineta)
+}
+
+/**
+ * Los dados sobre la torre ya pintada en la capa del fondo (19/12). Solo se repinta lo que rodea a cada dado y a su
+ * sombra: dentro de esos rectángulos (recortado) se vuelve a dibujar todo desde cero (fondo, piso, sombras, y las
+ * piezas de la torre y los dados que caen ahí, en el mismo orden de profundidad que [dibujarConTorre]). Fuera de
+ * ellos no hay dados ni sombras, así que vale lo que quedó en la capa. Se ve exactamente igual que dibujar todo
+ * junto, con muchas menos figuras por cuadro.
+ */
+private fun DrawScope.dibujarDadosSobreTorre(
+    escena: EscenaTorre, camara: Camara, dados: List<DadoVisual>, destacados: Set<Int>,
+    pintor: PintorDados, vineta: Float, acento: Color, fondoLiso: Color?
+) {
+    if (dados.isNotEmpty() && !PerfilDibujo.sinDados) {
+        val zonas = dados.flatMap { if (PerfilDibujo.sinSombras) listOf(pintor.cajaDado(camara, it)) else listOf(pintor.cajaDado(camara, it), pintor.cajaSombra(camara, it)) }
+        val recorte = Path().apply { zonas.forEach { addRect(it) } }
+        clipPath(recorte) {
+            escena.dibujarFondoYPiso(this, camara, fondoLiso, solo = zonas)
+            if (!PerfilDibujo.sinSombras) dados.forEach { pintor.dibujarSombra(this, camara, it) }
+            val lista = escena.dibujables(camara).filter { p -> p.caja == null || zonas.any { it.overlaps(p.caja) } } + dados.map { d ->
+                Dibujable(camara.profundidad(d.posicion) - Poliedros.de(d.dado.tipo).radio * 0.6f) {
+                    pintor.dibujarDado(this, camara, d, d.dado.id in destacados, acento)
+                }
+            }
+            lista.sortedByDescending { it.profundidad }.forEach { it.dibujar(this) }
+        }
+    }
     escena.dibujarVineta(this, vineta)
 }
 
