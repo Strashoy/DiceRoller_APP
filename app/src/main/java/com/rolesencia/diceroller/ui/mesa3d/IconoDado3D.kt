@@ -6,6 +6,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
@@ -48,7 +50,9 @@ fun IconoDado3D(
         DadoVisual(DadoEnMesa(-1, tipo, rol, skin), Vec3.CERO, q, enReposo = true)
     }
     val vertices = remember(tipo, giro, valor) { Poliedros.de(tipo).vertices.map { dado.orientacion.rotar(it) } }
-    Canvas(modifier) {
+    // Capa guardada (19/12): el ícono casi nunca cambia, pero sin capa la GPU lo repintaba (números en
+    // perspectiva incluidos) en cada cuadro de la tirada. Ahora se pinta una vez y se copia. Se ve igual.
+    Canvas(modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
         val camara = camaraIcono(vertices, size)
         pintor.dibujarDado(this, camara, dado, destacado = destacado, acento = acento, esIcono = true, estatico = (giro == 0f))
     }

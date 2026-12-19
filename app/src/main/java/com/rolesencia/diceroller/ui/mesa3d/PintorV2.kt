@@ -48,6 +48,11 @@ import kotlin.math.sin
  * número. Lo que en el laboratorio dependía del ángulo de la luz acá depende de cómo mira la cara: al
  * rodar el dado, la mica, el foil y la purpurina se prenden y se apagan.
  */
+/** Números como máscara pegada en perspectiva en vez de texto vectorial (19/12, a prueba: decide Lucas). */
+internal const val NUMEROS_EN_TEXTURA = true
+/** Resolución de las máscaras de números respecto del tamaño de la cifra. */
+private const val ESCALA_MASCARA = 3f
+
 class PintorV2(private val simbolos: SimbolosLegendarios?) {
     private val pinturaImagen = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val pintura = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -63,6 +68,17 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
     private val origenTexto = floatArrayOf(-50f, -50f, 50f, -50f, 50f, 50f, -50f, 50f)
     private val caja = Rect()
     private val tamanos = HashMap<String, Float>()
+
+    /**
+     * Números en textura (19/12, a prueba, decide Lucas): el texto en perspectiva no puede usar la caché de letras
+     * de la GPU y se traza como figura en cada cuadro; en un Galaxy A12 eran ~20 ms por cuadro con 5 dados. Acá
+     * cada cifra se pinta una sola vez como máscara (a [ESCALA_MASCARA] veces su tamaño, con mipmaps) y en cada
+     * cuadro se pega con la misma perspectiva, teñida con el color de la luz de ese momento.
+     * Las tintas metálicas y el resplandor siguen vectoriales: su color cambia dentro de la cifra.
+     */
+    private class MascaraCifra(val relleno: android.graphics.Bitmap, val borde: android.graphics.Bitmap?, val izq: Float, val arriba: Float)
+    private val mascaras = HashMap<String, MascaraCifra>()
+    private val tinte = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
     private fun trazo(ancho: Float) = Stroke(width = ancho, join = StrokeJoin.Round, cap = StrokeCap.Round)
 
@@ -150,7 +166,8 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
             val origen = if (tamTex == TexturasV2.T_ICONO) origen64 else origen128
             val conMatriz = matriz.setPolyToPoly(origen, 0, destino, 0, 4)
 
-            scope.drawIntoCanvas { canvas ->
+            if (PerfilDibujo.sinCapas) scope.drawPath(path, lerp(Color.Black, Color(p.cuerpo), luz))
+            else scope.drawIntoCanvas { canvas ->
                 val nc = canvas.nativeCanvas
                 nc.save()
                 nc.clipPath(path.asAndroidPath())
@@ -241,7 +258,7 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
                 val sec = Color(p.secundario)
                 scope.drawPath(path, sec.copy(alpha = 0.3f * cb.brillo), style = trazo(6f * cb.brillo * escalaTrazo))
                 scope.drawPath(path, lerp(arista, sec, cb.brillo), style = trazo(anchoArista))
-            } else {
+            } else if (!PerfilDibujo.sinAristas) {
                 scope.drawPath(path, arista, style = trazo(anchoArista))
             }
             if (cb.metal > 0.05f && !destacado && !especial) {
@@ -250,7 +267,7 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
             }
 
             // 10. Número o símbolo.
-            dibujarNumero(scope, camara, f, p, tipo, i, poli.caras[i].vertices.map { mundo[it] }, centro, normal, luz)
+            if (!PerfilDibujo.sinNumeros) dibujarNumero(scope, camara, f, p, tipo, i, poli.caras[i].vertices.map { mundo[it] }, centro, normal, luz)
         }
         if (cb.metal > 0.05f && !destacado) MetalPulido.destello(scope, camara, dado, poli, mundo, pantalla, cb.metal, escalaTrazo)
     }
@@ -354,6 +371,25 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
         }
         val k = tamano / 92f
         val dT = (n.trazo - 0.5f) * 2f * (if (n.trazo < 0.5f) 3f else 5f) * k
+        if (NUMEROS_EN_TEXTURA && !PerfilDibujo.numerosVectoriales && n.metal <= 0.01f && brillo <= 0.3f) {
+            val anchoBorde = if (grosor > 0.01f) grosor * 22f * k + max(0f, 2f * dT) else 0f
+            val m = mascara(cifra, conRaya, y, tamano, k, dT, anchoBorde)
+            scope.drawIntoCanvas { canvas ->
+                val nc = canvas.nativeCanvas
+                nc.save()
+                nc.concat(matriz)
+                nc.translate(m.izq, m.arriba)
+                nc.scale(1f / ESCALA_MASCARA, 1f / ESCALA_MASCARA)
+                m.borde?.let {
+                    tinte.color = (contorno ?: ColorArgb.tintaLegible(rel.toArgb().toLong() and 0xFFFFFFFFL)).toInt()
+                    nc.drawBitmap(it, 0f, 0f, tinte)
+                }
+                tinte.color = rel.toArgb()
+                nc.drawBitmap(m.relleno, 0f, 0f, tinte)
+                nc.restore()
+            }
+            return
+        }
         scope.drawIntoCanvas { canvas ->
             val nc = canvas.nativeCanvas
             nc.save()
@@ -413,6 +449,55 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
      * d4: la cifra mide el 22 % de la arista con el tamaño de siempre (0,18), como en un d4 real, y como mucho
      * el 30 % (04/12). Se dibuja en el cuadrado de ±50 que cubre inradio × 0,42 junto a cada vértice.
      */
+    /** La máscara de [cifra] (relleno y, si hace falta, borde), pintada una vez como la versión vectorial. */
+    private fun mascara(cifra: String, conRaya: Boolean, y: Float, tamano: Float, k: Float, dT: Float, anchoBorde: Float): MascaraCifra {
+        val clave = "$cifra|$conRaya|${System.identityHashCode(texto.typeface)}|$tamano|$dT|$anchoBorde"
+        mascaras[clave]?.let { return it }
+        val mitad = texto.measureText(cifra) / 2f
+        val pad = max(anchoBorde, 2f * kotlin.math.abs(dT)) + 12f * k + 2f
+        val izq = -mitad - pad
+        val arriba = y + caja.top - pad
+        val ancho = (2f * (mitad + pad))
+        val alto = (caja.bottom - caja.top) + 2f * pad + 20f * k
+        val s = ESCALA_MASCARA
+        fun lienzo(): Pair<android.graphics.Bitmap, android.graphics.Canvas> {
+            val b = android.graphics.Bitmap.createBitmap(
+                kotlin.math.ceil(ancho * s).toInt().coerceAtLeast(1), kotlin.math.ceil(alto * s).toInt().coerceAtLeast(1),
+                android.graphics.Bitmap.Config.ALPHA_8
+            )
+            b.setHasMipMap(true)
+            val c = android.graphics.Canvas(b)
+            c.scale(s, s)
+            c.translate(-izq, -arriba)
+            return b to c
+        }
+        val p = Paint(texto).apply { shader = null; clearShadowLayer(); color = android.graphics.Color.WHITE; xfermode = null }
+        val borde = if (anchoBorde > 0.3f) {
+            val (b, c) = lienzo()
+            p.style = Paint.Style.STROKE; p.strokeWidth = anchoBorde; p.strokeJoin = Paint.Join.ROUND
+            c.drawText(cifra, 0f, y, p)
+            if (conRaya) c.drawRect(raya, p)
+            b
+        } else null
+        val (relleno, c) = lienzo()
+        if (dT < -0.05f) {
+            p.style = Paint.Style.FILL
+            c.drawText(cifra, 0f, y, p)
+            p.style = Paint.Style.STROKE; p.strokeWidth = -2f * dT; p.strokeJoin = Paint.Join.ROUND
+            p.xfermode = comerBorde
+            c.drawText(cifra, 0f, y, p)
+            p.xfermode = null
+            p.style = Paint.Style.FILL
+            if (conRaya) c.drawRect(raya, p)
+        } else {
+            if (dT > 0.05f) { p.style = Paint.Style.FILL_AND_STROKE; p.strokeWidth = 2f * dT; p.strokeJoin = Paint.Join.ROUND }
+            else p.style = Paint.Style.FILL
+            c.drawText(cifra, 0f, y, p)
+            if (conRaya) { p.style = Paint.Style.FILL; c.drawRect(raya, p) }
+        }
+        return MascaraCifra(relleno, borde, izq, arriba).also { mascaras[clave] = it }
+    }
+
     private fun tamanoD4(tipografia: Tipografia, n: NumerosV2): Float {
         val t = n.tamano
         return tamanos.getOrPut("D4|${tipografia.name}|$t") {

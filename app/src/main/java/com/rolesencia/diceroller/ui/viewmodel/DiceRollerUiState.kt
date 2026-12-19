@@ -195,7 +195,7 @@ data class DiceRollerUiState(
     val skinParaAgregar: SkinDado get() = skinPara(if (especialSiguiente) RolDado.ESPECIAL else RolDado.NORMAL)
 
     companion object {
-        const val MAX_DADOS = 30
+        val MAX_DADOS = com.rolesencia.diceroller.BuildConfig.TOPE_DADOS
     }
 }
 

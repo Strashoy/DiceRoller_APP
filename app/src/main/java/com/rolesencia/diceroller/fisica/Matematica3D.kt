@@ -29,9 +29,17 @@ data class Quat(val x: Float, val y: Float, val z: Float, val w: Float) {
 
     /** Rota un vector local al espacio de mundo. */
     fun rotar(v: Vec3): Vec3 {
-        val u = Vec3(x, y, z)
-        val t = (u cross v) * 2f
-        return v + t * w + (u cross t)
+        // Lo mismo que `v + t * w + (u cross t)` con `t = (u cross v) * 2`, u = (x, y, z), con las
+        // mismas operaciones en el mismo orden (da el mismo número, bit a bit) pero sin crear cinco
+        // vectores intermedios: se llama miles de veces por cuadro (19/12, rendimiento con 100 dados).
+        val tx = (y * v.z - z * v.y) * 2f
+        val ty = (z * v.x - x * v.z) * 2f
+        val tz = (x * v.y - y * v.x) * 2f
+        return Vec3(
+            v.x + tx * w + (y * tz - z * ty),
+            v.y + ty * w + (z * tx - x * tz),
+            v.z + tz * w + (x * ty - y * tx)
+        )
     }
 
     fun conjugado() = Quat(-x, -y, -z, w)

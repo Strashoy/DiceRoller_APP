@@ -22,6 +22,8 @@ android {
         targetSdk = 37
         versionCode = 9
         versionName = "1.0"
+        // Tope de dados en la mesa. Solo la copia de medición lo sube, para medir con 100 (19/12).
+        buildConfigField("int", "TOPE_DADOS", "30")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -38,6 +40,15 @@ android {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
+        }
+        // Copia de medición (19/12): optimizada como la de Play, con su propio paquete y la llave de debug,
+        // para medir la mesa en el teléfono sin tocar la de Play. Permite hasta 100 dados. Nunca se sube a Play.
+        create("medicion") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".medicion"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+            buildConfigField("int", "TOPE_DADOS", "100")
         }
     }
     compileOptions {

@@ -31,7 +31,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.sp
 import com.rolesencia.diceroller.domain.historial.IndicioHistorial
@@ -102,7 +101,11 @@ fun FilaAtajos(
     val historial: @Composable () -> Unit = {
         val contador = IndicioHistorial.contador(tiradasEnHistorial)
         // Mientras no lo abrió, el contador late y el borde toma el acento: "acá queda todo".
-        val latido by rememberInfiniteTransition(label = "latidoHistorial").animateFloat(
+        // La animación solo existe mientras late (19/12): antes corría siempre y obligaba a redibujar
+        // la pantalla entera, mesa incluida, 60 veces por segundo aunque no hubiera nada que mostrar.
+        // Se lee dentro de graphicsLayer: cambia la transparencia sin recomponer.
+        val latiendo = resaltarHistorial && habilitado && contador != null
+        val latido = if (!latiendo) null else rememberInfiniteTransition(label = "latidoHistorial").animateFloat(
             initialValue = 1f, targetValue = 0.35f,
             animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "latido"
         )
@@ -118,7 +121,12 @@ fun FilaAtajos(
                             Modifier
                                 .padding(start = 8.dp)
                                 .defaultMinSize(minWidth = 20.dp, minHeight = 20.dp)
-                                .alpha(if (resaltarHistorial && habilitado) latido else 1f)
+                                .graphicsLayer {
+                                    // Igual que .alpha(): recorta solo cuando no es opaco.
+                                    val valor = latido?.value ?: 1f
+                                    alpha = valor
+                                    clip = valor != 1f
+                                }
                                 .background(acento, CircleShape)
                                 .padding(horizontal = 4.dp),
                             contentAlignment = Alignment.Center

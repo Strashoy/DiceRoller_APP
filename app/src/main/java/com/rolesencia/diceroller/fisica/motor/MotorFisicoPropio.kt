@@ -82,6 +82,25 @@ internal class Cuerpo(
     var normalApoyo = Vec3.ARRIBA
     val verticesMundo = Array(poli.vertices.size) { Vec3.CERO }
 
+    /** Ejes de caras y direcciones de arista ya girados, para el SAT: se recalculan solo si cambia [rot]. */
+    private var rotDeEjes: Quat? = null
+    private var ejesCache: Array<Vec3> = emptyArray()
+    private var aristasCache: Array<Vec3> = emptyArray()
+    val ejesMundo: Array<Vec3> get() { girarEjes(); return ejesCache }
+    val aristasMundo: Array<Vec3> get() { girarEjes(); return aristasCache }
+    private fun girarEjes() {
+        if (rotDeEjes === rot) return
+        ejesCache = EjeSeparador.ejesGirados(poli, rot)
+        aristasCache = EjeSeparador.aristasGiradas(poli, rot)
+        rotDeEjes = rot
+    }
+
+    /** Cambia cada vez que se mueve el dado al separar solapamientos (ver `proyectarSolapamientos`). */
+    var version = 0
+
+    /** Lugar en la lista del motor: indexa la tabla de pistas del SAT. */
+    var indice = -1
+
     val invMasa get() = if (dormido) 0f else invMasaBase
     val invInercia get() = if (dormido) 0f else invInerciaBase
 
@@ -91,10 +110,19 @@ internal class Cuerpo(
 
     fun velocidadEn(r: Vec3): Vec3 = vel + (omega cross r)
 
-    fun aplicarImpulso(p: Vec3, r: Vec3) {
+    fun aplicarImpulso(p: Vec3, r: Vec3) = aplicarImpulso(p.x, p.y, p.z, r)
+
+    /** Igual que `vel + p * invMasa` y `omega + (r cross p) * invInercia`, sin vectores intermedios. */
+    fun aplicarImpulso(px: Float, py: Float, pz: Float, r: Vec3) {
         if (dormido) return
-        vel = vel + p * invMasa
-        omega = omega + (r cross p) * invInercia
+        val im = invMasa
+        val ii = invInercia
+        vel = Vec3(vel.x + px * im, vel.y + py * im, vel.z + pz * im)
+        omega = Vec3(
+            omega.x + (r.y * pz - r.z * py) * ii,
+            omega.y + (r.z * px - r.x * pz) * ii,
+            omega.z + (r.x * py - r.y * px) * ii
+        )
     }
 }
 
@@ -128,6 +156,26 @@ private class Contacto(
 
     fun velocidadRelativa(): Vec3 = a.velocidadEn(rA) - (b?.velocidadEn(rB) ?: Vec3.CERO)
 
+    /** `velocidadRelativa() dot d`, con las mismas operaciones y sin crear vectores (se llama 36 veces por contacto y sub-paso). */
+    fun velocidadRelativaEn(d: Vec3): Float {
+        val va = a.vel
+        val wa = a.omega
+        var x = va.x + (wa.y * rA.z - wa.z * rA.y)
+        var y = va.y + (wa.z * rA.x - wa.x * rA.z)
+        var z = va.z + (wa.x * rA.y - wa.y * rA.x)
+        val o = b
+        if (o != null) {
+            val vb = o.vel
+            val wb = o.omega
+            x -= vb.x + (wb.y * rB.z - wb.z * rB.y)
+            y -= vb.y + (wb.z * rB.x - wb.x * rB.z)
+            z -= vb.z + (wb.x * rB.y - wb.y * rB.x)
+        } else {
+            x -= 0f; y -= 0f; z -= 0f
+        }
+        return x * d.x + y * d.y + z * d.z
+    }
+
     fun masaEfectiva(dir: Vec3): Float {
         val ca = rA cross dir
         var k = a.invMasa + a.invInercia * (ca dot ca)
@@ -141,6 +189,15 @@ private class Contacto(
     fun aplicar(p: Vec3) {
         a.aplicarImpulso(p, rA)
         b?.aplicarImpulso(-p, rB)
+    }
+
+    /** `aplicar(dir * s)` sin crear el vector del impulso. */
+    fun aplicar(dir: Vec3, s: Float) {
+        val px = dir.x * s
+        val py = dir.y * s
+        val pz = dir.z * s
+        a.aplicarImpulso(px, py, pz, rA)
+        b?.aplicarImpulso(-px, -py, -pz, rB)
     }
 }
 
@@ -180,6 +237,16 @@ class MotorFisicoPropio(
     private val ultimoRoce = HashMap<Long, Float>()
     private val impulsosPrevios = HashMap<Long, Vec3>()
     private val paresEnContacto = ArrayList<Pair<Cuerpo, Cuerpo>>()
+    private val sat = EjeSeparador()
+    /** Por par (a, b) en ese orden: el eje que los separó la última vez (ver [EjeSeparador.ultimoSeparador]). */
+    private var pistas = IntArray(0)
+    private var ladoPistas = 0
+
+    /** Suma un cuerpo a la lista y le da su índice. */
+    private fun sumar(c: Cuerpo) {
+        c.indice = cuerpos.size
+        cuerpos += c
+    }
     private var escenario: EscenarioFisico? = null
     private var tiempo = 0f
     private var mitadAncho = 15f
@@ -211,12 +278,12 @@ class MotorFisicoPropio(
             c.pos = c.pos + Vec3(0f, 1f, 0f)
             c.actualizarVertices()
         }
-        cuerpos += c
+        sumar(c)
     }
 
     override fun agregarObstaculo(dado: DadoEnMesa, posicion: Vec3, orientacion: Quat) {
-        cuerpos += Cuerpo(dado, Poliedros.de(dado.tipo), posicion, orientacion, Vec3.CERO, Vec3.CERO, estatico = true)
-            .also { it.actualizarVertices() }
+        sumar(Cuerpo(dado, Poliedros.de(dado.tipo), posicion, orientacion, Vec3.CERO, Vec3.CERO, estatico = true)
+            .also { it.actualizarVertices() })
     }
 
     override fun estados(): List<EstadoCuerpo> =
@@ -227,10 +294,10 @@ class MotorFisicoPropio(
         planos.removeAll { it.indice == 5 }
         planos += Plano(Vec3(0f, -1f, 0f), -escenario.altoTecho, Superficie.PARED, config.restitucionPared, config.friccionPared, 5)
         escenario.piezas.forEachIndexed { k, pieza ->
-            cuerpos += Cuerpo(
+            sumar(Cuerpo(
                 DadoEnMesa(ID_PIEZAS + k, TipoDado.D6), Poliedros.caja(pieza.mitad), pieza.centro, pieza.rotacion,
                 Vec3.CERO, Vec3.CERO, estatico = true, pieza = pieza
-            ).also { it.actualizarVertices() }
+            ).also { it.actualizarVertices() })
         }
     }
 
@@ -386,9 +453,7 @@ class MotorFisicoPropio(
             val a = cuerpos[i]
             val b = cuerpos[j]
             if (a.dormido && b.dormido) continue
-            val d = b.pos - a.pos
-            val alcance = a.poli.radio + b.poli.radio
-            if ((d dot d) > alcance * alcance) continue
+            if (lejos(a, b)) continue
             // Prueba exacta (SAT): si hay un eje que los separa, no se tocan.
             val pen = penetracion(a, b) ?: continue
             despertarSiGolpea(a, b)
@@ -447,9 +512,32 @@ class MotorFisicoPropio(
         }
     }
 
-    private fun penetracion(a: Cuerpo, b: Cuerpo): Penetracion? = EjeSeparador.penetracion(
-        a.poli, a.pos, a.rot, a.verticesMundo, b.poli, b.pos, b.rot, b.verticesMundo
-    )
+    private fun penetracion(a: Cuerpo, b: Cuerpo): Penetracion? {
+        // Un dado que todavía no entró a la lista (se lo está ubicando al agregarlo) no tiene pistas.
+        if (a.indice < 0 || b.indice < 0) return sat.penetracion(
+            a.pos, a.verticesMundo, a.ejesMundo, a.aristasMundo, b.pos, b.verticesMundo, b.ejesMundo, b.aristasMundo
+        )
+        if (ladoPistas < cuerpos.size) {
+            // Creció la lista: tabla nueva, sin pistas (las pistas solo aceleran, no cambian el resultado).
+            ladoPistas = cuerpos.size + 16
+            pistas = IntArray(ladoPistas * ladoPistas)
+        }
+        val k = a.indice * ladoPistas + b.indice
+        val pen = sat.penetracion(
+            a.pos, a.verticesMundo, a.ejesMundo, a.aristasMundo, b.pos, b.verticesMundo, b.ejesMundo, b.aristasMundo, pistas[k]
+        )
+        pistas[k] = sat.ultimoSeparador
+        return pen
+    }
+
+    /** Sus esferas envolventes no se tocan: `|b.pos - a.pos|² > (ra + rb)²`, sin crear el vector. */
+    private fun lejos(a: Cuerpo, b: Cuerpo): Boolean {
+        val dx = b.pos.x - a.pos.x
+        val dy = b.pos.y - a.pos.y
+        val dz = b.pos.z - a.pos.z
+        val alcance = a.poli.radio + b.poli.radio
+        return dx * dx + dy * dy + dz * dz > alcance * alcance
+    }
 
     /** Contacto en el punto medio entre los vértices más hundidos de cada dado según la normal SAT. */
     private fun contactoArista(a: Cuerpo, b: Cuerpo, pen: Penetracion, clave: Long) {
@@ -476,21 +564,29 @@ class MotorFisicoPropio(
             val a = cuerpos[i]
             val b = cuerpos[j]
             if (a.dormido && b.dormido) continue
-            val d = b.pos - a.pos
-            val alcance = a.poli.radio + b.poli.radio
-            if ((d dot d) <= alcance * alcance) cercanos += a to b
+            if (!lejos(a, b)) cercanos += a to b
         }
         if (cercanos.isEmpty()) return
+        // Un par que ya dio "separados" da lo mismo mientras ninguno de los dos se mueva: se saltea.
+        val versionA = IntArray(cercanos.size) { -1 }
+        val versionB = IntArray(cercanos.size) { -1 }
         repeat(4) {
-            for ((a, b) in cercanos) {
-                val pen = penetracion(a, b) ?: continue
-                val exceso = pen.profundidad - HOLGURA_SOLAPAMIENTO
-                if (exceso <= 0f) continue
+            for ((k, par) in cercanos.withIndex()) {
+                val (a, b) = par
+                if (versionA[k] == a.version && versionB[k] == b.version) continue
+                val pen = penetracion(a, b)
+                val exceso = if (pen == null) 0f else pen.profundidad - HOLGURA_SOLAPAMIENTO
                 val wa = if (a.dormido || a.estatico) 0f else 1f
                 val wb = if (b.dormido || b.estatico) 0f else 1f
-                if (wa + wb == 0f) continue
+                if (pen == null || exceso <= 0f || wa + wb == 0f) {
+                    versionA[k] = a.version
+                    versionB[k] = b.version
+                    continue
+                }
                 a.pos = a.pos + pen.normal * (exceso * wa / (wa + wb))
                 b.pos = b.pos - pen.normal * (exceso * wb / (wa + wb))
+                a.version++
+                b.version++
                 a.actualizarVertices()
                 b.actualizarVertices()
             }
@@ -530,9 +626,7 @@ class MotorFisicoPropio(
             val a = cuerpos[i]
             val b = cuerpos[j]
             if (a.estatico && b.estatico) continue          // piezas de la torre: se cruzan a propósito
-            val d = b.pos - a.pos
-            val alcance = a.poli.radio + b.poli.radio
-            if ((d dot d) > alcance * alcance) continue
+            if (lejos(a, b)) continue
             penetracion(a, b)?.let { if (it.profundidad > max) max = it.profundidad }
         }
         return max
@@ -587,17 +681,17 @@ class MotorFisicoPropio(
         repeat(config.iteraciones) {
             for (c in contactos) {
                 // Normal: nunca "tira" (impulso acumulado >= 0).
-                val vn = c.velocidadRelativa() dot c.normal
+                val vn = c.velocidadRelativaEn(c.normal)
                 val nuevoN = max(c.accN + c.masaN * (c.objetivo - vn), 0f)
-                c.aplicar(c.normal * (nuevoN - c.accN))
+                c.aplicar(c.normal, nuevoN - c.accN)
                 c.accN = nuevoN
                 // Fricción de Coulomb: |impulso tangencial| <= mu * impulso normal.
                 val limite = c.friccion * c.accN
-                val nuevoT1 = (c.accT1 - (c.velocidadRelativa() dot c.t1) * c.masaT1).coerceIn(-limite, limite)
-                c.aplicar(c.t1 * (nuevoT1 - c.accT1))
+                val nuevoT1 = (c.accT1 - c.velocidadRelativaEn(c.t1) * c.masaT1).coerceIn(-limite, limite)
+                c.aplicar(c.t1, nuevoT1 - c.accT1)
                 c.accT1 = nuevoT1
-                val nuevoT2 = (c.accT2 - (c.velocidadRelativa() dot c.t2) * c.masaT2).coerceIn(-limite, limite)
-                c.aplicar(c.t2 * (nuevoT2 - c.accT2))
+                val nuevoT2 = (c.accT2 - c.velocidadRelativaEn(c.t2) * c.masaT2).coerceIn(-limite, limite)
+                c.aplicar(c.t2, nuevoT2 - c.accT2)
                 c.accT2 = nuevoT2
             }
         }
@@ -613,11 +707,13 @@ class MotorFisicoPropio(
      * cara más pareja. Así la presión lateral de los vecinos no inclina la lectura.
      */
     private fun actualizarApoyos() {
-        val grupos = HashMap<Cuerpo, HashMap<Any, Vec3>>()
+        // LinkedHashMap (19/12): se recorre en el orden de los contactos. Con HashMap el orden dependía de la
+        // dirección en memoria de cada dado y, en un empate, la misma semilla podía dar otra trayectoria.
+        val grupos = LinkedHashMap<Cuerpo, LinkedHashMap<Any, Vec3>>()
         for (c in contactos) {
             if (c.accN <= 0f) continue
-            grupos.getOrPut(c.a) { HashMap() }.merge(c.b ?: c.normal, c.normal * c.accN, Vec3::plus)
-            c.b?.let { b -> grupos.getOrPut(b) { HashMap() }.merge(c.a, -c.normal * c.accN, Vec3::plus) }
+            grupos.getOrPut(c.a) { LinkedHashMap() }.merge(c.b ?: c.normal, c.normal * c.accN, Vec3::plus)
+            c.b?.let { b -> grupos.getOrPut(b) { LinkedHashMap() }.merge(c.a, -c.normal * c.accN, Vec3::plus) }
         }
         for ((cuerpo, porOtro) in grupos) {
             if (cuerpo.dormido || cuerpo.estatico) continue

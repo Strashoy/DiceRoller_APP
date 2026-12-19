@@ -224,7 +224,7 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
             val e = escalaTrazo(scope.size.width)
             scope.drawPath(path, resplandor.copy(alpha = 0.35f), style = trazo(5f * e))
             scope.drawPath(path, resplandor, style = trazo(1.4f * e))
-        } else {
+        } else if (!PerfilDibujo.sinAristas) {
             scope.drawPath(path, borde, style = trazo(anchoBorde))
         }
         if (estilo == EstiloSkin.METALICO && !destacado) {
@@ -248,6 +248,7 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
                 (if (tintaBase.luminance() > 0.5f) Color.Black.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.8f)) else null
             else -> numerosDe(skin, tipo).second?.let { Color(it) }
         }
+        if (PerfilDibujo.sinNumeros) return
         val tipografia = if (legendario) Tipografia.CLASICA else skin.tipografia
         // Números con la misma regla que SkinV2 y el laboratorio (decisión de Lucas, 04/12).
         if (!legendario || simbolos == null) {
