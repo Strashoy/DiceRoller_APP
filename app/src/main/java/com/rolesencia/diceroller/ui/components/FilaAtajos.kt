@@ -13,11 +13,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -100,15 +96,11 @@ fun FilaAtajos(
     val acento = LocalAcento.current
     val historial: @Composable () -> Unit = {
         val contador = IndicioHistorial.contador(tiradasEnHistorial)
-        // Mientras no lo abrió, el contador late y el borde toma el acento: "acá queda todo".
-        // La animación solo existe mientras late (19/12): antes corría siempre y obligaba a redibujar
-        // la pantalla entera, mesa incluida, 60 veces por segundo aunque no hubiera nada que mostrar.
-        // Se lee dentro de graphicsLayer: cambia la transparencia sin recomponer.
-        val latiendo = resaltarHistorial && habilitado && contador != null
-        val latido = if (!latiendo) null else rememberInfiniteTransition(label = "latidoHistorial").animateFloat(
-            initialValue = 1f, targetValue = 0.35f,
-            animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "latido"
-        )
+        // Mientras no lo abrió, el borde toma el acento y el contador late 3 veces: "acá queda todo".
+        // Antes latía sin parar y obligaba a redibujar la pantalla entera, mesa incluida, 60 veces por
+        // segundo (19/12, decisión de Lucas: 3 latidos, como las vueltas del GIF). Se lee dentro de
+        // graphicsLayer: cambia la transparencia sin recomponer.
+        val latido = rememberLatido(resaltarHistorial && habilitado && contador != null)
         val descHistorial = if (contador != null) stringResource(R.string.ui_desc_historial_n, contador) else stringResource(R.string.ui_desc_historial)
         AssistChip(
             onClick = onHistorial,

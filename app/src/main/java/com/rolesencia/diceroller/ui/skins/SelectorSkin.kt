@@ -4,11 +4,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.provider.Settings
 import android.widget.Toast
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
 import com.rolesencia.diceroller.domain.dados.RolDado
 import com.rolesencia.diceroller.ui.mesa3d.IconoDado3D
@@ -58,6 +54,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.rolesencia.diceroller.ui.components.rememberLatido
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.draw.clip
@@ -170,11 +167,11 @@ fun SelectorSkin(
         }
         vuelta = null
     }
-    val latido by rememberInfiniteTransition(label = "latidoSkin").animateFloat(
-        initialValue = 1f, targetValue = 0.35f,
-        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "latido"
-    )
     val late = resaltar && habilitado && !sinAnimar
+    // Late 3 veces cuando la solapa termina de abrirse, mientras no se lo tocó (19/12, decisión de Lucas).
+    // La solapa está siempre compuesta, escondida fuera de la pantalla: antes el latido corría sin parar
+    // aunque no se viera y hacía redibujar la pantalla entera 60 veces por segundo con la mesa quieta.
+    val latido = rememberLatido(late && abierta)
     // Mismo acento y fondo que las tarjetas del carrusel con su contador: violeta en el castillo, naranja en la madera…
     val acento = LocalAcento.current
     Column(
@@ -184,7 +181,7 @@ fun SelectorSkin(
             .clip(RoundedCornerShape(14.dp))
             .clickable(enabled = habilitado) { onAbrir(); abierto = true }
             .border(
-                BorderStroke(if (late) 2.dp else 1.5.dp, acento.copy(alpha = if (late) latido else 0.7f)),
+                BorderStroke(if (late) 2.dp else 1.5.dp, acento.copy(alpha = latido?.value ?: if (late) 1f else 0.7f)),
                 RoundedCornerShape(14.dp)
             )
             .background(Color.Black.copy(alpha = 0.35f))
