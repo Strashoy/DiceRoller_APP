@@ -795,6 +795,12 @@ class EscenaTorre(val modelo: ModeloTorre) {
     fun adentro(posicion: Vec3, radio: Float): Boolean =
         posicion.x - radio > zona[0] && posicion.x + radio < zona[2] && posicion.z - radio > zona[1] && posicion.z + radio < zona[3]
 
+    /**
+     * El dado está metido en la torre: sobre su piso y por debajo del borde de arriba. Uno que todavía cae desde lo alto
+     * de la pantalla está sobre el piso de la torre pero por encima: se ve entero, no solo por las aberturas (20/12).
+     */
+    fun porDentro(posicion: Vec3, radio: Float): Boolean = adentro(posicion, radio) && posicion.y + radio <= techoTorre
+
     /** El dado no se ve: adentro de la torre, entre la salida y la boca, y lejos de toda abertura. */
     fun tapado(camara: Camara, posicion: Vec3, radio: Float, caja: Rect): Boolean =
         adentro(posicion, radio) && posicion.y - radio > alturaSalida && posicion.y + radio < techoTorre - MARGEN_BOCA &&

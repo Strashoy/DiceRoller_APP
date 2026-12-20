@@ -1,5 +1,6 @@
 package com.rolesencia.diceroller.ui.components
 
+import androidx.compose.ui.platform.LocalContext
 import com.rolesencia.diceroller.ui.theme.LocalAcento
 import com.rolesencia.diceroller.BuildConfig
 
@@ -199,6 +200,11 @@ fun HojaAjustes(
             if (proSimulado != null) {
                 Seccion(stringResource(R.string.ui_debug))
                 Interruptor(stringResource(R.string.ui_simular_pro), stringResource(R.string.ui_simular_pro_detalle), proSimulado, onSimularPro)
+                // Solo en las copias de prueba (20/12): cuadros/s y una barra por cuadro, arriba en el centro.
+                val contextoMedidor = LocalContext.current
+                Interruptor("Medidor de cuadros", "Cuadros por segundo y lo que tarda cada cuadro, arriba de todo", MedidorCuadros.activo) {
+                    MedidorCuadros.alternar(contextoMedidor)
+                }
             }
 
             Seccion(stringResource(R.string.ui_discord))

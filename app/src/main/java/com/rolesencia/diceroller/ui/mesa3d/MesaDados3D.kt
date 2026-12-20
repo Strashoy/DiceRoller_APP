@@ -693,7 +693,7 @@ private fun DrawScope.dibujarDadosSobreTorre(
         fun dibujable(d: DadoVisual) = Dibujable(camara.profundidad(d.posicion) - Poliedros.de(d.dado.tipo).radio * 0.6f) {
             pintor.dibujarDado(this, camara, d, d.dado.id in destacados, acento)
         }
-        val dentro = if (frente != null) visibles.filter { it.third } else emptyList()
+        val dentro = if (frente != null) visibles.filter { (d, _, _) -> escena.porDentro(d.posicion, Poliedros.de(d.dado.tipo).radio) } else emptyList()
         if (dentro.isNotEmpty() && frente != null) {
             if (!camara.igualA(frente.camara)) {
                 frente.capa.record { escena.dibujarFrente(this, camara) }
