@@ -212,15 +212,13 @@ fun MesaDados3D(
         val lista = CompletableDeferred<Pair<ByteArray?, Boolean>>()
         preparadas.clear()
         preparadas[a.id] = lista
-        val anchoUtil = (tamano.width - izq - der).coerceAtLeast(1f)
-        val proporcion = (tamano.height - arr - aba).coerceAtLeast(1f) / anchoUtil
         val resultado = withContext(Dispatchers.Default) {
             val finales = a.sesion.estadoFinal()
             val gif = if (!a.animada) null else runCatching {
-                AnimacionTirada.componer(contexto, mesa, material, modelo, a.sesion.caida(), finales, a.destacados, acento, proporcion, a.datos)
+                AnimacionTirada.componer(contexto, mesa, material, modelo, a.sesion.caida(), finales, a.destacados, acento, a.datos)
             }.getOrNull()
             if (gif != null) gif to true
-            else runCatching { AnimacionTirada.foto(contexto, mesa, material, modelo, finales, a.destacados, acento, proporcion, a.datos) }.getOrNull() to false
+            else runCatching { AnimacionTirada.foto(contexto, mesa, material, modelo, finales, a.destacados, acento, a.datos) }.getOrNull() to false
         }
         lista.complete(resultado)
     }
@@ -247,7 +245,7 @@ fun MesaDados3D(
             val gif = if (!pedido.animada) null else runCatching {
                 AnimacionTirada.componer(
                     contexto, mesa, material, modelo, grabados, finales, destacados, acento,
-                    area.height.toFloat() / area.width, pedido.datos
+                    pedido.datos
                 )
             }.getOrNull()
             animado = gif != null
@@ -255,7 +253,7 @@ fun MesaDados3D(
             gif ?: runCatching {
                 AnimacionTirada.foto(
                     contexto, mesa, material, modelo, finales, destacados, acento,
-                    area.height.toFloat() / area.width, pedido.datos
+                    pedido.datos
                 )
             }.getOrNull()
         }

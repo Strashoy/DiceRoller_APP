@@ -55,14 +55,13 @@ object AnimacionTirada {
     /**
      * @param grabados posiciones de los dados durante la tirada, con el instante (ns) de cada cuadro.
      * @param finales los dados ya quietos.
-     * @param proporcion alto / ancho del área donde la pantalla muestra la mesa.
      */
     fun componer(
         contexto: Context, mesa: ConfigMesa, material: MaterialMesa, modelo: ModeloTorre?,
         grabados: List<Pair<Long, List<DadoVisual>>>, finales: List<DadoVisual>,
-        destacados: Set<Int>, acento: Color, proporcion: Float, datos: TarjetaTirada.Datos
+        destacados: Set<Int>, acento: Color, datos: TarjetaTirada.Datos
     ): ByteArray {
-        val altoFoto = (ANCHO * proporcion.coerceIn(0.6f, 1f)).toInt()
+        val altoFoto = (ANCHO * PROPORCION).toInt()
         val alto = altoFoto + TarjetaTirada.altoFranja(ANCHO)
         // Piezas propias: las de la pantalla guardan pinceles y matrices que se están usando en otro hilo.
         val pintor = PintorDados(SimbolosLegendarios(contexto))
@@ -137,10 +136,10 @@ object AnimacionTirada {
      */
     fun foto(
         contexto: Context, mesa: ConfigMesa, material: MaterialMesa, modelo: ModeloTorre?,
-        finales: List<DadoVisual>, destacados: Set<Int>, acento: Color, proporcion: Float, datos: TarjetaTirada.Datos
+        finales: List<DadoVisual>, destacados: Set<Int>, acento: Color, datos: TarjetaTirada.Datos
     ): ByteArray {
         val ancho = ANCHO_FOTO
-        val alto = (ancho * proporcion.coerceIn(0.6f, 1f)).toInt()
+        val alto = (ancho * PROPORCION).toInt()
         val pintor = PintorDados(SimbolosLegendarios(contexto))
         val escena = modelo?.let { EscenaTorre(it) }
         val imagen = ImageBitmap(ancho, alto)
@@ -153,6 +152,14 @@ object AnimacionTirada {
 
     /** Ancho de la foto dibujada fuera de la pantalla (la tarjeta final es de 960). */
     private const val ANCHO_FOTO = 960
+
+    /**
+     * Alto / ancho de la imagen de la mesa: cuadrada para todos (20/12, decisión de Lucas). Antes copiaba la forma de la
+     * mesa en cada pantalla (entre 0,6 y 1), y la misma tirada se veía distinta en Discord según el teléfono: un A12
+     * cuadrado, un Realme con letra grande más bajo, una tablet acostada ancha y baja con la torre chiquita. Una tarjeta
+     * igual para todos se lee mejor en un canal donde se apilan las tiradas de varios jugadores.
+     */
+    private const val PROPORCION = 1f
 
     /** Los últimos [NANOS_DE_CAIDA] de la grabación, a 12 cuadros por segundo. Vacío si no alcanza para mostrar algo. */
     private fun remuestrear(grabados: List<Pair<Long, List<DadoVisual>>>): List<List<DadoVisual>> {

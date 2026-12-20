@@ -56,7 +56,7 @@ class BancoGif {
         }
         val inicio = System.nanoTime()
         val gif = AnimacionTirada.componer(
-            contexto, mesa, MaterialMesa.MADERA, modelo, grabados, finales, setOf(0, 2), Color(0xFFFF9800), 1.6f, datos
+            contexto, mesa, MaterialMesa.MADERA, modelo, grabados, finales, setOf(0, 2), Color(0xFFFF9800), datos
         )
         // Una pasada de calentamiento no cuenta: la primera siempre es más lenta (compilación, cachés).
         val ms = (System.nanoTime() - inicio) / 1_000_000
