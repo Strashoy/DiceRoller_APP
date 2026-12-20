@@ -246,6 +246,7 @@ class DiceRollerViewModel(
         val antes = previo.pool.size
         val lugarAntes = lugarFluidez()
         mesaAntesDelExceso = null
+        fluidezTrasExceso = null
         actualizarMesa { estado -> sinExceso(estado, cambio(estado)) }
         if (_uiState.value.excesoLugar != null) mesaAntesDelExceso = previo
         revisarAvisoFluidez(antes, _uiState.value.pool.size, cambioDeLugar = lugarFluidez() != lugarAntes)
@@ -273,6 +274,7 @@ class DiceRollerViewModel(
 
     /** «Deshacer» del aviso de dados quitados: vuelven el lugar, el sistema y los dados de antes. */
     fun deshacerExceso() {
+        fluidezTrasExceso = null   // vuelve el lugar de antes: el aviso de fluidez no sale ni se gasta
         val antes = mesaAntesDelExceso ?: return
         mesaAntesDelExceso = null
         if (ocupado) return
@@ -280,6 +282,21 @@ class DiceRollerViewModel(
     }
 
     fun excesoLugarVisto() = _uiState.update { it.copy(excesoLugar = null) }
+
+    /**
+     * Límite de fluidez que espera a que se cierre el aviso de dados quitados (opción A de Lucas, 20/12): si salían
+     * los dos en el mismo cambio, «Se quitaron N» tapaba al de fluidez y este se perdía.
+     */
+    private var fluidezTrasExceso: Int? = null
+
+    /** Se cerró el aviso de dados quitados sin «Deshacer»: ahora sale el de fluidez, si quedó esperando. */
+    fun avisoExcesoCerrado() {
+        val limite = fluidezTrasExceso ?: return
+        fluidezTrasExceso = null
+        if (avisoFluidezMostrado) return
+        avisoFluidezMostrado = true
+        _uiState.update { it.copy(avisoFluidez = limite) }
+    }
 
     private fun actualizarMesa(cambio: (DiceRollerUiState) -> DiceRollerUiState) {
         _uiState.update { anterior ->
@@ -1076,6 +1093,8 @@ class DiceRollerViewModel(
         val estado = s.fluidez[lugarFluidez(s)] ?: return
         val avisar = if (cambioDeLugar) Fluidez.superaLimite(estado, despues) else Fluidez.cruzaLimite(estado, antes, despues)
         if (!avisar) return
+        // Con el aviso de dados quitados en pantalla, el de fluidez espera a que se cierre ([avisoExcesoCerrado]).
+        if (s.excesoLugar != null) { fluidezTrasExceso = estado.limite; return }
         avisoFluidezMostrado = true
         _uiState.update { it.copy(avisoFluidez = estado.limite) }
     }

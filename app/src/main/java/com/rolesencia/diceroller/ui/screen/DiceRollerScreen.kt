@@ -360,7 +360,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                 contextoTextos.resources.getQuantityString(R.plurals.ui_exceso_lugar, exceso.quitados, lugar, exceso.maximo, exceso.quitados),
                 actionLabel = contextoTextos.getString(R.string.ui_deshacer), duration = SnackbarDuration.Long
             )
-            if (r == SnackbarResult.ActionPerformed) viewModel.deshacerExceso()
+            if (r == SnackbarResult.ActionPerformed) viewModel.deshacerExceso() else viewModel.avisoExcesoCerrado()
         }
         viewModel.excesoLugarVisto()
     }
