@@ -655,43 +655,29 @@ private fun DrawScope.dibujarConTorre(
 }
 
 /**
- * Los dados sobre la torre ya pintada en la capa del fondo (19/12). Se repinta solo lo que cambia, en dos pasadas
- * recortadas cada una a un rectángulo:
- * 1. Las sombras: en el rectángulo que las encierra se vuelven a dibujar el piso, las sombras y todas las piezas de la
- *    torre que caen ahí (el piso repintado las tapó).
- * 2. Los dados: en el rectángulo que los encierra, cada dado y solo las piezas que quedan **delante** de alguno. Las
- *    de atrás ya están pintadas y el dado las tapa igual.
- * Todo en el mismo orden de profundidad que [dibujarConTorre]: se ve exactamente igual que dibujar todo junto.
- * Rectángulos y no un recorte con forma (varios rectángulos juntos): con forma, la GPU arma una máscara para cada
- * figura, y en la Mali-G52 de un Galaxy A12 eso costaba 100-180 ms por cuadro.
+ * Los dados sobre la torre ya pintada en la capa del fondo (19/12). Se repinta solo el rectángulo que encierra a los
+ * dados y sus sombras: adentro se vuelve a dibujar todo desde cero (piso, sombras, las piezas de la torre que caen ahí
+ * y los dados, en el mismo orden de profundidad que [dibujarConTorre]); afuera vale lo que quedó en la capa. Se ve
+ * exactamente igual que dibujar todo junto.
+ * Un solo rectángulo y no uno por dado: un recorte con forma (varios rectángulos juntos) obliga a la GPU a armar una
+ * máscara para cada figura, y en la Mali-G52 de un Galaxy A12 eso costaba 100-180 ms por cuadro.
  */
 private fun DrawScope.dibujarDadosSobreTorre(
     escena: EscenaTorre, camara: Camara, dados: List<DadoVisual>, destacados: Set<Int>,
     pintor: PintorDados, vineta: Float, acento: Color, fondoLiso: Color?
 ) {
     if (dados.isNotEmpty() && !PerfilDibujo.sinDados) {
-        val pantalla = Rect(0f, 0f, size.width, size.height)
-        fun encierra(cajas: List<Rect>) = cajas.reduce { a, b ->
-            Rect(minOf(a.left, b.left), minOf(a.top, b.top), maxOf(a.right, b.right), maxOf(a.bottom, b.bottom))
-        }.intersect(pantalla)
-        val piezas = escena.dibujables(camara)
-        if (!PerfilDibujo.sinSombras) {
-            val sombras = encierra(dados.map { pintor.cajaSombra(camara, it) })
-            if (sombras.width > 0f && sombras.height > 0f) clipRect(sombras.left, sombras.top, sombras.right, sombras.bottom) {
-                escena.dibujarFondoYPiso(this, camara, fondoLiso, solo = listOf(sombras))
-                dados.forEach { pintor.dibujarSombra(this, camara, it) }
-                piezas.filter { p -> p.caja == null || sombras.overlaps(p.caja) }
-                    .sortedByDescending { it.profundidad }.forEach { it.dibujar(this) }
-            }
-        }
-        val enMesa = dados.map { d -> Triple(d, pintor.cajaDado(camara, d), camara.profundidad(d.posicion) - Poliedros.de(d.dado.tipo).radio * 0.6f) }
-        val zona = encierra(enMesa.map { it.second })
-        if (zona.width > 0f && zona.height > 0f) clipRect(zona.left, zona.top, zona.right, zona.bottom) {
-            val delante = piezas.filter { p ->
-                p.caja == null || enMesa.any { (_, caja, prof) -> p.profundidad < prof && caja.overlaps(p.caja) }
-            }
-            val lista = delante + enMesa.map { (d, _, prof) ->
-                Dibujable(prof) { pintor.dibujarDado(this, camara, d, d.dado.id in destacados, acento) }
+        val zonas = dados.flatMap { if (PerfilDibujo.sinSombras) listOf(pintor.cajaDado(camara, it)) else listOf(pintor.cajaDado(camara, it), pintor.cajaSombra(camara, it)) }
+        val caja = zonas.reduce { a, b -> Rect(minOf(a.left, b.left), minOf(a.top, b.top), maxOf(a.right, b.right), maxOf(a.bottom, b.bottom)) }
+            .intersect(Rect(0f, 0f, size.width, size.height))
+        if (caja.width > 0f && caja.height > 0f) clipRect(caja.left, caja.top, caja.right, caja.bottom) {
+            val solo = listOf(caja)
+            escena.dibujarFondoYPiso(this, camara, fondoLiso, solo = solo)
+            if (!PerfilDibujo.sinSombras) dados.forEach { pintor.dibujarSombra(this, camara, it) }
+            val lista = escena.dibujables(camara).filter { p -> p.caja == null || caja.overlaps(p.caja) } + dados.map { d ->
+                Dibujable(camara.profundidad(d.posicion) - Poliedros.de(d.dado.tipo).radio * 0.6f) {
+                    pintor.dibujarDado(this, camara, d, d.dado.id in destacados, acento)
+                }
             }
             lista.sortedByDescending { it.profundidad }.forEach { it.dibujar(this) }
         }
