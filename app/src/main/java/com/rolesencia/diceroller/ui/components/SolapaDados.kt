@@ -45,6 +45,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -119,7 +121,12 @@ fun SolapaDados(
     resaltarSkin: Boolean = false,
     onAbrirSelectorSkin: () -> Unit = {},
     onAgregar: (TipoDado) -> Unit,
-    onQuitar: (TipoDado) -> Unit,
+    /** Un paso de la ráfaga de sumar (mantener el dado o el «+»): devuelve si sigue (frena en el tope y la fluidez). */
+    onSumarPaso: (TipoDado) -> Boolean,
+    onFinSumar: () -> Unit,
+    /** Un paso de quitar uno del tipo: devuelve si quedan (la ráfaga corta en 0). */
+    onQuitarPaso: (TipoDado) -> Boolean,
+    onFinQuitar: () -> Unit,
     onElegirSkin: (SkinDado) -> Unit,
     onCrearSkin: () -> Unit,
     onEditarSkin: (SkinDado) -> Unit,
@@ -230,16 +237,31 @@ fun SolapaDados(
                             modifier = Modifier.padding(top = 2.dp).fillMaxWidth().height(LADO_DADO),
                             corrimiento = ajusteVisual(tipo)
                         )
+                        // El «+» (20/12): la misma franja, espejada hacia el borde y siempre a la vista. Ese lado ya
+                        // sumaba al tocarlo; ahora se ve.
+                        FranjaQuitar(
+                            visible = true, tipo = tipo, ladoDado = LADO_DADO, haciaLaDerecha = !aLaIzquierda,
+                            modifier = Modifier.padding(top = 2.dp).fillMaxWidth().height(LADO_DADO),
+                            corrimiento = ajusteVisual(tipo), mas = true
+                        )
                         // Sumar: el dado y todo lo que hay hasta el otro borde. El lado del "−" queda afuera.
                         val ladoQuitar = if (aLaIzquierda) PaddingValues(end = MARGEN_DADO) else PaddingValues(start = MARGEN_DADO)
                         val ladoLibre = if (aLaIzquierda) PaddingValues(start = MARGEN_DADO) else PaddingValues(end = MARGEN_DADO)
+                        val agregar = stringResource(R.string.ui_agregar_un_x, etiqueta)
                         Column(
                             Modifier
                                 .fillMaxWidth()
                                 .padding(ladoQuitar)
-                                .clickable(enabled = habilitado) {
-                                    FeedbackTactil.clickBoton(vista)
-                                    onAgregar(tipo)
+                                // Tocar suma uno; mantener el dado o el «+» suma en ráfaga (20/12).
+                                .tocarOMantener(
+                                    habilitado = habilitado,
+                                    onToque = { onAgregar(tipo) },
+                                    onPaso = { onSumarPaso(tipo) },
+                                    onFinRafaga = onFinSumar
+                                )
+                                .semantics(mergeDescendants = true) {
+                                    role = Role.Button
+                                    if (habilitado) onClick(agregar) { onAgregar(tipo); true }
                                 }
                                 .padding(ladoLibre)
                                 .padding(vertical = 2.dp),
@@ -247,10 +269,12 @@ fun SolapaDados(
                         ) {
                             Box(Modifier.offset(x = ajusteVisual(tipo))) {
                                 IconoDado3D(tipo, rol, Modifier.size(LADO_DADO), skinActual)
+                                MasUno(cantidad, Modifier.align(Alignment.Center))
                                 if (cantidad > 0) {
                                     Box(
                                         Modifier
                                             .align(if (aLaIzquierda) Alignment.TopStart else Alignment.TopEnd)
+                                            .saltoAlCrecer(cantidad)
                                             .size(20.dp)
                                             .background(LocalAcento.current, CircleShape),
                                         contentAlignment = Alignment.Center
@@ -269,15 +293,17 @@ fun SolapaDados(
                                     .align(if (aLaIzquierda) Alignment.TopEnd else Alignment.TopStart)
                                     .offset(x = if (aLaIzquierda) afuera else -afuera, y = 2.dp)
                                     .size(width = LUGAR_QUITAR, height = LADO_DADO)
-                                    .semantics { contentDescription = quitar }
-                                    .clickable(
-                                        interactionSource = remember { MutableInteractionSource() },
-                                        indication = null,
-                                        enabled = habilitado,
+                                    // Toque: quita uno. Mantener: ráfaga hasta 0, con un solo «Deshacer» (20/12).
+                                    .tocarOMantener(
+                                        habilitado = habilitado,
+                                        onToque = { onQuitarPaso(tipo); onFinQuitar() },
+                                        onPaso = { onQuitarPaso(tipo) },
+                                        onFinRafaga = onFinQuitar
+                                    )
+                                    .semantics {
+                                        contentDescription = quitar
                                         role = Role.Button
-                                    ) {
-                                        FeedbackTactil.clickBoton(vista)
-                                        onQuitar(tipo)
+                                        if (habilitado) onClick(quitar) { onQuitarPaso(tipo); onFinQuitar(); true }
                                     }
                             )
                         }

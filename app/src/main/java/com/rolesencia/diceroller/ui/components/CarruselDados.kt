@@ -55,6 +55,18 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rolesencia.diceroller.domain.apariencia.SkinDado
@@ -152,12 +164,18 @@ fun CarruselDados(
     habilitado: Boolean,
     skinActual: SkinDado,
     onAgregar: (TipoDado) -> Unit,
-    onQuitar: (TipoDado) -> Unit,
+    /**
+     * Quita el último dado del grupo `(tipo, rol, skinId)` y devuelve cuántos quedan en el grupo (−1 si no quitó
+     * nada). Es un paso: el «−» o la tarjeta mantenidos lo repiten en ráfaga hasta 0 (20/12).
+     */
+    onQuitarDeGrupo: (TipoDado, RolDado, String) -> Int,
+    /** Quita ese dado, ya tirado: el «−» de cada dado después de tirar (decisión de Lucas, 20/12). */
+    onQuitarDado: (Int) -> Unit,
+    /** Terminó un toque o una ráfaga de quitar: ahí sale un solo «Deshacer» con todo lo quitado. */
+    onFinQuitar: () -> Unit,
     modifier: Modifier = Modifier,
     /** Agregar replicando la skin y rol propios de una tarjeta ya activa (si es null, usa [onAgregar]). */
     onAgregarComo: ((TipoDado, RolDado, SkinDado) -> Unit)? = null,
-    /** Quitar un dado específico del grupo `(tipo, rol, skinId)` (si es null, usa [onQuitar]). */
-    onQuitarDeGrupo: ((TipoDado, RolDado, String) -> Unit)? = null,
     /** Al cambiar de sistema de juego la fila se reordena (ver más abajo). */
     sistemaId: String = "",
     /** Los dados que usa el sistema (03/12); los que ya están en la mesa se muestran igual. */
@@ -218,13 +236,10 @@ fun CarruselDados(
                         onAgregar(entrada.tipo)
                     }
                 },
-                onQuitar = {
-                    if (entrada.esGrupoActivo && onQuitarDeGrupo != null) {
-                        onQuitarDeGrupo(entrada.tipo, entrada.muestra.rol, entrada.muestra.skin.id)
-                    } else {
-                        onQuitar(entrada.tipo)
-                    }
-                }
+                // Un paso de la ráfaga: sigue mientras quede alguno en el grupo (corta en 0).
+                onQuitarPaso = { onQuitarDeGrupo(entrada.tipo, entrada.muestra.rol, entrada.muestra.skin.id) > 0 },
+                onQuitarDado = onQuitarDado,
+                onFinQuitar = onFinQuitar
             )
         }
     }
@@ -233,8 +248,20 @@ fun CarruselDados(
 private val ALTO_QUITAR = 32.dp
 /** Espacio libre entre el "−" y el recuadro: un toque en el borde no cae en "agregar". */
 private val SEPARACION_QUITAR = 6.dp
+/** Ancho de cada dado ya tirado dentro de la tarjeta: el «−» de arriba de cada uno usa el mismo, y queda alineado. */
+private val ANCHO_FICHA = 48.dp
+/** Margen de los lados de la tarjeta, por dentro. */
+private val MARGEN_TARJETA = 4.dp
 
-@OptIn(ExperimentalFoundationApi::class)
+/** El círculo de un «−» o un «+» (24 dp el «−» de arriba, 20 dp el «+» de la esquina). */
+@Composable
+private fun CirculoSigno(signo: String, lado: Dp, letra: TextUnit, modifier: Modifier = Modifier) {
+    Box(
+        modifier.size(lado).background(FondoQuitar, CircleShape).border(1.dp, GrisContorno, CircleShape),
+        contentAlignment = Alignment.Center
+    ) { LetraConTope { Text(signo, color = Ivory, fontWeight = FontWeight.Bold, style = estiloCentradoEnCirculo(letra)) } }
+}
+
 @Composable
 private fun GrupoTipo(
     tipo: TipoDado,
@@ -244,12 +271,15 @@ private fun GrupoTipo(
     destacados: Set<Int>,
     habilitado: Boolean,
     onAgregar: () -> Unit,
-    onQuitar: () -> Unit,
+    onQuitarPaso: () -> Boolean,
+    onQuitarDado: (Int) -> Unit,
+    onFinQuitar: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val nombre = if (tipo == TipoDado.LEGENDARIO) stringResource(R.string.ui_dado_legendario) else tipo.etiqueta
     val etiquetaQuitar = stringResource(R.string.ui_quitar_un_x, nombre)
     val etiquetaAgregar = stringResource(R.string.ui_agregar_un_x, nombre)
+    val etiquetaQuitarTodos = stringResource(R.string.ui_quitar_todos_x, nombre)
     val descripcion = buildString {
         append(pluralStringResource(R.plurals.ui_desc_dado_n, cantidad, cantidad, nombre))
         if (resultados.isNotEmpty()) append(stringResource(R.string.ui_desc_dado_salio, resultados.joinToString(", ") { textoValor(tipo, it.valor) }))
@@ -258,25 +288,51 @@ private fun GrupoTipo(
     }
     val conResultado = resultados.isNotEmpty()
     val acento = LocalAcento.current
+    val quitarUno = { onQuitarPaso(); onFinQuitar() }
+    // Un paso de ráfaga solo si hay dados (mantener una tarjeta vacía no hace nada).
+    val pasoQuitar: (() -> Boolean)? = if (cantidad > 0) onQuitarPaso else null
     // La columna toma el ancho de la ficha (que crece con varios resultados) y la franja del "−" lo llena.
     Column(modifier.width(IntrinsicSize.Max), horizontalAlignment = Alignment.CenterHorizontally) {
     // "−" encima del recuadro: la pulsación larga no se descubre sola (todo gesto necesita un
-    // control a la vista). Toda la franja, a lo ancho de la ficha, es zona de "quitar", y un espacio
-    // libre la separa del recuadro: tocar cerca del "−" nunca agrega un dado por error. Los tipos sin
-    // dados reservan el lugar para que la fila quede alineada.
-    Box(
+    // control a la vista). Un espacio libre lo separa del recuadro: tocar cerca del "−" nunca agrega
+    // un dado por error. Los tipos sin dados reservan el lugar para que la fila quede alineada.
+    if (conResultado && habilitado) {
+        // Después de tirar (decisión de Lucas, 20/12): un «−» sobre cada dado, que quita justo ese. Antes había uno
+        // solo, en el centro de la tarjeta, y con más de ~12 dados iguales quedaba fuera de la pantalla de 320 dp.
+        // Quitar cambia la mesa, así que se borran los resultados y la tarjeta vuelve a ser un dado con su número.
+        Row(Modifier.height(ALTO_QUITAR).padding(horizontal = MARGEN_TARJETA)) {
+            resultados.forEach { r ->
+                val etiqueta = stringResource(R.string.ui_quitar_este_x, nombre, textoValor(tipo, r.valor))
+                Box(
+                    Modifier
+                        .width(ANCHO_FICHA)
+                        .fillMaxHeight()
+                        .clickable(onClickLabel = etiqueta) { onQuitarDado(r.dado.id); onFinQuitar() },
+                    contentAlignment = Alignment.Center
+                ) { CirculoSigno("−", 24.dp, 16.sp) }
+            }
+        }
+    } else Box(
         Modifier
             .height(ALTO_QUITAR)
             .fillMaxWidth()
-            .then(if (cantidad > 0 && habilitado) Modifier.clickable(onClickLabel = etiquetaQuitar, onClick = onQuitar) else Modifier),
+            .then(
+                if (cantidad > 0 && habilitado) Modifier
+                    // Toque: quita uno. Mantener: ráfaga hasta 0 (20/12), con un solo «Deshacer» al terminar.
+                    .tocarOMantener(habilitado = true, onToque = quitarUno, onPaso = onQuitarPaso, onFinRafaga = onFinQuitar)
+                    .semantics {
+                        role = Role.Button
+                        onClick(etiquetaQuitar) { quitarUno(); true }
+                        customActions = listOf(CustomAccessibilityAction(etiquetaQuitarTodos) { while (onQuitarPaso()) Unit; onFinQuitar(); true })
+                    }
+                else Modifier
+            ),
         contentAlignment = Alignment.Center
     ) {
-        if (cantidad > 0 && habilitado) Box(
-            Modifier.size(24.dp).background(FondoQuitar, CircleShape).border(1.dp, GrisContorno, CircleShape),
-            contentAlignment = Alignment.Center
-        ) { LetraConTope { Text("−", color = Ivory, fontWeight = FontWeight.Bold, style = estiloCentradoEnCirculo(16.sp)) } }
+        if (cantidad > 0 && habilitado) CirculoSigno("−", 24.dp, 16.sp)
     }
     Spacer(Modifier.height(SEPARACION_QUITAR))
+    Box {
     Box(
         Modifier
             .heightIn(min = 64.dp)
@@ -295,26 +351,31 @@ private fun GrupoTipo(
                     style = Stroke(width = ancho)
                 )
             }
+            .clip(RoundedCornerShape(14.dp))
+            // Tocar suma uno; mantener quita en ráfaga, como el «−» (decisión de Lucas, 20/12).
+            .tocarOMantener(habilitado = habilitado, onToque = onAgregar, onPaso = pasoQuitar, onFinRafaga = onFinQuitar)
             .semantics {
                 contentDescription = descripcion
-            }
-            .combinedClickable(
-                enabled = habilitado,
-                onClickLabel = etiquetaAgregar,
-                onClick = onAgregar,
-                onLongClickLabel = if (cantidad > 0) etiquetaQuitar else null,
-                onLongClick = if (cantidad > 0) onQuitar else null
-            ),
+                role = Role.Button
+                if (habilitado) {
+                    onClick(etiquetaAgregar) { onAgregar(); true }
+                    if (cantidad > 0) {
+                        onLongClick(etiquetaQuitar) { quitarUno(); true }
+                        customActions = listOf(CustomAccessibilityAction(etiquetaQuitarTodos) { while (onQuitarPaso()) Unit; onFinQuitar(); true })
+                    }
+                }
+            },
         contentAlignment = Alignment.Center
     ) {
         Column(
-            Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+            Modifier.padding(horizontal = MARGEN_TARJETA, vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (conResultado) {
                 // Cada dado tirado mantiene su poliedro 3D real (con su propia skin y el resultado arriba)
-                // y muestra el valor en limpio justo debajo, sin repetir la etiqueta del tipo.
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                // y muestra el valor en limpio justo debajo, sin repetir la etiqueta del tipo. Todos del mismo
+                // ancho, para que el «−» de arriba de cada uno quede alineado.
+                Row {
                     resultados.forEach { r ->
                         FichaValor(r, destacado = r.dado.id in destacados)
                     }
@@ -327,19 +388,32 @@ private fun GrupoTipo(
                 )
             }
         }
-        // El badge aparece recién desde 2: un solo dado activo ya se distingue por opacidad, borde y "−".
-        if (cantidad >= 2 && !conResultado) Box(
-            Modifier
-                .align(Alignment.TopEnd)
-                .offset(x = 4.dp, y = (-4).dp)
-                .size(20.dp)
-                .background(acento, CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            LetraConTope { Text("$cantidad", color = Color.Black, fontWeight = FontWeight.Bold, style = estiloCentradoEnCirculo(11.sp)) }
-        }
+        // «+1» que sube desde el dado al sumar (decisión de Lucas, 20/12).
+        MasUno(cantidad, Modifier.align(Alignment.Center))
+    }
+    if (!conResultado) CirculosEsquina(cantidad, acento)
     }
     }
+}
+
+/**
+ * Los círculos de la esquina de la tarjeta: la cantidad arriba (desde 2) y el «+» abajo (prueba en el A12, decisión
+ * de Lucas del 20/12: todo dado avisa que tocarlo suma). Solo antes de tirar. Van fuera del recorte de la tarjeta.
+ */
+@Composable
+private fun BoxScope.CirculosEsquina(cantidad: Int, acento: Color) {
+    if (cantidad >= 2) Box(
+        Modifier
+            .align(Alignment.TopEnd)
+            .offset(x = 4.dp, y = (-4).dp)
+            .saltoAlCrecer(cantidad)
+            .size(20.dp)
+            .background(acento, CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        LetraConTope { Text("$cantidad", color = Color.Black, fontWeight = FontWeight.Bold, style = estiloCentradoEnCirculo(11.sp)) }
+    }
+    CirculoSigno("+", 20.dp, 14.sp, Modifier.align(Alignment.BottomEnd).offset(x = 4.dp, y = 4.dp).clearAndSetSemantics { })
 }
 
 /** Un dado ya tirado: su poliedro 3D real con su skin propia y el valor en limpio debajo. */
@@ -349,7 +423,7 @@ private fun FichaValor(resultado: ResultadoDado, destacado: Boolean) {
     val acento = LocalAcento.current
     Column(
         Modifier
-            .widthIn(min = 44.dp)
+            .width(ANCHO_FICHA)
             .then(
                 if (destacado) Modifier
                     .background(acento.copy(alpha = 0.16f), RoundedCornerShape(10.dp))

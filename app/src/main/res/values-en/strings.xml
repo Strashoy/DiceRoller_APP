@@ -141,7 +141,20 @@
     <string name="campo_umbral_corto">Thr.</string>
 
     <!-- Tanda 4: pantalla principal -->
-    <string name="ui_quitaste_x">Removed a %1$s</string>
+    <plurals name="ui_quitaste_n">
+        <item quantity="one">Removed a %2$s</item>
+        <item quantity="other">Removed %1$d %2$s</item>
+    </plurals>
+    <plurals name="ui_maximo_dados">
+        <item quantity="one">Maximum %1$d die</item>
+        <item quantity="other">Maximum %1$d dice</item>
+    </plurals>
+    <plurals name="ui_tope_lugar">
+        <item quantity="one">%1$s: room for %2$d die</item>
+        <item quantity="other">%1$s: room for %2$d dice</item>
+    </plurals>
+    <string name="ui_quitar_todos_x">remove all %1$s</string>
+    <string name="ui_quitar_este_x">remove this %1$s, rolled %2$s</string>
     <string name="ui_webhook_invalido">Discord no longer accepts the webhook, so sending was turned off. Paste a new one in Settings.</string>
     <string name="ui_tienda_compra_lista">Done! You now have everything Pro.</string>
     <string name="ui_tienda_pago_pendiente">Your payment is being processed. Pro turns on by itself once Google confirms it.</string>

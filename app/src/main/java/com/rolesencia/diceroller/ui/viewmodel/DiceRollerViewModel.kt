@@ -392,26 +392,68 @@ class DiceRollerViewModel(
 
     // --- DADOS EN LA MESA ---
     /** Agrega un dado con la skin elegida y, si está marcado, como especial. */
-    fun agregarDado(tipo: TipoDado) = editarMesa { estado ->
-        if (estado.pool.size >= maximoEn(estado.modeloTorre)) return@editarMesa estado
-        val id = (estado.pool.maxOfOrNull { it.id } ?: -1) + 1
+    fun agregarDado(tipo: TipoDado): Suma = sumar { estado ->
         val rol = if (estado.especialSiguiente) RolDado.ESPECIAL else RolDado.NORMAL
-        estado.copy(pool = estado.pool + DadoEnMesa(id, tipo, rol, skinPara(estado, estado.sistema, rol)))
+        DadoEnMesa(0, tipo, rol, skinPara(estado, estado.sistema, rol))
     }
 
     /** Agrega un dado replicando exactamente [rol] y [skin] (ej. al tocar una tarjeta específica del carrusel). */
-    fun agregarDadoComo(tipo: TipoDado, rol: RolDado, skin: SkinDado) = editarMesa { estado ->
-        if (estado.pool.size >= maximoEn(estado.modeloTorre)) return@editarMesa estado
-        val id = (estado.pool.maxOfOrNull { it.id } ?: -1) + 1
-        estado.copy(pool = estado.pool + DadoEnMesa(id, tipo, rol, skin))
+    fun agregarDadoComo(tipo: TipoDado, rol: RolDado, skin: SkinDado): Suma = sumar { DadoEnMesa(0, tipo, rol, skin) }
+
+    /**
+     * Suma el dado que arma [nuevo] (con un id libre), si entra en el lugar ([maximoEn]). Devuelve qué pasó, para que
+     * la pantalla avise del tope y la ráfaga sepa cuándo frenar (20/12).
+     */
+    private fun sumar(nuevo: (DiceRollerUiState) -> DadoEnMesa): Suma {
+        if (ocupado) return Suma.NADA
+        val antes = _uiState.value.pool.size
+        if (antes >= maximoEn(lugarDe(_uiState.value))) return Suma.TOPE
+        editarMesa { estado ->
+            if (estado.pool.size >= maximoEn(lugarDe(estado))) return@editarMesa estado
+            val id = (estado.pool.maxOfOrNull { it.id } ?: -1) + 1
+            estado.copy(pool = estado.pool + nuevo(estado).copy(id = id))
+        }
+        return if (_uiState.value.pool.size > antes) Suma.SUMADO else Suma.NADA
+    }
+
+    /** Cuántos dados entran en el lugar donde esperan ahora (bandeja o torre), para el aviso del tope. */
+    fun topeDelLugar(): Int = maximoEn(lugarDe(_uiState.value))
+
+    /** Si el tope del lugar es el de la app ([DiceRollerUiState.MAX_DADOS]) o uno menor porque no se verían todos. */
+    fun topeEsElDeLaApp(): Boolean = topeDelLugar() >= DiceRollerUiState.MAX_DADOS
+
+    /** Hasta cuántos dados van fluidos en el lugar de ahora, o null si no hay límite medido. */
+    fun limiteFluidez(): Int? = _uiState.value.fluidez[lugarFluidez()]?.limite
+
+    /**
+     * La ráfaga de sumar frenó en el límite de fluidez (20/12, decisión de Lucas): sale ya el aviso de siempre, que
+     * explica por qué frenó. Cuenta como el aviso de esta apertura, así que al seguir sumando no se repite.
+     */
+    fun avisarFrenoFluidez() {
+        if (avisoFluidezMostrado) return
+        val limite = limiteFluidez() ?: return
+        avisoFluidezMostrado = true
+        _uiState.update { it.copy(avisoFluidez = limite) }
     }
 
     fun quitarDado(id: Int) = editarMesa { estado -> estado.copy(pool = estado.pool.filterNot { it.id == id }) }
 
+    /** Quita el último dado agregado del grupo `(tipo, rol, skinId)` y lo devuelve (null si no quedaba ninguno). */
+    fun quitarDeGrupo(tipo: TipoDado, rol: RolDado, skinId: String): DadoEnMesa? {
+        val quitado = dadoAQuitarEnGrupo(tipo, rol, skinId) ?: return null
+        quitarDado(quitado.id)
+        return quitado.takeIf { d -> _uiState.value.pool.none { it.id == d.id } }
+    }
+
+    /** Cuántos dados quedan en el grupo `(tipo, rol, skinId)`. */
+    fun cantidadEnGrupo(tipo: TipoDado, rol: RolDado, skinId: String): Int =
+        _uiState.value.pool.count { it.tipo == tipo && it.rol == rol && it.skin.id == skinId }
+
     /** Quita el último dado agregado de ese tipo, prefiriendo uno con el rol que se está agregando. */
-    fun quitarUnoDeTipo(tipo: TipoDado) {
-        val aQuitar = dadoAQuitar(_uiState.value, tipo) ?: return
+    fun quitarUnoDeTipo(tipo: TipoDado): DadoEnMesa? {
+        val aQuitar = dadoAQuitar(_uiState.value, tipo) ?: return null
         editarMesa { estado -> estado.copy(pool = estado.pool - aQuitar) }
+        return aQuitar.takeIf { d -> _uiState.value.pool.none { it.id == d.id } }
     }
 
     /** Qué dado quitaría [quitarUnoDeTipo] (para ofrecer "Deshacer"). */
@@ -428,10 +470,18 @@ class DiceRollerViewModel(
     }
 
     /** "Deshacer" tras quitar un dado: vuelve tal cual estaba (tipo, rol y skin). */
-    fun restaurarDado(dado: DadoEnMesa) = editarMesa { estado ->
-        if (estado.pool.size >= maximoEn(estado.modeloTorre)) return@editarMesa estado
-        val id = if (estado.pool.any { it.id == dado.id }) (estado.pool.maxOfOrNull { it.id } ?: -1) + 1 else dado.id
-        estado.copy(pool = estado.pool + dado.copy(id = id))
+    fun restaurarDado(dado: DadoEnMesa) = restaurarDados(listOf(dado))
+
+    /** "Deshacer" tras una ráfaga de quitar: vuelven todos, tal cual estaban, mientras entren en el lugar. */
+    fun restaurarDados(dados: List<DadoEnMesa>) = editarMesa { estado ->
+        var pool = estado.pool
+        val maximo = maximoEn(lugarDe(estado))
+        for (dado in dados) {
+            if (pool.size >= maximo) break
+            val id = if (pool.any { it.id == dado.id }) (pool.maxOfOrNull { it.id } ?: -1) + 1 else dado.id
+            pool = pool + dado.copy(id = id)
+        }
+        estado.copy(pool = pool)
     }
 
     fun restaurarTiradaSugerida() = editarMesa { estado ->
@@ -1238,3 +1288,6 @@ class DiceRollerViewModelFactory(private val context: Context) : ViewModelProvid
 
 /** Id exacto del producto de compra única en Play Console (dd-3). */
 const val PRODUCTO_PRO = "pro_unlock"
+
+/** Qué pasó al tocar para sumar un dado: se sumó, ya estaba en el tope del lugar o la mesa estaba ocupada. */
+enum class Suma { SUMADO, TOPE, NADA }

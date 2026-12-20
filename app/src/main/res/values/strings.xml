@@ -153,7 +153,22 @@
     <string name="campo_umbral_corto">Umbral</string>
 
     <!-- Tanda 4: pantalla principal -->
-    <string name="ui_quitaste_x">Quitaste un %1$s</string>
+    <!-- 20/12: quitar en ráfaga junta un solo «Deshacer». %1$d = cuántos, %2$s = el dado (d6). -->
+    <plurals name="ui_quitaste_n">
+        <item quantity="one">Quitaste un %2$s</item>
+        <item quantity="other">Quitaste %1$d %2$s</item>
+    </plurals>
+    <!-- 20/12: sumar con el lugar lleno. Tope de la app (bandeja) o del lugar, si es menor porque no se verían. -->
+    <plurals name="ui_maximo_dados">
+        <item quantity="one">Máximo %1$d dado</item>
+        <item quantity="other">Máximo %1$d dados</item>
+    </plurals>
+    <plurals name="ui_tope_lugar">
+        <item quantity="one">%1$s: cabe %2$d dado</item>
+        <item quantity="other">%1$s: caben %2$d dados</item>
+    </plurals>
+    <string name="ui_quitar_todos_x">quitar todos los %1$s</string>
+    <string name="ui_quitar_este_x">quitar este %1$s, salió %2$s</string>
     <string name="ui_webhook_invalido">Discord ya no reconoce el webhook y se apagó el envío. Pegá uno nuevo en Ajustes.</string>
     <string name="ui_tienda_compra_lista">¡Listo! Ya tenés todo lo Pro.</string>
     <string name="ui_tienda_pago_pendiente">El pago está en proceso. Cuando Google lo confirme, el Pro se activa solo.</string>

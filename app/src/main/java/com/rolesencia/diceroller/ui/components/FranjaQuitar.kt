@@ -26,7 +26,8 @@ import com.rolesencia.diceroller.ui.theme.LocalAcento
 
 /**
  * La franja con el "−" que asoma de atrás del dado en el panel Dados (idea de Lucas, 11/12): sale cuando hay
- * al menos uno y se guarda al quitar el último. Solo dibuja; el toque lo pone el panel.
+ * al menos uno y se guarda al quitar el último. Solo dibuja; el toque lo pone el panel. Con [mas] dibuja el «+»
+ * del otro lado, siempre a la vista (20/12): avisa que tocar el dado suma.
  *
  * No pasa por atrás del dado: se recorta con su silueta, porque detrás de una skin traslúcida se vería el
  * borde cortado. El lienzo ocupa el ancho del panel, con el dado de lado [ladoDado] en el centro.
@@ -36,7 +37,9 @@ internal fun FranjaQuitar(
     visible: Boolean, tipo: TipoDado, ladoDado: Dp, haciaLaDerecha: Boolean,
     modifier: Modifier = Modifier,
     /** Cuánto está corrido el dado respecto del centro. */
-    corrimiento: Dp = 0.dp
+    corrimiento: Dp = 0.dp,
+    /** La franja del «+», espejo exacto de la del «−» del otro lado del dado (decisión de Lucas, 20/12). */
+    mas: Boolean = false
 ) {
     val salida by animateFloatAsState(if (visible) 1f else 0f, tween(220), label = "franjaQuitar")
     val acento = LocalAcento.current
@@ -71,6 +74,7 @@ internal fun FranjaQuitar(
                 drawCircle(GrisContorno, 10.5.dp.toPx(), boton, style = Stroke(1.dp.toPx()))
                 val medio = 3.5.dp.toPx()
                 drawLine(Ivory, boton - Offset(medio, 0f), boton + Offset(medio, 0f), 2.dp.toPx(), StrokeCap.Round)
+                if (mas) drawLine(Ivory, boton - Offset(0f, medio), boton + Offset(0f, medio), 2.dp.toPx(), StrokeCap.Round)
             }
         }
     }

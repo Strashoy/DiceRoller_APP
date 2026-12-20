@@ -169,6 +169,7 @@ import com.rolesencia.diceroller.ui.viewmodel.AvisoDiscord
 import com.rolesencia.diceroller.ui.viewmodel.avisoDiscord
 import com.rolesencia.diceroller.ui.viewmodel.DiceRollerUiState
 import com.rolesencia.diceroller.ui.viewmodel.DiceRollerViewModel
+import com.rolesencia.diceroller.ui.viewmodel.Suma
 import com.rolesencia.diceroller.ui.viewmodel.mesaOcupada
 
 /**
@@ -256,18 +257,98 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
     val avisos = remember { SnackbarHostState() }
     val alcance = rememberCoroutineScope()
 
-    /** Quitar un dado (desde el carrusel o manteniéndolo apretado en la mesa) siempre se puede deshacer. */
-    fun avisarQuitado(quitado: DadoEnMesa) {
-        vista.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+    /**
+     * Quitar dados siempre se puede deshacer. Una ráfaga (mantener el «−» o la tarjeta, 20/12) junta lo que quitó y,
+     * al terminar, sale un solo aviso: «Quitaste 7 d6 · Deshacer» devuelve los 7.
+     */
+    val quitadosJuntos = remember { mutableListOf<DadoEnMesa>() }
+
+    /** Un dado quitado: tic suave (decisión de Lucas, 20/12) y se anota para el «Deshacer». */
+    fun anotarQuitado(quitado: DadoEnMesa?, vibrar: Boolean = true) {
+        if (quitado == null) return
+        quitadosJuntos += quitado
+        if (vibrar) FeedbackTactil.ticDado(vista)
+    }
+
+    /** Terminó el toque o la ráfaga: un solo aviso con todo lo quitado. */
+    fun avisarQuitados() {
+        if (quitadosJuntos.isEmpty()) return
+        val lista = quitadosJuntos.toList()
+        quitadosJuntos.clear()
         alcance.launch {
             avisos.currentSnackbarData?.dismiss()
             val r = avisos.showSnackbar(
-                contextoTextos.getString(R.string.ui_quitaste_x, quitado.tipo.etiqueta), actionLabel = contextoTextos.getString(R.string.ui_deshacer),
+                contextoTextos.resources.getQuantityString(R.plurals.ui_quitaste_n, lista.size, lista.size, lista.first().tipo.etiqueta),
+                actionLabel = contextoTextos.getString(R.string.ui_deshacer),
                 duration = SnackbarDuration.Short
             )
-            if (r == SnackbarResult.ActionPerformed) viewModel.restaurarDado(quitado)
+            if (r == SnackbarResult.ActionPerformed) viewModel.restaurarDados(lista)
         }
     }
+
+    /** Un paso de quitar: si el grupo llegó a 0 después de varios, golpe firme en lugar del tic. */
+    fun pasoQuitar(quitado: DadoEnMesa?, quedan: Int): Boolean {
+        if (quitado == null) return false
+        val llegoACero = quedan == 0 && quitadosJuntos.isNotEmpty()
+        anotarQuitado(quitado, vibrar = !llegoACero)
+        if (llegoACero) FeedbackTactil.golpeFirme(vista)
+        return quedan > 0
+    }
+
+    /** Sumar con el lugar lleno: rechazo y «Máximo 30 dados» (o «Castillo: caben 28 dados» si el lugar tiene menos). */
+    fun avisarTope() {
+        FeedbackTactil.rechazo(vista)
+        val tope = viewModel.topeDelLugar()
+        val texto = if (viewModel.topeEsElDeLaApp()) {
+            contextoTextos.resources.getQuantityString(R.plurals.ui_maximo_dados, tope, tope)
+        } else {
+            val lugar = (state.pruebaTorre ?: state.modeloTorre)?.let { contextoTextos.getString(resTorre(it)) }
+                ?: contextoTextos.getString(R.string.ui_bandeja)
+            contextoTextos.resources.getQuantityString(R.plurals.ui_tope_lugar, tope, lugar, tope)
+        }
+        alcance.launch {
+            avisos.currentSnackbarData?.dismiss()
+            avisos.showSnackbar(texto, duration = SnackbarDuration.Short)
+        }
+    }
+
+    /** Un toque que suma: vibra como un botón, o avisa del tope. */
+    fun sumarUno(sumar: () -> Suma) {
+        when (sumar()) {
+            Suma.SUMADO -> FeedbackTactil.clickBoton(vista)
+            Suma.TOPE -> avisarTope()
+            Suma.NADA -> Unit
+        }
+    }
+
+    /**
+     * Ráfaga de sumar (mantener el dado o el «+» del panel, 20/12). Frena en el tope del lugar y, si empezó por debajo
+     * del límite de dados fluidos, también ahí (decisión de Lucas): sale el aviso de fluidez y para seguir hasta el
+     * tope se vuelve a mantener. [limiteRafaga] guarda ese límite desde el primer paso hasta que se suelta.
+     */
+    val limiteRafaga = remember { intArrayOf(-1) }   // -1 = no hay ráfaga; 0 = sin freno de fluidez
+    fun pasoSumar(sumar: () -> Suma): Boolean {
+        if (limiteRafaga[0] == -1) {
+            val limite = viewModel.limiteFluidez()
+            limiteRafaga[0] = if (limite != null && viewModel.uiState.value.pool.size < limite) limite else 0
+        }
+        return when (sumar()) {
+            Suma.TOPE -> { avisarTope(); false }
+            Suma.NADA -> false
+            Suma.SUMADO -> {
+                val limite = limiteRafaga[0]
+                if (limite > 0 && viewModel.uiState.value.pool.size >= limite) {
+                    FeedbackTactil.golpeFirme(vista)
+                    viewModel.avisarFrenoFluidez()
+                    false
+                } else {
+                    FeedbackTactil.ticDado(vista)
+                    true
+                }
+            }
+        }
+    }
+    fun finSumar() { limiteRafaga[0] = -1 }
 
     /** F8 "Reiniciar": la mesa vuelve a la primera instancia del sistema, con "Deshacer" por si fue sin querer. */
     fun avisarLimpiada() {
@@ -449,7 +530,9 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                 val quitado = state.pool.firstOrNull { it.id == id }
                 if (quitado != null && !ocupado && objetivoPro == null) {
                     viewModel.quitarDado(id)
-                    avisarQuitado(quitado)
+                    // La mesa ya vibró al reconocer la pulsación larga: acá no se suma otro golpe.
+                    anotarQuitado(quitado, vibrar = false)
+                    avisarQuitados()
                 }
             },
             modifier = Modifier.fillMaxSize(),
@@ -542,8 +625,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                 tipos = state.sistema.tiposDeDado,
                 skinActual = state.skinParaAgregar,
                 onAgregar = { tipo ->
-                    FeedbackTactil.clickBoton(vista)
-                    viewModel.agregarDado(tipo)
+                    sumarUno { viewModel.agregarDado(tipo) }
                     if (state.pistasQuitar < PISTAS_QUITAR) {
                         viewModel.registrarPistaQuitar()
                         alcance.launch {
@@ -555,22 +637,20 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                         }
                     }
                 },
-                onQuitar = { tipo ->
-                    val quitado = viewModel.dadoAQuitar(tipo)
-                    viewModel.quitarUnoDeTipo(tipo)
-                    if (quitado != null) avisarQuitado(quitado)
-                },
-                onAgregarComo = { tipo, rol, skin ->
-                    FeedbackTactil.clickBoton(vista)
-                    viewModel.agregarDadoComo(tipo, rol, skin)
-                },
+                onAgregarComo = { tipo, rol, skin -> sumarUno { viewModel.agregarDadoComo(tipo, rol, skin) } },
                 onQuitarDeGrupo = { tipo, rol, skinId ->
-                    val quitado = viewModel.dadoAQuitarEnGrupo(tipo, rol, skinId)
+                    val quitado = viewModel.quitarDeGrupo(tipo, rol, skinId)
+                    val quedan = viewModel.cantidadEnGrupo(tipo, rol, skinId)
+                    if (pasoQuitar(quitado, quedan)) quedan else if (quitado != null) 0 else -1
+                },
+                onQuitarDado = { id ->
+                    val quitado = viewModel.uiState.value.pool.firstOrNull { it.id == id }
                     if (quitado != null) {
-                        viewModel.quitarDado(quitado.id)
-                        avisarQuitado(quitado)
+                        viewModel.quitarDado(id)
+                        anotarQuitado(quitado.takeIf { d -> viewModel.uiState.value.pool.none { it.id == d.id } })
                     }
-                }
+                },
+                onFinQuitar = ::avisarQuitados
             )
             Spacer(Modifier.height(8.dp))
             LetraConTope {
@@ -633,8 +713,14 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
             resaltarSkin = !state.selectorSkinDescubierto,
             onAbrirSelectorSkin = viewModel::marcarSelectorSkinDescubierto,
             onToggleEspecial = viewModel::toggleEspecialSiguiente,
-            onAgregar = viewModel::agregarDado,
-            onQuitar = viewModel::quitarUnoDeTipo,
+            onAgregar = { tipo -> sumarUno { viewModel.agregarDado(tipo) } },
+            onSumarPaso = { tipo -> pasoSumar { viewModel.agregarDado(tipo) } },
+            onFinSumar = ::finSumar,
+            onQuitarPaso = { tipo ->
+                val quitado = viewModel.quitarUnoDeTipo(tipo)
+                pasoQuitar(quitado, viewModel.uiState.value.pool.count { it.tipo == tipo })
+            },
+            onFinQuitar = ::avisarQuitados,
             onElegirSkin = { skin ->
                 if (!viewModel.seleccionarSkin(skin)) { objetivoPro = ObjetivoPro.Skin(skin); cerrarSolapa++ }
             },
