@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.graphics.ImageBitmap
@@ -174,8 +175,21 @@ fun MesaDados3D(
     val cenital = (enResultado && !verGeneral) || (acercarDados && sesion == null && !preparando && dadosQuietos.isNotEmpty())
     val alternarVista by rememberUpdatedState { if (enResultado) verGeneral = !verGeneral }
     LaunchedEffect(cenital) {
-        if (cenital) vistaResultado.animateTo(1f, tween(1100, easing = FastOutSlowInEasing))
+        // Con torre, al lanzar la cámara salta directo a la torre entera (19/12, decisión de Lucas): moverla con
+        // los dados cayendo obliga a redibujar la torre entera en cada cuadro y en un teléfono lento se ve a saltos.
+        // La ida a la toma de arriba y la vuelta sola a los 10 s siguen animadas: ahí los dados ya están quietos.
+        if (!cenital && modelo != null && (sesion != null || preparando)) vistaResultado.snapTo(0f)
+        else if (cenital) vistaResultado.animateTo(1f, tween(1100, easing = FastOutSlowInEasing))
         else vistaResultado.animateTo(0f, tween(500, easing = FastOutSlowInEasing))
+    }
+    // Con torre (19/12, idea de Lucas): a los 10 s de llegar a la toma de arriba, la cámara vuelve sola a la torre
+    // entera. Así la próxima tirada arranca ya en la vista general, sin movimiento de cámara con dados cayendo.
+    // Tocar la mesa vuelve a la toma de arriba y el plazo empieza de nuevo.
+    LaunchedEffect(cenital, enResultado, modelo?.id) {
+        if (modelo == null || !enResultado || !cenital) return@LaunchedEffect
+        snapshotFlow { vistaResultado.value }.first { it >= 0.999f }
+        delay(VUELTA_A_LA_TORRE_MS)
+        verGeneral = true
     }
 
     // Imagen del resultado: se dibuja fuera de la pantalla cuando la cámara llega a la toma cenital. Si el
@@ -406,6 +420,9 @@ fun MesaDados3D(
 private fun mezcla(a: Vec3, b: Vec3, t: Float) = a + (b - a) * t
 
 /** Qué parte de la mesa dibuja [dibujarMesa]: todo (GIF y foto), solo lo que no se mueve o solo lo que se mueve. */
+/** Tiempo en la toma de arriba antes de que la cámara vuelva sola a la torre entera. */
+private const val VUELTA_A_LA_TORRE_MS = 10_000L
+
 internal enum class CapaMesa { TODO, FONDO, DADOS }
 
 /**
