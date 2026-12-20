@@ -666,15 +666,23 @@ private fun DrawScope.dibujarDadosSobreTorre(
     escena: EscenaTorre, camara: Camara, dados: List<DadoVisual>, destacados: Set<Int>,
     pintor: PintorDados, vineta: Float, acento: Color, fondoLiso: Color?
 ) {
-    if (dados.isNotEmpty() && !PerfilDibujo.sinDados) {
-        val zonas = dados.flatMap { if (PerfilDibujo.sinSombras) listOf(pintor.cajaDado(camara, it)) else listOf(pintor.cajaDado(camara, it), pintor.cajaSombra(camara, it)) }
+    // Los dados que la torre tapa no se dibujan, y los que están sobre su piso no tienen sombra (19/12): las dos cosas
+    // pasan donde no se ven. Con todos tapados no se repinta nada y queda la capa del fondo tal cual.
+    val visibles = dados.mapNotNull { d ->
+        val caja = pintor.cajaDado(camara, d)
+        val radio = Poliedros.de(d.dado.tipo).radio
+        if (escena.tapado(camara, d.posicion, radio, caja)) null else Triple(d, caja, escena.adentro(d.posicion, radio))
+    }
+    if (visibles.isNotEmpty() && !PerfilDibujo.sinDados) {
+        val conSombra = if (PerfilDibujo.sinSombras) emptyList() else visibles.filter { !it.third }.map { it.first }
+        val zonas = visibles.map { it.second } + conSombra.map { pintor.cajaSombra(camara, it) }
         val caja = zonas.reduce { a, b -> Rect(minOf(a.left, b.left), minOf(a.top, b.top), maxOf(a.right, b.right), maxOf(a.bottom, b.bottom)) }
             .intersect(Rect(0f, 0f, size.width, size.height))
         if (caja.width > 0f && caja.height > 0f) clipRect(caja.left, caja.top, caja.right, caja.bottom) {
             val solo = listOf(caja)
             escena.dibujarFondoYPiso(this, camara, fondoLiso, solo = solo)
-            if (!PerfilDibujo.sinSombras) dados.forEach { pintor.dibujarSombra(this, camara, it) }
-            val lista = escena.dibujables(camara).filter { p -> p.caja == null || caja.overlaps(p.caja) } + dados.map { d ->
+            conSombra.forEach { pintor.dibujarSombra(this, camara, it) }
+            val lista = escena.dibujables(camara).filter { p -> p.caja == null || caja.overlaps(p.caja) } + visibles.map { it.first }.map { d ->
                 Dibujable(camara.profundidad(d.posicion) - Poliedros.de(d.dado.tipo).radio * 0.6f) {
                     pintor.dibujarDado(this, camara, d, d.dado.id in destacados, acento)
                 }

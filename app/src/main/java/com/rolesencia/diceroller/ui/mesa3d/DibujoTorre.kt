@@ -46,6 +46,9 @@ internal fun cajaDe(puntos: List<Offset>, margen: Float): Rect {
     return Rect(x0 - margen, y0 - margen, x1 + margen, y1 + margen)
 }
 
+/** Cuánto se ve hacia adentro por la boca de arriba de la torre, desde la vista general (cm, con holgura). */
+private const val MARGEN_BOCA = 4f
+
 private val LUZ_TORRE = Vec3(-0.35f, 1f, 0.45f).normalizado()
 
 /** Una baldosa de una cara (las caras grandes se parten para ordenar bien contra los dados). */
@@ -713,6 +716,48 @@ class EscenaTorre(val modelo: ModeloTorre) {
         return piso.map { t -> val pts = t.esquinas.map { camara.proyectar(it) }; PisoEnPantalla(t, pts, cajaDe(pts, 2f), caminoDe(t, pts, camara)) }
             .also { pisoGuardado = it; camaraPiso = camara }
     }
+
+    // ---------- Dados tapados por la torre (19/12) ----------
+    // Mientras un dado cae por adentro de la torre casi siempre está tapado por las paredes: no se dibuja ni se
+    // repinta nada a su alrededor. Se ve solo por las aberturas (ventanas, puerta, troneras, vidrio), por la salida
+    // de abajo y por la boca de arriba.
+
+    private val zona get() = modelo.zonaTorre
+
+    /** Altura de la salida: lo más bajo del frente de la torre. Debajo, el interior se ve por la boca. */
+    private val alturaSalida: Float by lazy {
+        teselas.filter { it.normal.z > 0.9f && it.centro.z > zona[3] - 1f && it.centro.x > zona[0] && it.centro.x < zona[2] }
+            .minOfOrNull { t -> t.esquinas.minOf { it.y } } ?: 0f
+    }
+
+    /** Altura de la boca de arriba: lo más alto de las paredes de la torre. */
+    private val techoTorre: Float by lazy {
+        teselas.filter { it.centro.x >= zona[0] - 0.5f && it.centro.x <= zona[2] + 0.5f && it.centro.z >= zona[1] - 0.5f && it.centro.z <= zona[3] + 0.5f }
+            .maxOfOrNull { t -> t.esquinas.maxOf { it.y } } ?: Float.MAX_VALUE
+    }
+
+    private var camaraAberturas: Camara? = null
+    private var aberturasGuardadas: List<Rect> = emptyList()
+
+    /** Por dónde se ve el interior, en pantalla: los huecos de las piezas y lo que no es opaco (el vidrio). */
+    private fun aberturas(camara: Camara): List<Rect> {
+        if (camara.igualA(camaraAberturas)) return aberturasGuardadas
+        val cajas = ArrayList<Rect>()
+        for (t in teselas) {
+            for (h in t.huecos) cajas += cajaDe(h.map { camara.proyectar(it) }, 2f)
+            if (t.alfa < 1f) cajas += cajaDe(t.esquinas.map { camara.proyectar(it) }, 2f)
+        }
+        return cajas.also { aberturasGuardadas = it; camaraAberturas = camara }
+    }
+
+    /** El dado está sobre el piso de la torre (adentro de sus paredes): su sombra cae ahí, donde no se ve. */
+    fun adentro(posicion: Vec3, radio: Float): Boolean =
+        posicion.x - radio > zona[0] && posicion.x + radio < zona[2] && posicion.z - radio > zona[1] && posicion.z + radio < zona[3]
+
+    /** El dado no se ve: adentro de la torre, entre la salida y la boca, y lejos de toda abertura. */
+    fun tapado(camara: Camara, posicion: Vec3, radio: Float, caja: Rect): Boolean =
+        adentro(posicion, radio) && posicion.y - radio > alturaSalida && posicion.y + radio < techoTorre - MARGEN_BOCA &&
+            aberturas(camara).none { it.overlaps(caja) }
 
     private var camaraGuardada: Camara? = null
     private var dibujablesGuardados: List<Dibujable> = emptyList()
