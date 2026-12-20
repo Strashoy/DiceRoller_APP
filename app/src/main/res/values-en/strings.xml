@@ -204,10 +204,10 @@
         <item quantity="one">Your phone runs smoothly with up to %1$d die. You can keep going, but it may run slower.</item>
         <item quantity="other">Your phone runs smoothly with up to %1$d dice. You can keep going, but it may run slower.</item>
     </plurals>
-    <!-- Max per place (20/12): dice that would not be visible were removed. Proposed, pending Lucas. -->
+    <!-- Max per place (20/12): dice that would not be visible were removed. Approved by Lucas (20/12). -->
     <plurals name="ui_exceso_lugar">
-        <item quantity="one">%1$s: fits up to %2$d dice. Removed 1.</item>
-        <item quantity="other">%1$s: fits up to %2$d dice. Removed %3$d.</item>
+        <item quantity="one">%1$s: fits up to %2$d dice. 1 removed.</item>
+        <item quantity="other">%1$s: fits up to %2$d dice. %3$d removed.</item>
     </plurals>
     <string name="ui_fluidez_n">Smooth dice on this phone (%1$s): %2$d</string>
     <string name="ui_fluidez_sin_limite">Smooth dice on this phone (%1$s): no limit</string>

@@ -217,10 +217,10 @@
         <item quantity="one">Tu teléfono va fluido con hasta %1$d dado. Podés seguir, pero puede ir más lento.</item>
         <item quantity="other">Tu teléfono va fluido con hasta %1$d dados. Podés seguir, pero puede ir más lento.</item>
     </plurals>
-    <!-- Máximo por lugar (20/12): se quitaron dados que no se iban a ver. %1$s = lugar, %2$d = máximo, %3$d = quitados. Propuesto, falta el sí de Lucas. -->
+    <!-- Máximo por lugar (20/12): se quitaron dados que no se iban a ver. %1$s = lugar, %2$d = máximo, %3$d = quitados. Aprobado por Lucas (20/12). -->
     <plurals name="ui_exceso_lugar">
-        <item quantity="one">%1$s: entran hasta %2$d dados. Quité 1.</item>
-        <item quantity="other">%1$s: entran hasta %2$d dados. Quité %3$d.</item>
+        <item quantity="one">%1$s: entran hasta %2$d dados. Se quitó 1.</item>
+        <item quantity="other">%1$s: entran hasta %2$d dados. Se quitaron %3$d.</item>
     </plurals>
     <string name="ui_fluidez_n">Dados fluidos en este teléfono (%1$s): %2$d</string>
     <string name="ui_fluidez_sin_limite">Dados fluidos en este teléfono (%1$s): sin límite</string>
