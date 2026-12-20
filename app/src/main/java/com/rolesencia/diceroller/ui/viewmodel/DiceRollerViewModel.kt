@@ -132,7 +132,6 @@ class DiceRollerViewModel(
     /** "Probar en una tirada": la skin con que sale el próximo lanzamiento, y solo ese. */
     private var pruebaPendiente: SkinDado? = null
     /** "Tirar con ella" con una torre Pro: la torre de la próxima tirada, y solo esa (29/11). */
-    private var torrePruebaPendiente: String? = null
     /** Mensaje armado que espera la foto de la mesa, y el plazo después del cual sale sin ella. */
     private var mensajeEnEspera: MensajeTirada? = null
     private var plazoFoto: Job? = null
@@ -185,6 +184,7 @@ class DiceRollerViewModel(
                     tiradasGuardadas = prefs.tiradasGuardadas
                 )
             }
+            recortarSiNoEntran()
             // Discord, recién con el historial cargado: los desenlaces que llegan se anotan en él.
             val discord = gestorDiscord.configFlow.first()
             _uiState.update { it.copy(discord = discord) }
@@ -264,21 +264,49 @@ class DiceRollerViewModel(
      * se quitan los últimos agregados y se avisa con «Deshacer», que vuelve al lugar y a los dados de antes.
      */
     private fun sinExceso(antes: DiceRollerUiState, despues: DiceRollerUiState): DiceRollerUiState {
-        val torre = despues.estadoPro.limpiarTorre(despues.modeloTorre)
+        val torre = lugarDe(despues)
         val maximo = maximoEn(torre)
-        if (despues.pool.size <= maximo || despues.pool.size <= antes.pool.size && torre == antes.modeloTorre) {
+        if (despues.pool.size <= maximo || despues.pool.size <= antes.pool.size && torre == lugarDe(antes)) {
             return despues.copy(excesoLugar = null)
         }
         return despues.copy(pool = despues.pool.take(maximo), excesoLugar = ExcesoLugar(torre, maximo, despues.pool.size - maximo))
     }
 
-    /** «Deshacer» del aviso de dados quitados: vuelven el lugar, el sistema y los dados de antes. */
+    /** Donde esperan los dados: la torre en prueba sin lanzar, o la elegida (null = bandeja). */
+    private fun lugarDe(s: DiceRollerUiState): String? = s.pruebaTorre ?: s.estadoPro.limpiarTorre(s.modeloTorre)
+
+    /**
+     * «Deshacer» del aviso de dados quitados: vuelven el lugar, el sistema y los dados de antes (y se sale de la torre
+     * en prueba si se había entrado con ese cambio). Si el aviso era [ExcesoLugar.aBandeja], es «Bandeja»: los mismos
+     * dados de antes, en la bandeja sola.
+     */
     fun deshacerExceso() {
         fluidezTrasExceso = null   // vuelve el lugar de antes: el aviso de fluidez no sale ni se gasta
         val antes = mesaAntesDelExceso ?: return
         mesaAntesDelExceso = null
         if (ocupado) return
-        actualizarMesa { it.copy(sistema = antes.sistema, pool = antes.pool, parametros = antes.parametros, modeloTorre = antes.modeloTorre, excesoLugar = null) }
+        actualizarMesa {
+            it.copy(sistema = antes.sistema, pool = antes.pool, parametros = antes.parametros, modeloTorre = antes.modeloTorre,
+                pruebaTorre = antes.pruebaTorre, excesoLugar = null)
+        }
+    }
+
+    /**
+     * Caso 1 del tope (20/12, decisión de Lucas): al abrir la app o al cambiar la forma de la pantalla, los dados esperan
+     * como si nunca se hubieran lanzado (el resultado ya quedó en el historial al terminar la tirada). Si así tampoco
+     * entran en el lugar, se quitan los que sobran; no hay un cambio que deshacer, así que el aviso ofrece «Bandeja»:
+     * los mismos dados en la bandeja sola, que siempre tiene más lugar.
+     */
+    private fun recortarSiNoEntran() {
+        if (ocupado) return
+        val s = _uiState.value
+        val lugar = lugarDe(s)
+        val maximo = maximoEn(lugar)
+        if (s.pool.size <= maximo) return
+        val aBandeja = lugar != null && s.pool.size <= maximoEn(null)
+        mesaAntesDelExceso = if (aBandeja) s.copy(modeloTorre = null, pruebaTorre = null) else null
+        fluidezTrasExceso = null
+        actualizarMesa { it.copy(pool = it.pool.take(maximo), excesoLugar = ExcesoLugar(lugar, maximo, s.pool.size - maximo, aBandeja)) }
     }
 
     fun excesoLugarVisto() = _uiState.update { it.copy(excesoLugar = null) }
@@ -313,13 +341,14 @@ class DiceRollerViewModel(
                 torreEnPrueba = null,
                 vistaPrevia = null
             )
-            val mesa = mesaPara(nuevo.pool.size, nuevo.modeloTorre)
+            val lugar = nuevo.pruebaTorre ?: nuevo.modeloTorre
+            val mesa = mesaPara(nuevo.pool.size, lugar)
             nuevo.copy(
                 mesa = mesa,
                 resultados = emptyList(),
                 veredicto = null,
                 valoresElegidos = ModoDecision.conservarElegidos(nuevo.valoresElegidos, nuevo.pool),
-                dadosEnMesa = disposicion(nuevo.pool, mesa, nuevo.modeloTorre)
+                dadosEnMesa = disposicion(nuevo.pool, mesa, lugar)
             )
         }
         guardar()
@@ -506,7 +535,7 @@ class DiceRollerViewModel(
     /** Bandeja (null) o una de las torres de dados. */
     fun seleccionarLanzamiento(torre: String?): Boolean {
         if (!_uiState.value.estadoPro.puedeUsarTorre(torre)) return false
-        editarMesa { it.copy(modeloTorre = torre) }
+        editarMesa { it.copy(modeloTorre = torre, pruebaTorre = null) }
         return true
     }
     fun cambiarMaterialMesa(material: MaterialMesa) {
@@ -525,9 +554,11 @@ class DiceRollerViewModel(
         proporcionMesa = altoSobreAncho
         if (ocupado) return
         _uiState.update {
-            val mesa = mesaPara(it.pool.size, it.modeloTorre)
-            it.copy(mesa = mesa, dadosEnMesa = disposicion(it.pool, mesa, it.modeloTorre))
+            val lugar = it.pruebaTorre ?: it.modeloTorre
+            val mesa = mesaPara(it.pool.size, lugar)
+            it.copy(mesa = mesa, dadosEnMesa = disposicion(it.pool, mesa, lugar))
         }
+        recortarSiNoEntran()
     }
 
     // --- AJUSTES ---
@@ -666,20 +697,16 @@ class DiceRollerViewModel(
     fun puedeProbarHoy(skin: SkinDado): Boolean = RegistroPruebas.puedeProbar(_uiState.value.pruebasPro, skin.id, hoy())
 
     /**
-     * "Tirar con ella" con una torre Pro (29/11): una tirada real por esa torre, una vez por día. La
-     * torre elegida no cambia; la tirada y su resultado usan la de prueba ([DiceRollerUiState.torreEnPrueba]).
+     * "Tirar con ella" con una torre Pro: una tirada real por esa torre, una vez por día (29/11). Desde el 20/12
+     * (decisión de Lucas) no lanza: entra en la torre ([DiceRollerUiState.pruebaTorre]) con su tope, su recorte y
+     * «Deshacer»; los dados se pueden cambiar y la prueba se gasta recién al lanzar ([lanzar]). Elegir otro lugar sale
+     * sin gastarla. La torre elegida no cambia y no se guarda nada.
      */
     fun probarTorreEnUnaTirada(id: String): Boolean {
         val s = _uiState.value
         if (ocupado || s.pool.isEmpty() || s.estadoPro.puedeUsarTorre(id)) return false
-        val clave = claveTorre(id)
-        val hoy = hoy()
-        if (!RegistroPruebas.puedeProbar(s.pruebasPro, clave, hoy)) return false
-        val registro = RegistroPruebas.registrar(s.pruebasPro, clave, hoy)
-        _uiState.update { it.copy(pruebasPro = registro, vistaPrevia = null) }
-        viewModelScope.launch { gestorPreferencias.guardarPruebasPro(registro) }
-        torrePruebaPendiente = id
-        lanzar()
+        if (!RegistroPruebas.puedeProbar(s.pruebasPro, claveTorre(id), hoy())) return false
+        editarMesa { it.copy(pruebaTorre = id) }
         return true
     }
 
@@ -969,8 +996,13 @@ class DiceRollerViewModel(
         etiquetaPendiente = null
         val prueba = pruebaPendiente
         pruebaPendiente = null
-        val pruebaTorre = torrePruebaPendiente
-        torrePruebaPendiente = null
+        // La prueba de torre se gasta acá, al lanzar, no al entrar (20/12).
+        val pruebaTorre = s.pruebaTorre?.takeUnless { s.estadoPro.puedeUsarTorre(it) }
+        if (pruebaTorre != null) {
+            val registro = RegistroPruebas.registrar(s.pruebasPro, claveTorre(pruebaTorre), hoy())
+            _uiState.update { it.copy(pruebasPro = registro) }
+            viewModelScope.launch { gestorPreferencias.guardarPruebasPro(registro) }
+        }
         instanteToque = System.nanoTime()
         instantePrimerMovimiento = null
         instanteSesionLista = null
@@ -981,7 +1013,8 @@ class DiceRollerViewModel(
             it.copy(
                 estaRodando = true, resultados = emptyList(), veredicto = null, metricas = null, noPublicada = null, anticipo = null,
                 skinEnPrueba = prueba, vistaPrevia = null,
-                torreEnPrueba = pruebaTorre?.let { TorreEnPrueba(it, mesaPara(s.pool.size, it)) }
+                torreEnPrueba = pruebaTorre?.let { TorreEnPrueba(it, mesaPara(s.pool.size, it)) },
+                pruebaTorre = null
             )
         }
         // En una prueba ruedan los mismos dados con la skin probada; el pool (y lo que va al historial) no cambia.
@@ -1057,7 +1090,7 @@ class DiceRollerViewModel(
 
     /** Bandeja o torre: se miden aparte porque la torre cuesta mucho más dibujarla. */
     private fun lugarFluidez(s: DiceRollerUiState = _uiState.value): String =
-        LugarFluidez.de(s.torreEnPrueba?.id ?: s.modeloTorre)
+        LugarFluidez.de(s.torreEnPrueba?.id ?: s.pruebaTorre ?: s.modeloTorre)
 
     /**
      * La mesa manda el tiempo entre cuadros de la caída: solo con la cámara quieta, sin el paso a la vista de arriba,

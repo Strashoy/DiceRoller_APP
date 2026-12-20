@@ -117,6 +117,11 @@ data class DiceRollerUiState(
      * Se borra con la próxima tirada o el próximo cambio de mesa, como [skinEnPrueba].
      */
     val torreEnPrueba: TorreEnPrueba? = null,
+    /**
+     * Torre Pro elegida para probar y todavía sin lanzar (20/12, decisión de Lucas): la mesa ya la muestra con su tope,
+     * los dados se pueden cambiar y la prueba se gasta recién al lanzar. La torre elegida ([modeloTorre]) no cambia.
+     */
+    val pruebaTorre: String? = null,
     /** Tiradas de prueba de hoy (clave → día): una por skin o torre por día (29/11). */
     val pruebasPro: Map<String, Long> = emptyMap(),
     /** Colores guardados con el "+" del creador (29/11). */
@@ -278,9 +283,10 @@ data class VistaPrevia(
 
 /**
  * Un cambio dejaba más dados de los que se ven en ese lugar ([com.rolesencia.diceroller.tirada.torre.CapacidadLugar]):
- * se quitaron los [quitados] últimos agregados. [lugar] es el id de la torre o null (bandeja).
+ * se quitaron los [quitados] últimos agregados. [lugar] es el id de la torre o null (bandeja). Con [aBandeja] no hay
+ * un cambio que deshacer (se abrió la app o cambió la pantalla): el aviso ofrece pasar con todos a la bandeja sola.
  */
-data class ExcesoLugar(val lugar: String?, val maximo: Int, val quitados: Int)
+data class ExcesoLugar(val lugar: String?, val maximo: Int, val quitados: Int, val aBandeja: Boolean = false)
 
 /** La torre con la que salió una tirada de prueba, y la mesa con el fondo que esa torre necesita. */
 data class TorreEnPrueba(val id: String, val mesa: ConfigMesa)

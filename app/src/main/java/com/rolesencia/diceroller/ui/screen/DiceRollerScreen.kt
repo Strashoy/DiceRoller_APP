@@ -221,7 +221,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
     val modeloVisible = when {
         vistaPrevia != null -> vistaPrevia.modeloTorre
         torreEnPrueba != null -> torreEnPrueba.id
-        else -> state.modeloTorre
+        else -> state.pruebaTorre ?: state.modeloTorre
     }
     val torre = remember(modeloVisible, mesaVisible) { modeloVisible?.let { ModelosTorre.construir(it, mesaVisible) } }
     val vista = LocalView.current
@@ -351,20 +351,25 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
     }
     // Máximo por lugar (20/12): si un cambio dejaba dados que no se iban a ver, se quitaron; «Deshacer» los devuelve
     // junto con el lugar de antes. Va después del aviso de fluidez y lo reemplaza: este cambia la mesa.
-    LaunchedEffect(state.excesoLugar) {
+    // Con una hoja abierta (por ejemplo Ajustes, al apagar «Pantalla completa») el aviso quedaría debajo y se perdería
+    // «Bandeja»: espera a que se cierre.
+    val sinHoja = hoja == Hoja.NINGUNA
+    LaunchedEffect(state.excesoLugar, sinHoja) {
         val exceso = state.excesoLugar ?: return@LaunchedEffect
+        if (!sinHoja) return@LaunchedEffect
         val lugar = exceso.lugar?.let { contextoTextos.getString(resTorre(it)) } ?: contextoTextos.getString(R.string.ui_bandeja)
         alcance.launch {
             avisos.currentSnackbarData?.dismiss()
             val r = avisos.showSnackbar(
                 contextoTextos.resources.getQuantityString(R.plurals.ui_exceso_lugar, exceso.quitados, lugar, exceso.maximo, exceso.quitados),
-                actionLabel = contextoTextos.getString(R.string.ui_deshacer), duration = SnackbarDuration.Long
+                actionLabel = contextoTextos.getString(if (exceso.aBandeja) R.string.ui_bandeja else R.string.ui_deshacer),
+                duration = SnackbarDuration.Long
             )
             if (r == SnackbarResult.ActionPerformed) viewModel.deshacerExceso() else viewModel.avisoExcesoCerrado()
         }
         viewModel.excesoLugarVisto()
     }
-    val torreFluidez = state.torreEnPrueba?.id ?: state.modeloTorre
+    val torreFluidez = state.torreEnPrueba?.id ?: state.pruebaTorre ?: state.modeloTorre
     val lugarFluidez = LugarFluidez.de(torreFluidez)
 
     // dd-3: avisos de la tienda (textos de la ficha §3). Con la compra lista se cierra la venta y se
