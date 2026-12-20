@@ -6,6 +6,7 @@ import com.rolesencia.diceroller.fisica.EstadoCuerpo
 import com.rolesencia.diceroller.fisica.Poliedros
 import com.rolesencia.diceroller.fisica.Vec3
 import com.rolesencia.diceroller.fisica.motor.MotorFisicoPropio
+import com.rolesencia.diceroller.tirada.torre.CapacidadLugar
 import com.rolesencia.diceroller.tirada.torre.ModeloTorre
 import com.rolesencia.diceroller.tirada.torre.ModelosTorre
 import com.rolesencia.diceroller.tirada.torre.Reparto
@@ -28,29 +29,19 @@ class RepartoBandejaTest {
     private val PROPORCION = System.getenv("BANCO_PROPORCION")?.toFloat() ?: 0.87f
 
     class Medida(val boca: Float, val apilados: Float, val afuera: Int, val adentro: Int, val frente: Float, val costados: Float, val vecinos: Float, val anchoX: Float,
-                 val lejos: Float, val segundos: Float, val forzados: Int)
+                 val lejos: Float, val segundos: Float, val forzados: Int,
+                 /** Promedios por tirada de la red de seguridad de [SimulacionTirada]. */
+                 val golpecitosPorTirada: Float = 0f, val empujonesPorTirada: Float = 0f, val forzadosPorTirada: Float = 0f)
 
-    private fun mesa(n: Int, proporcion: Float) = ConfigMesa.para(n, proporcion)
-        .let { it.copy(profundidad = maxOf(it.profundidad, ModelosTorre.PROFUNDIDAD_MINIMA)) }
+    private fun mesa(n: Int, proporcion: Float) = CapacidadLugar.mesa(n, "madera", proporcion)
 
     private fun bajo(e: EstadoCuerpo) = e.posicion.y + Poliedros.de(e.dado.tipo).vertices.minOf { e.orientacion.rotar(it).y }
 
-    /** Dentro de la bandeja (sin pisar las paredes). */
-    private fun dentroDeBandeja(p: Vec3, modelo: ModeloTorre, m: ConfigMesa): Boolean {
-        if (modelo.perimetro.isNotEmpty()) return dentro(p, modelo.perimetro)
-        val pared = if (modelo.id == "cuero") 0.7f else 0.6f
-        return abs(p.x) < m.ancho / 2f - pared + 0.05f && p.z < m.profundidad / 2f - pared + 0.05f
-    }
-
-    private fun dentro(p: Vec3, borde: List<Vec3>) = borde.indices.all { k ->
-        val a = borde[k]
-        val lado = borde[(k + 1) % borde.size] - a
-        lado.x * (p.z - a.z) - lado.z * (p.x - a.x) >= -0.05f
-    }
+    private fun dentroDeBandeja(p: Vec3, modelo: ModeloTorre, m: ConfigMesa) = CapacidadLugar.dentroDeBandeja(p, modelo, m)
 
     fun medir(id: String, n: Int, reparto: Reparto, semillas: Int = 6, proporcion: Float = PROPORCION): Medida {
         var boca = 0; var apilados = 0; var afuera = 0; var adentro = 0; var frente = 0; var costados = 0; var vecinos = 0; var ancho = 0f; var lejos = 0f
-        var segundos = 0f; var forzados = 0
+        var segundos = 0f; var forzados = 0; var golpecitos = 0; var empujones = 0
         repeat(semillas) { k ->
             val semilla = 7000L + n * 31 + k
             val dados = pool { repeat(n) { i -> agregar(TipoDado.entries[(i + k) % TipoDado.entries.size]) } }
@@ -81,10 +72,11 @@ class RepartoBandejaTest {
             val media = xs.average().toFloat()
             ancho += sqrt(xs.map { (it - media) * (it - media) }.average().toFloat())
             lejos += fuera.map { it.posicion.z - zLengua }.average().toFloat()
-            segundos += sim.tiempo; forzados += sim.forzados
+            segundos += sim.tiempo; forzados += sim.forzados; golpecitos += sim.golpecitos; empujones += sim.empujones
         }
         val total = (n * semillas).toFloat()
-        return Medida(boca / total, apilados / total, afuera, adentro, frente / total, costados / total, vecinos / total, ancho / semillas, lejos / semillas, segundos / semillas, forzados)
+        return Medida(boca / total, apilados / total, afuera, adentro, frente / total, costados / total, vecinos / total, ancho / semillas, lejos / semillas, segundos / semillas, forzados,
+            golpecitos / semillas.toFloat(), empujones / semillas.toFloat(), forzados / semillas.toFloat())
     }
 
     private fun linea(id: String, n: Int, r: Reparto, m: Medida) =
@@ -118,37 +110,39 @@ class RepartoBandejaTest {
         for (id in torres) for (n in cantidades) for (r in opciones) println(linea(id, n, r, medir(id, n, r)))
     }
 
-    /**
-     * Capacidad visible antes de lanzar: la mayor cantidad con la que todos los dados que esperan quedan dentro de la
-     * bandeja, a [margen] cm de la pared como mínimo (un dado mide unos 2 cm). Depende de la proporción del área útil.
-     */
-    fun capacidad(id: String?, proporcion: Float, margen: Float = 0.9f, tope: Int = 120): Int {
-        for (n in 1..tope) {
-            val dados = pool { repeat(n) { agregar(TipoDado.D6) } }
-            val m = if (id == null) ConfigMesa.para(n, proporcion) else mesa(n, proporcion)
-            val ok = if (id == null) {
-                GeneradorLanzamiento.disposicionInicial(dados, m).all {
-                    abs(it.posicion.x) < m.ancho / 2f - margen && abs(it.posicion.z) < m.profundidad / 2f - margen
-                }
-            } else {
-                val modelo = ModelosTorre.construir(id, m)
-                val zSalida = modelo.zonaTorre[3]
-                GeneradorLanzamiento.disposicionInicial(dados, m, modelo.zonaBandeja).all { d ->
-                    val p = d.posicion
-                    val dentroConMargen = listOf(Vec3(margen, 0f, 0f), Vec3(-margen, 0f, 0f), Vec3(0f, 0f, margen), Vec3(0f, 0f, -margen))
-                        .all { dentroDeBandeja(p + it, modelo, m) }
-                    dentroConMargen && p.z - margen > zSalida
-                }
-            }
-            if (!ok) return n - 1
-        }
-        return tope
-    }
-
     @Test fun banco_capacidad() {
         assumeTrue(System.getenv("BANCO_REPARTO") != null)
         for (p in listOf(0.8f, 0.85f, 0.9f, 0.94f, 1.0f, 1.05f, 1.1f, 1.14f, 1.2f, 1.3f))
-            println("CAPACIDAD proporcion=$p " + (ModelosTorre.ids + listOf<String?>(null)).joinToString(" ") { "${it ?: "bandeja"}=${capacidad(it, p)}" })
+            println("CAPACIDAD proporcion=$p " + (ModelosTorre.ids + listOf<String?>(null)).joinToString(" ") { "${it ?: "bandeja"}=${CapacidadLugar.maximo(it, p, 120)}" })
+    }
+
+    /** Los límites que se vieron en pantalla el 20/12 (Realme ≈ 0,87; A12 y A33 ≈ 1,10), con N y N+1 dados. */
+    @Test fun la_capacidad_coincide_con_la_pantalla() {
+        fun todos(p: Float) = listOf(null, "madera", "castillo", "cuero").map { CapacidadLugar.maximo(it, p, 100) }
+        assertEquals(listOf(72, 36, 28, 36), todos(0.8476f))
+        assertEquals(listOf(90, 63, 48, 63), todos(1.0972f))
+        assertEquals(28, CapacidadLugar.maximo("castillo", 0.8476f, 30))
+        assertEquals(30, CapacidadLugar.maximo("madera", 0.8476f, 30))
+    }
+
+    /**
+     * Antes y después de la red de seguridad (pedido de Lucas, 20/12): golpecitos a la torre, empujoncitos y dados
+     * asentados a mano, promedio por tirada, sin reparto contra cada variante. Solo referencia: no elige la variante.
+     */
+    @Test fun banco_red_de_seguridad() {
+        assumeTrue(System.getenv("BANCO_REPARTO") != null)
+        val variantes = listOf("sin reparto" to null, "regla de la app" to "regla", "solo abanico 100" to "0:100",
+            "4° + abanico 100" to "4:100", "4° + abanico 150" to "4:150", "solo 10°" to "10:0")
+        for (id in ModelosTorre.ids) for (n in listOf(12, 20, 28, 36)) for ((nombre, v) in variantes) {
+            val r = when (v) {
+                null -> Reparto.NINGUNO
+                "regla" -> RepartoBandeja.para(id, n)
+                else -> v.split(":").let { (a, b) -> Reparto(a.toFloat(), b.toFloat()) }
+            }
+            val m = medir(id, n, r, semillas = 8)
+            println("RED $id n=$n [$nombre]: golpecitos ${"%.2f".format(m.golpecitosPorTirada)} empujones ${"%.2f".format(m.empujonesPorTirada)} " +
+                "forzados ${"%.2f".format(m.forzadosPorTirada)} | boca ${pct(m.boca)} apilados ${pct(m.apilados)} vecinos ${"%.2f".format(m.vecinos)} afuera ${m.afuera} adentro ${m.adentro}")
+        }
     }
 
     /** Con el reparto de la app ningún dado queda fuera de la bandeja ni dentro de la torre. */

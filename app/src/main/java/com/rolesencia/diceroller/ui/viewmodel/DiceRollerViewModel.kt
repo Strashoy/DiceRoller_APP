@@ -70,6 +70,7 @@ import com.rolesencia.diceroller.tirada.ModoDecision
 import com.rolesencia.diceroller.tirada.SesionTirada
 import com.rolesencia.diceroller.tirada.SimulacionTirada
 import com.rolesencia.diceroller.tirada.fisicareal.SesionFisicaReal
+import com.rolesencia.diceroller.tirada.torre.CapacidadLugar
 import com.rolesencia.diceroller.tirada.torre.ModelosTorre
 import com.rolesencia.diceroller.tirada.torre.RepartoBandeja
 import com.rolesencia.diceroller.tirada.predeterminada.PreSimulador
@@ -241,11 +242,44 @@ class DiceRollerViewModel(
      */
     private fun editarMesa(cambio: (DiceRollerUiState) -> DiceRollerUiState) {
         if (ocupado) return
-        val antes = _uiState.value.pool.size
+        val previo = _uiState.value
+        val antes = previo.pool.size
         val lugarAntes = lugarFluidez()
-        actualizarMesa(cambio)
+        mesaAntesDelExceso = null
+        actualizarMesa { estado -> sinExceso(estado, cambio(estado)) }
+        if (_uiState.value.excesoLugar != null) mesaAntesDelExceso = previo
         revisarAvisoFluidez(antes, _uiState.value.pool.size, cambioDeLugar = lugarFluidez() != lugarAntes)
     }
+
+    /** Cuántos dados se ven en ese lugar en este teléfono, sin pasar el tope ([CapacidadLugar]). */
+    private fun maximoEn(torre: String?): Int = CapacidadLugar.maximo(torre, proporcionMesa, DiceRollerUiState.MAX_DADOS)
+
+    /** La mesa de antes del último cambio que quitó dados (para «Deshacer»). */
+    private var mesaAntesDelExceso: DiceRollerUiState? = null
+
+    /**
+     * Máximo por lugar (20/12, decisión de Lucas): un dado que no se ve es un error. Si el cambio deja más dados de los
+     * que entran en el lugar (por ejemplo, pasar de la torre de madera con 36 al castillo, que en 320 dp muestra 28),
+     * se quitan los últimos agregados y se avisa con «Deshacer», que vuelve al lugar y a los dados de antes.
+     */
+    private fun sinExceso(antes: DiceRollerUiState, despues: DiceRollerUiState): DiceRollerUiState {
+        val torre = despues.estadoPro.limpiarTorre(despues.modeloTorre)
+        val maximo = maximoEn(torre)
+        if (despues.pool.size <= maximo || despues.pool.size <= antes.pool.size && torre == antes.modeloTorre) {
+            return despues.copy(excesoLugar = null)
+        }
+        return despues.copy(pool = despues.pool.take(maximo), excesoLugar = ExcesoLugar(torre, maximo, despues.pool.size - maximo))
+    }
+
+    /** «Deshacer» del aviso de dados quitados: vuelven el lugar, el sistema y los dados de antes. */
+    fun deshacerExceso() {
+        val antes = mesaAntesDelExceso ?: return
+        mesaAntesDelExceso = null
+        if (ocupado) return
+        actualizarMesa { it.copy(sistema = antes.sistema, pool = antes.pool, parametros = antes.parametros, modeloTorre = antes.modeloTorre, excesoLugar = null) }
+    }
+
+    fun excesoLugarVisto() = _uiState.update { it.copy(excesoLugar = null) }
 
     private fun actualizarMesa(cambio: (DiceRollerUiState) -> DiceRollerUiState) {
         _uiState.update { anterior ->
@@ -313,7 +347,7 @@ class DiceRollerViewModel(
     // --- DADOS EN LA MESA ---
     /** Agrega un dado con la skin elegida y, si está marcado, como especial. */
     fun agregarDado(tipo: TipoDado) = editarMesa { estado ->
-        if (estado.pool.size >= DiceRollerUiState.MAX_DADOS) return@editarMesa estado
+        if (estado.pool.size >= maximoEn(estado.modeloTorre)) return@editarMesa estado
         val id = (estado.pool.maxOfOrNull { it.id } ?: -1) + 1
         val rol = if (estado.especialSiguiente) RolDado.ESPECIAL else RolDado.NORMAL
         estado.copy(pool = estado.pool + DadoEnMesa(id, tipo, rol, skinPara(estado, estado.sistema, rol)))
@@ -321,7 +355,7 @@ class DiceRollerViewModel(
 
     /** Agrega un dado replicando exactamente [rol] y [skin] (ej. al tocar una tarjeta específica del carrusel). */
     fun agregarDadoComo(tipo: TipoDado, rol: RolDado, skin: SkinDado) = editarMesa { estado ->
-        if (estado.pool.size >= DiceRollerUiState.MAX_DADOS) return@editarMesa estado
+        if (estado.pool.size >= maximoEn(estado.modeloTorre)) return@editarMesa estado
         val id = (estado.pool.maxOfOrNull { it.id } ?: -1) + 1
         estado.copy(pool = estado.pool + DadoEnMesa(id, tipo, rol, skin))
     }
@@ -349,7 +383,7 @@ class DiceRollerViewModel(
 
     /** "Deshacer" tras quitar un dado: vuelve tal cual estaba (tipo, rol y skin). */
     fun restaurarDado(dado: DadoEnMesa) = editarMesa { estado ->
-        if (estado.pool.size >= DiceRollerUiState.MAX_DADOS) return@editarMesa estado
+        if (estado.pool.size >= maximoEn(estado.modeloTorre)) return@editarMesa estado
         val id = if (estado.pool.any { it.id == dado.id }) (estado.pool.maxOfOrNull { it.id } ?: -1) + 1 else dado.id
         estado.copy(pool = estado.pool + dado.copy(id = id))
     }
@@ -446,10 +480,7 @@ class DiceRollerViewModel(
     // --- MESA ---
 
     /** La bandeja según la cantidad de dados; con torre, con fondo suficiente para la torre y la salida. */
-    private fun mesaPara(cantidad: Int, torre: String?): ConfigMesa {
-        val base = ConfigMesa.para(cantidad, proporcionMesa)
-        return if (torre == null) base else base.copy(profundidad = maxOf(base.profundidad, ModelosTorre.PROFUNDIDAD_MINIMA))
-    }
+    private fun mesaPara(cantidad: Int, torre: String?): ConfigMesa = CapacidadLugar.mesa(cantidad, torre, proporcionMesa)
 
     /** Dados esperando el lanzamiento: en fila sobre la bandeja, o dentro de la bandeja de la torre. */
     private fun disposicion(pool: List<DadoEnMesa>, mesa: ConfigMesa, torre: String?): List<DadoVisual> =

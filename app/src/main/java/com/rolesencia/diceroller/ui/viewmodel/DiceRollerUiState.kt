@@ -107,6 +107,8 @@ data class DiceRollerUiState(
     val fluidez: Map<String, com.rolesencia.diceroller.domain.rendimiento.EstadoFluidez> = emptyMap(),
     /** Aviso pendiente al sumar el dado N+1: el N. Sale una vez por apertura de la app. */
     val avisoFluidez: Int? = null,
+    /** Se quitaron dados porque no entraban en el lugar (20/12): aviso con «Deshacer». */
+    val excesoLugar: ExcesoLugar? = null,
     /** La última tirada fue "Probar en una tirada" con esta skin (para ofrecer Pro junto al resultado). */
     val skinEnPrueba: SkinDado? = null,
     /**
@@ -273,6 +275,12 @@ data class VistaPrevia(
     val modeloTorre: String?,
     val dados: List<DadoVisual>
 )
+
+/**
+ * Un cambio dejaba más dados de los que se ven en ese lugar ([com.rolesencia.diceroller.tirada.torre.CapacidadLugar]):
+ * se quitaron los [quitados] últimos agregados. [lugar] es el id de la torre o null (bandeja).
+ */
+data class ExcesoLugar(val lugar: String?, val maximo: Int, val quitados: Int)
 
 /** La torre con la que salió una tirada de prueba, y la mesa con el fondo que esa torre necesita. */
 data class TorreEnPrueba(val id: String, val mesa: ConfigMesa)

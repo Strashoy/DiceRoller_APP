@@ -349,6 +349,21 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
         }
         viewModel.avisoFluidezVisto()
     }
+    // Máximo por lugar (20/12): si un cambio dejaba dados que no se iban a ver, se quitaron; «Deshacer» los devuelve
+    // junto con el lugar de antes. Va después del aviso de fluidez y lo reemplaza: este cambia la mesa.
+    LaunchedEffect(state.excesoLugar) {
+        val exceso = state.excesoLugar ?: return@LaunchedEffect
+        val lugar = exceso.lugar?.let { contextoTextos.getString(resTorre(it)) } ?: contextoTextos.getString(R.string.ui_bandeja)
+        alcance.launch {
+            avisos.currentSnackbarData?.dismiss()
+            val r = avisos.showSnackbar(
+                contextoTextos.resources.getQuantityString(R.plurals.ui_exceso_lugar, exceso.quitados, lugar, exceso.maximo, exceso.quitados),
+                actionLabel = contextoTextos.getString(R.string.ui_deshacer), duration = SnackbarDuration.Long
+            )
+            if (r == SnackbarResult.ActionPerformed) viewModel.deshacerExceso()
+        }
+        viewModel.excesoLugarVisto()
+    }
     val torreFluidez = state.torreEnPrueba?.id ?: state.modeloTorre
     val lugarFluidez = LugarFluidez.de(torreFluidez)
 
