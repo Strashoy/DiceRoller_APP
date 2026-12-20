@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import com.rolesencia.diceroller.ui.theme.LocalAmbiente
 import com.rolesencia.diceroller.ui.theme.LocalAcento
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import android.view.HapticFeedbackConstants
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.animation.core.Animatable
@@ -26,6 +27,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -41,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -268,28 +272,43 @@ fun MesaDados3D(
         PerfilDibujo.leer()
         val actual = sesion ?: return@LaunchedEffect
         grabacion.clear()
+        // La física va en otro hilo, un cuadro adelantada (19/12): mientras el hilo principal dibuja el cuadro que
+        // ya está calculado, otro núcleo calcula el siguiente. En un Galaxy A12 la física era un cuarto del hilo
+        // principal durante la caída en la torre. Se ve lo mismo, con un cuadro de demora (16 ms a 60 cuadros/s).
+        // Solo el hilo de la física toca la sesión mientras rueda; acá se lee lo que devolvió.
+        fun mostrar(frame: FrameMesa, ahora: Long) {
+            dibujo = frame.dados
+            cuadro(frame, ahora)
+            grabacion.addLast(ahora to frame.dados)
+            while (grabacion.size > 2 && ahora - grabacion.first().first > 2_500_000_000L) grabacion.removeFirst()
+        }
         var anterior = withFrameNanos { it }
-        while (isActive && !actual.terminada) {
-            withFrameNanos { ahora ->
-                if (saltar) {
-                    // Medio segundo de tirada por cuadro (unas 30 veces más rápido) y sin sonidos: se ve
-                    // un instante de avance rápido y termina, sin congelar la pantalla.
-                    var frame = actual.avanzar(0.1f)
-                    repeat(4) { if (!actual.terminada) frame = actual.avanzar(0.1f) }
-                    dibujo = frame.dados
-                    cuadro(FrameMesa(frame.dados, emptyList()), ahora)
-                    grabacion.clear()   // tirada salteada: no hay caída que mostrar
-                } else {
-                    // Tiempo real siempre (19/12, decisión de Lucas: sin cámara lenta). La tirada dura lo mismo en
-                    // cualquier teléfono; uno lento muestra menos cuadros, no una tirada más larga.
-                    val frame = actual.avanzar((ahora - anterior) / 1e9f)
-                    dibujo = frame.dados
-                    cuadro(frame, ahora)
-                    grabacion.addLast(ahora to frame.dados)
-                    while (grabacion.size > 2 && ahora - grabacion.first().first > 2_500_000_000L) grabacion.removeFirst()
+        var enCurso: Deferred<FrameMesa>? = null
+        var terminadaYa = actual.terminada
+        while (isActive && !(terminadaYa && enCurso == null)) {
+            val ahora = withFrameNanos { it }
+            val calculado = enCurso?.await()
+            enCurso = null
+            terminadaYa = actual.terminada
+            if (saltar) {
+                // Medio segundo de tirada por cuadro (unas 30 veces más rápido) y sin sonidos: se ve
+                // un instante de avance rápido y termina, sin congelar la pantalla.
+                var frame = calculado ?: actual.avanzar(0.1f)
+                repeat(4) { if (!actual.terminada) frame = actual.avanzar(0.1f) }
+                terminadaYa = actual.terminada
+                dibujo = frame.dados
+                cuadro(FrameMesa(frame.dados, emptyList()), ahora)
+                grabacion.clear()   // tirada salteada: no hay caída que mostrar
+            } else {
+                if (calculado != null) mostrar(calculado, ahora)
+                // Tiempo real siempre (19/12, decisión de Lucas: sin cámara lenta). La tirada dura lo mismo en
+                // cualquier teléfono; uno lento muestra menos cuadros, no una tirada más larga.
+                if (!terminadaYa) {
+                    val dt = (ahora - anterior) / 1e9f
+                    enCurso = async(Dispatchers.Default) { actual.avanzar(dt) }
                 }
-                anterior = ahora
             }
+            anterior = ahora
         }
         if (isActive) {
             idsResultado = dibujo.map { it.dado.id }.toSet()
@@ -636,26 +655,43 @@ private fun DrawScope.dibujarConTorre(
 }
 
 /**
- * Los dados sobre la torre ya pintada en la capa del fondo (19/12). Solo se repinta lo que rodea a cada dado y a su
- * sombra: dentro de esos rectángulos (recortado) se vuelve a dibujar todo desde cero (fondo, piso, sombras, y las
- * piezas de la torre y los dados que caen ahí, en el mismo orden de profundidad que [dibujarConTorre]). Fuera de
- * ellos no hay dados ni sombras, así que vale lo que quedó en la capa. Se ve exactamente igual que dibujar todo
- * junto, con muchas menos figuras por cuadro.
+ * Los dados sobre la torre ya pintada en la capa del fondo (19/12). Se repinta solo lo que cambia, en dos pasadas
+ * recortadas cada una a un rectángulo:
+ * 1. Las sombras: en el rectángulo que las encierra se vuelven a dibujar el piso, las sombras y todas las piezas de la
+ *    torre que caen ahí (el piso repintado las tapó).
+ * 2. Los dados: en el rectángulo que los encierra, cada dado y solo las piezas que quedan **delante** de alguno. Las
+ *    de atrás ya están pintadas y el dado las tapa igual.
+ * Todo en el mismo orden de profundidad que [dibujarConTorre]: se ve exactamente igual que dibujar todo junto.
+ * Rectángulos y no un recorte con forma (varios rectángulos juntos): con forma, la GPU arma una máscara para cada
+ * figura, y en la Mali-G52 de un Galaxy A12 eso costaba 100-180 ms por cuadro.
  */
 private fun DrawScope.dibujarDadosSobreTorre(
     escena: EscenaTorre, camara: Camara, dados: List<DadoVisual>, destacados: Set<Int>,
     pintor: PintorDados, vineta: Float, acento: Color, fondoLiso: Color?
 ) {
     if (dados.isNotEmpty() && !PerfilDibujo.sinDados) {
-        val zonas = dados.flatMap { if (PerfilDibujo.sinSombras) listOf(pintor.cajaDado(camara, it)) else listOf(pintor.cajaDado(camara, it), pintor.cajaSombra(camara, it)) }
-        val recorte = Path().apply { zonas.forEach { addRect(it) } }
-        clipPath(recorte) {
-            escena.dibujarFondoYPiso(this, camara, fondoLiso, solo = zonas)
-            if (!PerfilDibujo.sinSombras) dados.forEach { pintor.dibujarSombra(this, camara, it) }
-            val lista = escena.dibujables(camara).filter { p -> p.caja == null || zonas.any { it.overlaps(p.caja) } } + dados.map { d ->
-                Dibujable(camara.profundidad(d.posicion) - Poliedros.de(d.dado.tipo).radio * 0.6f) {
-                    pintor.dibujarDado(this, camara, d, d.dado.id in destacados, acento)
-                }
+        val pantalla = Rect(0f, 0f, size.width, size.height)
+        fun encierra(cajas: List<Rect>) = cajas.reduce { a, b ->
+            Rect(minOf(a.left, b.left), minOf(a.top, b.top), maxOf(a.right, b.right), maxOf(a.bottom, b.bottom))
+        }.intersect(pantalla)
+        val piezas = escena.dibujables(camara)
+        if (!PerfilDibujo.sinSombras) {
+            val sombras = encierra(dados.map { pintor.cajaSombra(camara, it) })
+            if (sombras.width > 0f && sombras.height > 0f) clipRect(sombras.left, sombras.top, sombras.right, sombras.bottom) {
+                escena.dibujarFondoYPiso(this, camara, fondoLiso, solo = listOf(sombras))
+                dados.forEach { pintor.dibujarSombra(this, camara, it) }
+                piezas.filter { p -> p.caja == null || sombras.overlaps(p.caja) }
+                    .sortedByDescending { it.profundidad }.forEach { it.dibujar(this) }
+            }
+        }
+        val enMesa = dados.map { d -> Triple(d, pintor.cajaDado(camara, d), camara.profundidad(d.posicion) - Poliedros.de(d.dado.tipo).radio * 0.6f) }
+        val zona = encierra(enMesa.map { it.second })
+        if (zona.width > 0f && zona.height > 0f) clipRect(zona.left, zona.top, zona.right, zona.bottom) {
+            val delante = piezas.filter { p ->
+                p.caja == null || enMesa.any { (_, caja, prof) -> p.profundidad < prof && caja.overlaps(p.caja) }
+            }
+            val lista = delante + enMesa.map { (d, _, prof) ->
+                Dibujable(prof) { pintor.dibujarDado(this, camara, d, d.dado.id in destacados, acento) }
             }
             lista.sortedByDescending { it.profundidad }.forEach { it.dibujar(this) }
         }

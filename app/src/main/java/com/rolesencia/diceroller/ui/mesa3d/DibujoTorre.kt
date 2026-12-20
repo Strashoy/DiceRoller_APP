@@ -647,10 +647,9 @@ class EscenaTorre(val modelo: ModeloTorre) {
             drawCircle(radial(listOf(Color(r.color), Color.Transparent), c, radio), radio, c)
         }
         if (luzPiso != null) dibujarPisoDeGamuza(camara, luzPiso)
-        else for (t in piso) {
-            val pts = t.esquinas.map { camara.proyectar(it) }
-            if (solo != null) { val c = cajaDe(pts, 2f); if (solo.none { it.overlaps(c) }) continue }
-            dibujarTesela(t, pts, camara)
+        else for ((t, pts, caja, path) in pisoEnPantalla(camara)) {
+            if (solo != null && solo.none { it.overlaps(caja) }) continue
+            dibujarTesela(t, pts, camara, path)
         }
     }
 
@@ -665,13 +664,21 @@ class EscenaTorre(val modelo: ModeloTorre) {
         )
     }
 
-    private fun DrawScope.dibujarTesela(t: Tesela, pts: List<Offset>, camara: Camara) {
+    /** El contorno de la pieza en pantalla, con sus huecos (ventanas) recortados. */
+    private fun caminoDe(t: Tesela, pts: List<Offset>, camara: Camara): Path {
         var path = camino(pts)
         for (h in t.huecos) {
             val resta = Path()
             resta.op(path, camino(h.map { camara.proyectar(it) }), PathOperation.Difference)
             path = resta
         }
+        return path
+    }
+
+    private fun DrawScope.dibujarTesela(t: Tesela, pts: List<Offset>, camara: Camara, guardado: Path? = null) {
+        // Con la cámara quieta el contorno se arma una sola vez (19/12): recortar las ventanas era lo más caro
+        // de repintar la torre alrededor de los dados en cada cuadro.
+        val path = guardado ?: caminoDe(t, pts, camara)
         // Sombreado suave sólo en Android 13+ (02/12): en Skia viejo drawVertices salió negro en un Galaxy A12.
         // Las caras planas se ven casi igual (OUTPUTS/2026-12-02-dado-dice-torres-suave-vs-plano.jpg del Grimorio).
         // La caja de cuero va siempre plana (F1, 10/12): en la Mali-G52 de un Galaxy A12 con Android 13 se veía
@@ -696,6 +703,17 @@ class EscenaTorre(val modelo: ModeloTorre) {
         if (t.uv != null && escalones <= 0) gamuza.pintar(drawContext.canvas.nativeCanvas, path.asAndroidPath(), t.uv, pts)
     }
 
+    private data class PisoEnPantalla(val tesela: Tesela, val pts: List<Offset>, val caja: Rect, val path: Path)
+    private var camaraPiso: Camara? = null
+    private var pisoGuardado: List<PisoEnPantalla> = emptyList()
+
+    /** Las baldosas del piso proyectadas, guardadas mientras la cámara no cambie. */
+    private fun pisoEnPantalla(camara: Camara): List<PisoEnPantalla> {
+        if (camara.igualA(camaraPiso)) return pisoGuardado
+        return piso.map { t -> val pts = t.esquinas.map { camara.proyectar(it) }; PisoEnPantalla(t, pts, cajaDe(pts, 2f), caminoDe(t, pts, camara)) }
+            .also { pisoGuardado = it; camaraPiso = camara }
+    }
+
     private var camaraGuardada: Camara? = null
     private var dibujablesGuardados: List<Dibujable> = emptyList()
 
@@ -713,7 +731,8 @@ class EscenaTorre(val modelo: ModeloTorre) {
         for (t in teselas) {
             if (((camara.ojo - t.centro) dot t.normal) <= 0f) continue
             val pts = t.esquinas.map { camara.proyectar(it) }
-            lista += Dibujable(camara.profundidad(t.centro) + if (t.interior) 1.5f else 0f, cajaDe(pts, 2f)) { dibujarTesela(t, pts, camara) }
+            val path = caminoDe(t, pts, camara)
+            lista += Dibujable(camara.profundidad(t.centro) + if (t.interior) 1.5f else 0f, cajaDe(pts, 2f)) { dibujarTesela(t, pts, camara, path) }
         }
         for (c in contornos) {
             if (((camara.ojo - c.centro) dot c.normal) <= 0f) continue

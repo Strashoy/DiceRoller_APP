@@ -21,6 +21,8 @@ data class EstadisticasSonido(
  * voces cortas a la vez). Los 65 archivos son los del Lanzador Legendario.
  */
 class GestorSonido(context: Context) {
+    private val hilo = android.os.HandlerThread("sonido-dados").apply { start() }
+    private val hiloSonido = android.os.Handler(hilo.looper)
 
     private val soundPool: SoundPool = SoundPool.Builder()
         .setMaxStreams(MAX_VOCES)
@@ -72,10 +74,13 @@ class GestorSonido(context: Context) {
         val ahora = SystemClock.uptimeMillis() / 1000f
         val candidatos = eventos.flatMap { planificador.planificar(it, perfil, mitadAnchoMesa, ahora) }
         val elegidos = candidatos.sortedByDescending { it.prioridad }.take(MAX_POR_CUADRO)
-        for (d in elegidos) {
-            soundPool.play(bancos.getValue(d.categoria)[d.muestra], d.volumenIzq, d.volumenDer, 1, 0, d.tono)
-            tomasUsadas += d.categoria to d.muestra
+        if (elegidos.isNotEmpty()) {
+            val pedidos = elegidos.map { d -> floatArrayOf(bancos.getValue(d.categoria)[d.muestra].toFloat(), d.volumenIzq, d.volumenDer, d.tono) }
+            // SoundPool.play espera a que el sistema acepte el sonido: en un Galaxy A12 era el 15 % del hilo principal
+            // durante la caída en la torre (19/12). Se pide desde un hilo propio; suena igual y en el mismo orden.
+            hiloSonido.post { for (q in pedidos) soundPool.play(q[0].toInt(), q[1], q[2], 1, 0, q[3]) }
         }
+        for (d in elegidos) tomasUsadas += d.categoria to d.muestra
         estadisticas = estadisticas.copy(
             eventos = estadisticas.eventos + eventos.size,
             disparos = estadisticas.disparos + elegidos.size,
@@ -92,6 +97,7 @@ class GestorSonido(context: Context) {
     fun estadisticas(): EstadisticasSonido = estadisticas
 
     fun liberarMemoria() {
-        soundPool.release()
+        hiloSonido.post { soundPool.release() }
+        hilo.quitSafely()
     }
 }
