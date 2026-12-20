@@ -309,6 +309,14 @@
     <string name="pro_probador_subtitulo">Preview on your table · Pro</string>
     <string name="pro_probar">Roll with it</string>
     <string name="pro_agotado">You already tried it today</string>
+    <!-- Towers (20/12): 3 trial rolls, then one a day. -->
+    <plurals name="pro_quedan_pruebas">
+        <item quantity="one">1 of %2$d trial rolls left</item>
+        <item quantity="other">%1$d of %2$d trial rolls left</item>
+    </plurals>
+    <string name="pro_prueba_diaria">1 trial roll a day</string>
+    <string name="pro_pruebas_terminadas">You used your %1$d trial rolls. You get another one tomorrow.</string>
+    <string name="ui_lugar_prueba">%1$s · trial</string>
     <string name="pro_ayuda_agotado">Looking is unlimited. Tomorrow you can roll with it again.</string>
     <string name="pro_volver">Back</string>
     <string name="pro_etiqueta">DADO DICE PRO</string>

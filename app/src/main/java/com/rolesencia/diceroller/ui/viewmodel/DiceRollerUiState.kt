@@ -122,6 +122,8 @@ data class DiceRollerUiState(
      * los dados se pueden cambiar y la prueba se gasta recién al lanzar. La torre elegida ([modeloTorre]) no cambia.
      */
     val pruebaTorre: String? = null,
+    /** Se acaba de gastar la última tirada de prueba del cupo inicial de una torre: al terminar, la hoja Pro (una vez). */
+    val ventaTrasPrueba: Boolean = false,
     /** Tiradas de prueba de hoy (clave → día): una por skin o torre por día (29/11). */
     val pruebasPro: Map<String, Long> = emptyMap(),
     /** Colores guardados con el "+" del creador (29/11). */
@@ -205,6 +207,8 @@ data class DiceRollerUiState(
 
     companion object {
         val MAX_DADOS = com.rolesencia.diceroller.BuildConfig.TOPE_DADOS
+        /** Tiradas de prueba de cada torre Pro antes de pasar a una por día (decisión de Lucas, 20/12). */
+        const val PRUEBAS_INICIALES_TORRE = 3
     }
 }
 

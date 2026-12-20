@@ -323,6 +323,14 @@
     <string name="pro_probador_subtitulo">Vista previa en tu mesa · Pro</string>
     <string name="pro_probar">Tirar con ella</string>
     <string name="pro_agotado">Ya la probaste hoy</string>
+    <!-- Torres (20/12, decisión de Lucas): 3 tiradas de prueba y después una por día. -->
+    <plurals name="pro_quedan_pruebas">
+        <item quantity="one">Queda 1 de %2$d tiradas de prueba</item>
+        <item quantity="other">Quedan %1$d de %2$d tiradas de prueba</item>
+    </plurals>
+    <string name="pro_prueba_diaria">1 tirada de prueba por día</string>
+    <string name="pro_pruebas_terminadas">Usaste tus %1$d tiradas de prueba. Mañana tenés otra.</string>
+    <string name="ui_lugar_prueba">%1$s · prueba</string>
     <string name="pro_ayuda_agotado">Mirarla es ilimitado. Mañana podés volver a tirar con ella.</string>
     <string name="pro_volver">Volver</string>
     <string name="pro_etiqueta">DADO DICE PRO</string>

@@ -54,6 +54,8 @@ fun BarraProbador(
     onProbar: (() -> Unit)?,
     probarAgotado: Boolean,
     modifier: Modifier = Modifier,
+    /** Debajo de los botones mientras se puede probar: cuántas pruebas quedan (torres, 20/12). */
+    nota: String? = null,
     textos: TextosProbador = TextosProbador()
 ) {
     val c = coloresPro()
@@ -92,5 +94,6 @@ fun BarraProbador(
             ) { Text(textos.verPro, fontWeight = FontWeight.Bold) }
         }
         if (probarAgotado) Text(textos.ayudaAgotado, fontSize = 12.sp, color = c.texto.copy(alpha = 0.6f))
+        else if (nota != null && onProbar != null) Text(nota, fontSize = 12.sp, color = c.texto.copy(alpha = 0.6f))
     }
 }

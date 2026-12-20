@@ -406,6 +406,15 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
     val probado: ObjetivoPro? = state.skinEnPrueba?.let { ObjetivoPro.Skin(it) } ?: state.torreEnPrueba?.let { ObjetivoPro.Torre(it.id) }
     LaunchedEffect(rodando, probado) {
         if (!rodando && probado != null) {
+            // Se gastó la última tirada de prueba del cupo de la torre (20/12): la hoja Pro, una sola vez.
+            if (state.ventaTrasPrueba && probado is ObjetivoPro.Torre) {
+                viewModel.ventaTrasPruebaVista()
+                avisos.currentSnackbarData?.dismiss()
+                mensajeVenta = contextoTextos.getString(R.string.pro_pruebas_terminadas, DiceRollerUiState.PRUEBAS_INICIALES_TORRE)
+                objetivoPro = probado
+                ventaAbierta = true
+                return@LaunchedEffect
+            }
             avisos.currentSnackbarData?.dismiss()
             val r = avisos.showSnackbar(
                 contextoTextos.getString(R.string.ui_asi_se_ve_con, probado.titulo(contextoTextos)), actionLabel = contextoTextos.getString(R.string.ui_ver_pro),
@@ -665,6 +674,13 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                     is ObjetivoPro.Skin -> !viewModel.puedeProbarHoy(objetivo.skin)
                     is ObjetivoPro.Torre -> !viewModel.puedeProbarTorreHoy(objetivo.id)
                 },
+                // Torres (20/12): 3 tiradas de prueba y después una por día; se gastan al lanzar.
+                nota = (objetivo as? ObjetivoPro.Torre)?.let { t ->
+                    val quedan = viewModel.quedanPruebasTorre(t.id)
+                    if (quedan > 0) LocalContext.current.resources.getQuantityString(
+                        R.plurals.pro_quedan_pruebas, quedan, quedan, DiceRollerUiState.PRUEBAS_INICIALES_TORRE
+                    ) else stringResource(R.string.pro_prueba_diaria)
+                },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(horizontal = margen)
@@ -843,8 +859,12 @@ private fun BarraSuperior(
         Box(Modifier.widthIn(max = 170.dp)) {
             PildoraSuperior(
                 icono = R.drawable.ic_torre,
-                texto = if (angosta) null else stringResource(nombreCortoEscenario(state.modeloTorre)),
-                descripcion = stringResource(R.string.ui_desc_donde_se_lanza, state.modeloTorre?.let { nombreTorre(it) } ?: stringResource(R.string.ui_bandeja)),
+                // Probando una torre sin lanzar (20/12): «Castillo · prueba», también en 320 dp, donde si no va solo el ícono.
+                texto = state.pruebaTorre?.let { stringResource(R.string.ui_lugar_prueba, stringResource(nombreCortoEscenario(it))) }
+                    ?: if (angosta) null else stringResource(nombreCortoEscenario(state.modeloTorre)),
+                descripcion = stringResource(R.string.ui_desc_donde_se_lanza,
+                    state.pruebaTorre?.let { stringResource(R.string.ui_lugar_prueba, nombreTorre(it)) }
+                        ?: state.modeloTorre?.let { nombreTorre(it) } ?: stringResource(R.string.ui_bandeja)),
                 habilitado = !ocupado,
                 onClick = { menuLanzamiento = true }
             )

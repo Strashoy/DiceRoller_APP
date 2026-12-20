@@ -705,12 +705,18 @@ class DiceRollerViewModel(
     fun probarTorreEnUnaTirada(id: String): Boolean {
         val s = _uiState.value
         if (ocupado || s.pool.isEmpty() || s.estadoPro.puedeUsarTorre(id)) return false
-        if (!RegistroPruebas.puedeProbar(s.pruebasPro, claveTorre(id), hoy())) return false
+        if (!puedeProbarTorreHoy(id)) return false
         editarMesa { it.copy(pruebaTorre = id) }
         return true
     }
 
-    fun puedeProbarTorreHoy(id: String): Boolean = RegistroPruebas.puedeProbar(_uiState.value.pruebasPro, claveTorre(id), hoy())
+    fun puedeProbarTorreHoy(id: String): Boolean =
+        RegistroPruebas.puedeProbar(_uiState.value.pruebasPro, claveTorre(id), hoy(), DiceRollerUiState.PRUEBAS_INICIALES_TORRE)
+
+    /** Cuántas del cupo inicial le quedan a esa torre (0: ya va una por día). */
+    fun quedanPruebasTorre(id: String): Int = RegistroPruebas.quedan(_uiState.value.pruebasPro, claveTorre(id), DiceRollerUiState.PRUEBAS_INICIALES_TORRE)
+
+    fun ventaTrasPruebaVista() = _uiState.update { it.copy(ventaTrasPrueba = false) }
 
     /** Las torres comparten el registro con las skins: la clave no choca con ningún id de skin. */
     private fun claveTorre(id: String) = "torre:$id"
@@ -999,8 +1005,11 @@ class DiceRollerViewModel(
         // La prueba de torre se gasta acá, al lanzar, no al entrar (20/12).
         val pruebaTorre = s.pruebaTorre?.takeUnless { s.estadoPro.puedeUsarTorre(it) }
         if (pruebaTorre != null) {
-            val registro = RegistroPruebas.registrar(s.pruebasPro, claveTorre(pruebaTorre), hoy())
-            _uiState.update { it.copy(pruebasPro = registro) }
+            val clave = claveTorre(pruebaTorre)
+            val registro = RegistroPruebas.registrarContando(s.pruebasPro, clave, hoy())
+            // Gastó la última del cupo inicial: al terminar la tirada se abre la hoja Pro, una sola vez.
+            val ultima = RegistroPruebas.usadas(registro, clave) == DiceRollerUiState.PRUEBAS_INICIALES_TORRE
+            _uiState.update { it.copy(pruebasPro = registro, ventaTrasPrueba = ultima) }
             viewModelScope.launch { gestorPreferencias.guardarPruebasPro(registro) }
         }
         instanteToque = System.nanoTime()
