@@ -388,10 +388,11 @@ private fun GrupoTipo(
                 )
             }
         }
-        // «+1» que sube desde el dado al sumar (decisión de Lucas, 20/12).
-        MasUno(cantidad, Modifier.align(Alignment.Center))
     }
-    if (!conResultado) CirculosEsquina(cantidad, acento)
+    if (!conResultado) CirculosEsquina(cantidad, acento, habilitado, onAgregar)
+    // «+1» que sube al sumar (decisión de Lucas, 20/12), en la esquina de arriba a la izquierda: en el centro lo
+    // tapaba el dedo. Va fuera del recorte de la tarjeta para poder subir.
+    MasUno(cantidad, Modifier.align(Alignment.TopStart).offset(x = 2.dp, y = (-2).dp))
     }
     }
 }
@@ -401,7 +402,7 @@ private fun GrupoTipo(
  * de Lucas del 20/12: todo dado avisa que tocarlo suma). Solo antes de tirar. Van fuera del recorte de la tarjeta.
  */
 @Composable
-private fun BoxScope.CirculosEsquina(cantidad: Int, acento: Color) {
+private fun BoxScope.CirculosEsquina(cantidad: Int, acento: Color, habilitado: Boolean, onAgregar: () -> Unit) {
     if (cantidad >= 2) Box(
         Modifier
             .align(Alignment.TopEnd)
@@ -413,7 +414,17 @@ private fun BoxScope.CirculosEsquina(cantidad: Int, acento: Color) {
     ) {
         LetraConTope { Text("$cantidad", color = Color.Black, fontWeight = FontWeight.Bold, style = estiloCentradoEnCirculo(11.sp)) }
     }
-    CirculoSigno("+", 20.dp, 14.sp, Modifier.align(Alignment.BottomEnd).offset(x = 4.dp, y = 4.dp).clearAndSetSemantics { })
+    // Del tamaño del «−» (24 dp, pedido de Lucas del 20/12): por coherencia y para apretarlo. Tocarlo suma, como la
+    // tarjeta; la parte que sobresale también. TalkBack ya tiene «agregar» en la tarjeta.
+    CirculoSigno(
+        "+", 24.dp, 16.sp,
+        Modifier
+            .align(Alignment.BottomEnd)
+            .offset(x = 4.dp, y = 4.dp)
+            .clip(CircleShape)
+            .tocarOMantener(habilitado = habilitado, onToque = onAgregar, onPaso = null)
+            .clearAndSetSemantics { }
+    )
 }
 
 /** Un dado ya tirado: su poliedro 3D real con su skin propia y el valor en limpio debajo. */
