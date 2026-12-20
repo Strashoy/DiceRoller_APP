@@ -141,7 +141,6 @@ import com.rolesencia.diceroller.ui.components.altoMarcador
 import com.rolesencia.diceroller.ui.components.HojaAjustes
 import com.rolesencia.diceroller.ui.components.HojaHistorial
 import com.rolesencia.diceroller.ui.components.ObjetivoPro
-import com.rolesencia.diceroller.domain.historial.IndicioHistorial
 import com.rolesencia.diceroller.domain.historial.Avisos
 import com.rolesencia.diceroller.domain.historial.NombreGuardada
 import com.rolesencia.diceroller.ui.components.HojaParametros
@@ -494,9 +493,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                 FilaAtajos(
                     guardadas = state.tiradasGuardadas,
                     habilitado = !ocupado,
-                    onHistorial = { pestanaHistorial = 0; hoja = Hoja.HISTORIAL; viewModel.marcarHistorialDescubierto() },
-                    tiradasEnHistorial = state.historial.size,
-                    resaltarHistorial = IndicioHistorial.resaltar(state.historialDescubierto, state.historial.size),
+                    onHistorial = { pestanaHistorial = 0; hoja = Hoja.HISTORIAL },
                     onGuardar = { pestanaHistorial = 1; hoja = Hoja.HISTORIAL },
                     onLanzarGuardada = { FeedbackTactil.clickBoton(vista); viewModel.lanzarGuardada(it) },
                     puedeAlternar = state.destinoAlternar != null,

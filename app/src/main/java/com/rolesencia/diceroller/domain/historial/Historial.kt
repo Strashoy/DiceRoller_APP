@@ -220,21 +220,6 @@ object NombreGuardada {
     }
 }
 
-/**
- * El chip "Historial": muestra cuántas tiradas hay y, hasta que la persona lo abre por primera vez,
- * se resalta para que descubra que ahí queda todo (en las pruebas nadie lo notó solo).
- */
-object IndicioHistorial {
-    fun resaltar(descubierto: Boolean, tiradas: Int): Boolean = !descubierto && tiradas > 0
-
-    /** Número del contador; sin tiradas no se muestra. Con Pro pasa de 99: "99+" para que el chip no crezca. */
-    fun contador(tiradas: Int): String? = when {
-        tiradas <= 0 -> null
-        tiradas > 99 -> "99+"
-        else -> tiradas.toString()
-    }
-}
-
 /** Límite del historial gratis: alcanza para una sesión larga. */
 const val MAX_HISTORIAL = 50
 

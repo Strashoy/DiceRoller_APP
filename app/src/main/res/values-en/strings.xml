@@ -116,7 +116,6 @@
     <string name="ui_dc_nombre_guardado">✓ Saved · you\'ll show up in Discord as: %1$s</string>
     <string name="ui_mesa_limpia">Table reset</string>
     <string name="ui_desc_historial">History and saved rolls</string>
-    <string name="ui_desc_historial_n">History and saved rolls, %1$s rolls</string>
 
     <!-- Tanda 4: panel de la tirada -->
     <string name="ui_modificador">Modifier</string>

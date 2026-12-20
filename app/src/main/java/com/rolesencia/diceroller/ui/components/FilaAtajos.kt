@@ -20,16 +20,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.sp
-import com.rolesencia.diceroller.domain.historial.IndicioHistorial
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -73,10 +70,6 @@ fun FilaAtajos(
     guardadas: List<TiradaGuardada>,
     habilitado: Boolean,
     onHistorial: () -> Unit,
-    /** Cuántas tiradas hay en el historial (el contador del chip). */
-    tiradasEnHistorial: Int,
-    /** La persona todavía no abrió el historial: el chip se resalta hasta que lo haga. */
-    resaltarHistorial: Boolean,
     onGuardar: () -> Unit,
     onLanzarGuardada: (TiradaGuardada) -> Unit,
     /** Botón ↻: hay otra tirada del mismo sistema a la que volver. */
@@ -95,42 +88,20 @@ fun FilaAtajos(
     )
     val acento = LocalAcento.current
     val historial: @Composable () -> Unit = {
-        val contador = IndicioHistorial.contador(tiradasEnHistorial)
-        // Mientras no lo abrió, el borde toma el acento y el contador late 3 veces: "acá queda todo".
-        // Antes latía sin parar y obligaba a redibujar la pantalla entera, mesa incluida, 60 veces por
-        // segundo (19/12, decisión de Lucas: 3 latidos, como las vueltas del GIF). Se lee dentro de
-        // graphicsLayer: cambia la transparencia sin recomponer.
-        val latido = rememberLatido(resaltarHistorial && habilitado && contador != null)
-        val descHistorial = if (contador != null) stringResource(R.string.ui_desc_historial_n, contador) else stringResource(R.string.ui_desc_historial)
+        // Sin contador ni latido (Lucas, 20/12): el número contaba el total guardado, no lo nuevo, y no
+        // llevaba a ninguna acción (el resultado ya está en el marcador). Análisis en el Grimorio:
+        // OUTPUTS/2026-12-20-dado-dice-contador-historial.md.
+        val descHistorial = stringResource(R.string.ui_desc_historial)
         AssistChip(
             onClick = onHistorial,
             enabled = habilitado,
-            label = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.ui_historial), fontWeight = FontWeight.SemiBold)
-                    if (contador != null) {
-                        Box(
-                            Modifier
-                                .padding(start = 8.dp)
-                                .defaultMinSize(minWidth = 20.dp, minHeight = 20.dp)
-                                .graphicsLayer {
-                                    // Igual que .alpha(): recorta solo cuando no es opaco.
-                                    val valor = latido?.value ?: 1f
-                                    alpha = valor
-                                    clip = valor != 1f
-                                }
-                                .background(acento, CircleShape)
-                                .padding(horizontal = 4.dp),
-                            contentAlignment = Alignment.Center
-                        ) { Text(contador, color = Color.Black, fontWeight = FontWeight.Bold, style = estiloCentradoEnCirculo(12.sp)) }
-                    }
-                }
-            },
+            label = { Text(stringResource(R.string.ui_historial), fontWeight = FontWeight.SemiBold) },
             // El ícono en el acento, como la ★ de Guardar (Lucas, 11/12).
             leadingIcon = { Icon(painterResource(R.drawable.ic_historial), contentDescription = null, tint = if (habilitado) acento else Ivory.copy(alpha = 0.45f), modifier = Modifier.size(18.dp)) },
             colors = colores,
-            border = if (resaltarHistorial) AssistChipDefaults.assistChipBorder(habilitado, borderColor = acento, borderWidth = 2.dp)
-            else AssistChipDefaults.assistChipBorder(habilitado, borderColor = Ivory.copy(alpha = 0.25f)),
+            // El mismo borde que ↻, Guardar y las guardadas (Lucas, 20/12): antes era de 2 dp mientras no se
+            // abría el historial y después marfil tenue, distinto del resto de la fila.
+            border = BorderStroke(1.dp, acento.copy(alpha = if (habilitado) 0.7f else 0.25f)),
             modifier = Modifier.semantics {
                 contentDescription = descHistorial
             }

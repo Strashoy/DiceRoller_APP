@@ -63,7 +63,6 @@ data class PreferenciasGuardadas(
     val manoIzquierda: Boolean = false,
     val pistasQuitar: Int = 0,
     val pistasGuardar: Int = 0,
-    val historialDescubierto: Boolean = false,
     /** Ya tocó el botón de skin de la solapa: deja de latir (05/12). */
     val selectorSkinDescubierto: Boolean = false,
     /** Copia local de la compra Pro. Se lee con el resto pero se guarda aparte ([GestorPreferencias.guardarProComprado]). */
@@ -108,7 +107,6 @@ class GestorPreferencias(private val context: Context) {
         val ZURDO = booleanPreferencesKey("mano_izquierda")
         val PISTAS_QUITAR = intPreferencesKey("pistas_quitar")
         val PISTAS_GUARDAR = intPreferencesKey("pistas_guardar")
-        val HISTORIAL_DESCUBIERTO = booleanPreferencesKey("historial_descubierto")
         val SELECTOR_SKIN_DESCUBIERTO = booleanPreferencesKey("selector_skin_descubierto")
         /** Formato viejo (textos ya traducidos): se borra al guardar el nuevo. */
         val HISTORIAL_VIEJO = stringPreferencesKey("historial")
@@ -152,7 +150,6 @@ class GestorPreferencias(private val context: Context) {
                 manoIzquierda = p[ZURDO] ?: false,
                 pistasQuitar = p[PISTAS_QUITAR] ?: 0,
                 pistasGuardar = p[PISTAS_GUARDAR] ?: 0,
-                historialDescubierto = p[HISTORIAL_DESCUBIERTO] ?: false,
                 selectorSkinDescubierto = p[SELECTOR_SKIN_DESCUBIERTO] ?: false,
                 proComprado = p[PRO_COMPRADO] ?: false,
                 pruebasPro = RegistroPruebas.decodificar(p[PRUEBAS_PRO].orEmpty()),
@@ -187,7 +184,6 @@ class GestorPreferencias(private val context: Context) {
             p[ZURDO] = prefs.manoIzquierda
             p[PISTAS_QUITAR] = prefs.pistasQuitar
             p[PISTAS_GUARDAR] = prefs.pistasGuardar
-            p[HISTORIAL_DESCUBIERTO] = prefs.historialDescubierto
             p[SELECTOR_SKIN_DESCUBIERTO] = prefs.selectorSkinDescubierto
         }
     }

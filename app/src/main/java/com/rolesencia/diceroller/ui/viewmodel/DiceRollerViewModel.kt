@@ -178,7 +178,6 @@ class DiceRollerViewModel(
                     manoIzquierda = prefs.manoIzquierda,
                     pistasQuitar = prefs.pistasQuitar,
                     pistasGuardar = prefs.pistasGuardar,
-                    historialDescubierto = prefs.historialDescubierto,
                     selectorSkinDescubierto = prefs.selectorSkinDescubierto,
                     historial = prefs.historial,
                     tiradasGuardadas = prefs.tiradasGuardadas
@@ -226,7 +225,6 @@ class DiceRollerViewModel(
                     manoIzquierda = s.manoIzquierda,
                     pistasQuitar = s.pistasQuitar,
                     pistasGuardar = s.pistasGuardar,
-                    historialDescubierto = s.historialDescubierto,
                     selectorSkinDescubierto = s.selectorSkinDescubierto
                 )
             )
@@ -855,13 +853,6 @@ class DiceRollerViewModel(
         mensajeEnEspera = null
         if (mensaje != null && publicar && _uiState.value.discord.activo) publicador.publicar(mensaje)
         _uiState.update { if (it.fotoPedida != null) it.copy(fotoPedida = null) else it }
-    }
-
-    /** Se abrió el historial: el chip deja de resaltarse (y no vuelve a hacerlo). */
-    fun marcarHistorialDescubierto() {
-        if (_uiState.value.historialDescubierto) return
-        _uiState.update { it.copy(historialDescubierto = true) }
-        guardar()
     }
 
     /** Se tocó el botón de skin de la solapa: deja de latir (y no vuelve a hacerlo). */
