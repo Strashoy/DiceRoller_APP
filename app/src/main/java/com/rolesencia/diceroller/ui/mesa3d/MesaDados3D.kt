@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -328,6 +329,9 @@ fun MesaDados3D(
     // Capa del fondo: se pinta en una textura aparte y se reusa mientras no cambie lo que se ve en ella.
     val capaFondo = rememberGraphicsLayer().apply { compositingStrategy = androidx.compose.ui.graphics.layer.CompositingStrategy.Offscreen }
     val claveFondoGrabado = remember { arrayOfNulls<Any>(1) }
+    // Capa del frente de la torre: va encima de los dados que caen por adentro (19/12).
+    val capaFrente = rememberGraphicsLayer()
+    val frente = remember(capaFrente, escena) { CapaFrente(capaFrente) }
 
     /** El dado quieto cuyo contorno en pantalla contiene (con un poco de margen) al punto tocado. */
     fun dadoEn(punto: Offset): DadoVisual? {
@@ -429,7 +433,7 @@ fun MesaDados3D(
             drawLayer(capaFondo)
             camaraDibujada[0] = dibujarMesa(
                 mesa, material, escena, dibujo, destacados, pintor, acento, t, izq, arr, der, aba,
-                capa = CapaMesa.DADOS
+                capa = CapaMesa.DADOS, frente = frente
             )
         }
         // El aviso de "pre-simulando" lo muestra la pantalla, en la zona de estado de la interfaz.
@@ -458,7 +462,8 @@ internal enum class CapaMesa { TODO, FONDO, DADOS }
 internal fun DrawScope.dibujarMesa(
     mesa: ConfigMesa, material: MaterialMesa, escena: EscenaTorre?, dibujo: List<DadoVisual>,
     destacados: Set<Int>, pintor: PintorDados, acento: Color, t: Float,
-    izq: Float, arr: Float, der: Float, aba: Float, fondoLiso: Color? = null, capa: CapaMesa = CapaMesa.TODO
+    izq: Float, arr: Float, der: Float, aba: Float, fondoLiso: Color? = null, capa: CapaMesa = CapaMesa.TODO,
+    frente: CapaFrente? = null
 ): Camara {
     val conFondo = capa != CapaMesa.DADOS
     val conDados = capa != CapaMesa.FONDO
@@ -501,7 +506,7 @@ internal fun DrawScope.dibujarMesa(
                 escena.dibujarFondoYPiso(this, camara, fondoLiso)
                 escena.dibujables(camara).sortedByDescending { it.profundidad }.forEach { it.dibujar(this) }
             }
-            CapaMesa.DADOS -> dibujarDadosSobreTorre(escena, camara, dibujo, destacados, pintor, vineta, acento, fondoLiso)
+            CapaMesa.DADOS -> dibujarDadosSobreTorre(escena, camara, dibujo, destacados, pintor, vineta, acento, fondoLiso, frente)
         }
         return camara
     }
@@ -654,17 +659,27 @@ private fun DrawScope.dibujarConTorre(
     escena.dibujarVineta(this, vineta)
 }
 
+/** El frente de la torre pintado aparte, y con qué cámara: se vuelve a pintar solo si la cámara cambia. */
+internal class CapaFrente(val capa: GraphicsLayer) { var camara: Camara? = null }
+
+private fun encierra(cajas: List<Rect>, pantalla: Rect): Rect = cajas.reduce { a, b ->
+    Rect(minOf(a.left, b.left), minOf(a.top, b.top), maxOf(a.right, b.right), maxOf(a.bottom, b.bottom))
+}.intersect(pantalla)
+
 /**
- * Los dados sobre la torre ya pintada en la capa del fondo (19/12). Se repinta solo el rectángulo que encierra a los
- * dados y sus sombras: adentro se vuelve a dibujar todo desde cero (piso, sombras, las piezas de la torre que caen ahí
- * y los dados, en el mismo orden de profundidad que [dibujarConTorre]); afuera vale lo que quedó en la capa. Se ve
- * exactamente igual que dibujar todo junto.
- * Un solo rectángulo y no uno por dado: un recorte con forma (varios rectángulos juntos) obliga a la GPU a armar una
- * máscara para cada figura, y en la Mali-G52 de un Galaxy A12 eso costaba 100-180 ms por cuadro.
+ * Los dados sobre la torre ya pintada en la capa del fondo (19/12). Se repinta solo lo que cambia, siempre desde cero
+ * dentro de un rectángulo (nada se pinta dos veces encima de sí mismo: el vidrio y las juntas son semitransparentes).
+ * 1. Dados que caen por adentro de la torre y se ven (por una ventana o por la salida): en su rectángulo se repintan el
+ *    fondo, el piso, el interior de la torre y esos dados, y encima la capa del frente (pared delantera con sus
+ *    ventanas, vidrio, marcos). Así el frente, lo más caro de dibujar por los huecos de las ventanas, no se rearma en
+ *    cada cuadro: en un Galaxy A12 se pasaba de 50 a 15 cuadros/s cuando un dado pasaba detrás de una ventana.
+ * 2. Dados afuera de la torre: en el rectángulo que los encierra con sus sombras se repinta todo (piso, sombras,
+ *    piezas y todos los dados que caen ahí), en el mismo orden de profundidad que [dibujarConTorre].
+ * Rectángulos y no un recorte con forma: con forma, la GPU arma una máscara para cada figura (100-180 ms en el A12).
  */
 private fun DrawScope.dibujarDadosSobreTorre(
     escena: EscenaTorre, camara: Camara, dados: List<DadoVisual>, destacados: Set<Int>,
-    pintor: PintorDados, vineta: Float, acento: Color, fondoLiso: Color?
+    pintor: PintorDados, vineta: Float, acento: Color, fondoLiso: Color?, frente: CapaFrente?
 ) {
     // Los dados que la torre tapa no se dibujan, y los que están sobre su piso no tienen sombra (19/12): las dos cosas
     // pasan donde no se ven. Con todos tapados no se repinta nada y queda la capa del fondo tal cual.
@@ -674,20 +689,43 @@ private fun DrawScope.dibujarDadosSobreTorre(
         if (escena.tapado(camara, d.posicion, radio, caja)) null else Triple(d, caja, escena.adentro(d.posicion, radio))
     }
     if (visibles.isNotEmpty() && !PerfilDibujo.sinDados) {
-        val conSombra = if (PerfilDibujo.sinSombras) emptyList() else visibles.filter { !it.third }.map { it.first }
-        val zonas = visibles.map { it.second } + conSombra.map { pintor.cajaSombra(camara, it) }
-        val caja = zonas.reduce { a, b -> Rect(minOf(a.left, b.left), minOf(a.top, b.top), maxOf(a.right, b.right), maxOf(a.bottom, b.bottom)) }
-            .intersect(Rect(0f, 0f, size.width, size.height))
-        if (caja.width > 0f && caja.height > 0f) clipRect(caja.left, caja.top, caja.right, caja.bottom) {
-            val solo = listOf(caja)
-            escena.dibujarFondoYPiso(this, camara, fondoLiso, solo = solo)
-            conSombra.forEach { pintor.dibujarSombra(this, camara, it) }
-            val lista = escena.dibujables(camara).filter { p -> p.caja == null || caja.overlaps(p.caja) } + visibles.map { it.first }.map { d ->
-                Dibujable(camara.profundidad(d.posicion) - Poliedros.de(d.dado.tipo).radio * 0.6f) {
-                    pintor.dibujarDado(this, camara, d, d.dado.id in destacados, acento)
+        val pantalla = Rect(0f, 0f, size.width, size.height)
+        fun dibujable(d: DadoVisual) = Dibujable(camara.profundidad(d.posicion) - Poliedros.de(d.dado.tipo).radio * 0.6f) {
+            pintor.dibujarDado(this, camara, d, d.dado.id in destacados, acento)
+        }
+        val dentro = if (frente != null) visibles.filter { it.third } else emptyList()
+        if (dentro.isNotEmpty() && frente != null) {
+            if (!camara.igualA(frente.camara)) {
+                frente.capa.record { escena.dibujarFrente(this, camara) }
+                frente.camara = camara
+            }
+            // Adentro de la torre un dado solo se ve por una abertura: se repinta cada abertura que tenga un dado
+            // detrás, no el rectángulo entero de los dados (que agarraba cientos de tablones).
+            for (vista in escena.vistas(camara)) {
+                val detras = dentro.filter { it.second.overlaps(vista) }
+                if (detras.isEmpty()) continue
+                val caja = encierra(detras.map { it.second }, pantalla).intersect(vista)
+                if (caja.width <= 0f || caja.height <= 0f) continue
+                clipRect(caja.left, caja.top, caja.right, caja.bottom) {
+                    escena.dibujarFondoYPiso(this, camara, fondoLiso, solo = listOf(caja))
+                    val lista = escena.dibujables(camara).filter { p -> !p.frente && (p.caja == null || caja.overlaps(p.caja)) } +
+                        detras.map { dibujable(it.first) }
+                    lista.sortedByDescending { it.profundidad }.forEach { it.dibujar(this) }
+                    drawLayer(frente.capa)
                 }
             }
-            lista.sortedByDescending { it.profundidad }.forEach { it.dibujar(this) }
+        }
+        val fuera = visibles.filter { it !in dentro }
+        if (fuera.isNotEmpty()) {
+            val conSombra = if (PerfilDibujo.sinSombras) emptyList() else fuera.filter { !it.third }.map { it.first }
+            val caja = encierra(fuera.map { it.second } + conSombra.map { pintor.cajaSombra(camara, it) }, pantalla)
+            if (caja.width > 0f && caja.height > 0f) clipRect(caja.left, caja.top, caja.right, caja.bottom) {
+                escena.dibujarFondoYPiso(this, camara, fondoLiso, solo = listOf(caja))
+                conSombra.forEach { pintor.dibujarSombra(this, camara, it) }
+                val lista = escena.dibujables(camara).filter { p -> p.caja == null || caja.overlaps(p.caja) } +
+                    visibles.map { dibujable(it.first) }
+                lista.sortedByDescending { it.profundidad }.forEach { it.dibujar(this) }
+            }
         }
     }
     escena.dibujarVineta(this, vineta)

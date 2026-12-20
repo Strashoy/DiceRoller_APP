@@ -37,7 +37,8 @@ import kotlin.math.sqrt
  * Algo que se ordena por profundidad (algoritmo del pintor). [caja]: el rectángulo de pantalla que puede pintar;
  * null = no se sabe (se trata como si tocara todo).
  */
-class Dibujable(val profundidad: Float, val caja: Rect? = null, val dibujar: DrawScope.() -> Unit)
+/** [frente]: es del frente de la torre (pared delantera, vidrio, marcos): siempre queda delante de los dados de adentro. */
+class Dibujable(val profundidad: Float, val caja: Rect? = null, val frente: Boolean = false, val dibujar: DrawScope.() -> Unit)
 
 /** El rectángulo que encierra [puntos], agrandado [margen] px de cada lado. */
 internal fun cajaDe(puntos: List<Offset>, margen: Float): Rect {
@@ -750,6 +751,46 @@ class EscenaTorre(val modelo: ModeloTorre) {
         return cajas.also { aberturasGuardadas = it; camaraAberturas = camara }
     }
 
+    /** De la cara delantera de la torre (o más adelante) y mirando hacia la cámara. */
+    private fun alFrente(centro: Vec3, normal: Vec3) = normal.z > 0.3f && centro.z > zona[3] - 0.8f
+
+    /** Solo el frente de la torre, para su capa guardada: va encima de los dados que caen por adentro. */
+    fun dibujarFrente(scope: DrawScope, camara: Camara) = with(scope) {
+        dibujables(camara).filter { it.frente }.sortedByDescending { it.profundidad }.forEach { it.dibujar(this) }
+    }
+
+    private var camaraVistas: Camara? = null
+    private var vistasGuardadas: List<Rect> = emptyList()
+
+    /**
+     * Los rectángulos de pantalla por donde se ve el interior de la torre: cada abertura, la salida de abajo y la boca de
+     * arriba. Los que se tocan se juntan en uno, así no hay dos que se pisen (nada se pinta dos veces).
+     */
+    fun vistas(camara: Camara): List<Rect> {
+        if (camara.igualA(camaraVistas)) return vistasGuardadas
+        val z = zona
+        val cajas = ArrayList(aberturas(camara))
+        cajas += cajaDe(listOf(Vec3(z[0], 0f, z[3]), Vec3(z[2], 0f, z[3]), Vec3(z[0], alturaSalida, z[3]), Vec3(z[2], alturaSalida, z[3]))
+            .map { camara.proyectar(it) }, 4f)
+        val boca = listOf(techoTorre, techoTorre - MARGEN_BOCA).flatMap { y ->
+            listOf(Vec3(z[0], y, z[1]), Vec3(z[2], y, z[1]), Vec3(z[0], y, z[3]), Vec3(z[2], y, z[3]))
+        }
+        cajas += cajaDe(boca.map { camara.proyectar(it) }, 4f)
+        var juntas: List<Rect> = cajas
+        var cambio = true
+        while (cambio) {
+            cambio = false
+            val nuevas = ArrayList<Rect>()
+            for (c in juntas) {
+                val k = nuevas.indexOfFirst { it.overlaps(c) }
+                if (k < 0) nuevas += c
+                else { val o = nuevas[k]; nuevas[k] = Rect(minOf(o.left, c.left), minOf(o.top, c.top), maxOf(o.right, c.right), maxOf(o.bottom, c.bottom)); cambio = true }
+            }
+            juntas = nuevas
+        }
+        return juntas.also { vistasGuardadas = it; camaraVistas = camara }
+    }
+
     /** El dado está sobre el piso de la torre (adentro de sus paredes): su sombra cae ahí, donde no se ve. */
     fun adentro(posicion: Vec3, radio: Float): Boolean =
         posicion.x - radio > zona[0] && posicion.x + radio < zona[2] && posicion.z - radio > zona[1] && posicion.z + radio < zona[3]
@@ -777,7 +818,7 @@ class EscenaTorre(val modelo: ModeloTorre) {
             if (((camara.ojo - t.centro) dot t.normal) <= 0f) continue
             val pts = t.esquinas.map { camara.proyectar(it) }
             val path = caminoDe(t, pts, camara)
-            lista += Dibujable(camara.profundidad(t.centro) + if (t.interior) 1.5f else 0f, cajaDe(pts, 2f)) { dibujarTesela(t, pts, camara, path) }
+            lista += Dibujable(camara.profundidad(t.centro) + if (t.interior) 1.5f else 0f, cajaDe(pts, 2f), alFrente(t.centro, t.normal)) { dibujarTesela(t, pts, camara, path) }
         }
         for (c in contornos) {
             if (((camara.ojo - c.centro) dot c.normal) <= 0f) continue
@@ -786,13 +827,13 @@ class EscenaTorre(val modelo: ModeloTorre) {
             for ((p0, p1) in c.tramos) {
                 val o0 = camara.proyectar(p0)
                 val o1 = camara.proyectar(p1)
-                lista += Dibujable(camara.profundidad((p0 + p1) * 0.5f) - 0.05f, cajaDe(listOf(o0, o1), 2f)) { drawLine(c.color, o0, o1, strokeWidth = 1.2f) }
+                lista += Dibujable(camara.profundidad((p0 + p1) * 0.5f) - 0.05f, cajaDe(listOf(o0, o1), 2f), alFrente(c.centro, c.normal)) { drawLine(c.color, o0, o1, strokeWidth = 1.2f) }
             }
         }
         for (c in costuras) {
             if (((camara.ojo - c.centro) dot c.normal) <= 0f) continue
             val cajaCostura = cajaDe((c.puntos + c.agujeros).map { camara.proyectar(it) }, camara.tamanoEnPantalla(c.centro, c.grosor) * 2.2f + 2f)
-            lista += Dibujable(minOf(camara.profundidad(c.centro), c.pisadas.minOfOrNull { camara.profundidad(it) } ?: Float.MAX_VALUE) - 0.07f, cajaCostura) {
+            lista += Dibujable(minOf(camara.profundidad(c.centro), c.pisadas.minOfOrNull { camara.profundidad(it) } ?: Float.MAX_VALUE) - 0.07f, cajaCostura, alFrente(c.centro, c.normal)) {
                 val ancho = camara.tamanoEnPantalla(c.centro, c.grosor)
                 val lineas = FloatArray(c.puntos.size * 2)
                 c.puntos.forEachIndexed { k, p -> val o = camara.proyectar(p); lineas[k * 2] = o.x; lineas[k * 2 + 1] = o.y }
@@ -817,7 +858,7 @@ class EscenaTorre(val modelo: ModeloTorre) {
         }
         for (a in adornos) {
             if (((camara.ojo - a.centro) dot a.normal) <= 0f) continue
-            lista += Dibujable(a.puntos.minOf { camara.profundidad(it) } - 0.08f) { a.dibujar(this, camara) }
+            lista += Dibujable(a.puntos.minOf { camara.profundidad(it) } - 0.08f, frente = alFrente(a.centro, a.normal)) { a.dibujar(this, camara) }
         }
         for (l in modelo.ambiente.luces) {
             if (!l.visible) continue
