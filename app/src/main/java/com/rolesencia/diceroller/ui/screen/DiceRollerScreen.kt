@@ -350,7 +350,8 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
         }
         viewModel.avisoFluidezVisto()
     }
-    val lugarFluidez = if ((state.torreEnPrueba?.id ?: state.modeloTorre) != null) LugarFluidez.TORRE else LugarFluidez.BANDEJA
+    val torreFluidez = state.torreEnPrueba?.id ?: state.modeloTorre
+    val lugarFluidez = LugarFluidez.de(torreFluidez)
 
     // dd-3: avisos de la tienda (textos de la ficha §3). Con la compra lista se cierra la venta y se
     // aplica lo que se estaba probando: quien compró desde el castillo queda con el castillo.
@@ -743,7 +744,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
             agitar = state.agitarHabilitado,
             onAgitar = viewModel::toggleAgitar,
             dadosFluidos = state.fluidez[lugarFluidez]?.limite,
-            fluidezEnTorre = lugarFluidez == LugarFluidez.TORRE,
+            fluidezLugar = torreFluidez?.let { nombreTorre(it) } ?: stringResource(R.string.ui_bandeja),
             onVolverAMedir = viewModel::volverAMedirFluidez,
             zurdo = state.manoIzquierda,
             onZurdo = viewModel::toggleZurdo,

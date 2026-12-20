@@ -223,8 +223,6 @@
     <string name="ui_fluidez_detalle">Se mide solo, con tus tiradas.</string>
     <string name="ui_fluidez_reiniciada">Se va a medir de nuevo con tus próximas tiradas.</string>
     <string name="ui_fluidez_volver">Volver a medir</string>
-    <string name="ui_fluidez_bandeja">bandeja</string>
-    <string name="ui_fluidez_torre">torre</string>
     <string name="ui_agitar_detalle">Sacudí el teléfono como un cubilete</string>
     <string name="ui_zurdos">Controles para zurdos</string>
     <string name="ui_zurdos_detalle">«Dados» pasa a la izquierda y «Tirada» a la derecha, al alcance del pulgar izquierdo</string>

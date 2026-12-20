@@ -40,6 +40,11 @@ class FluidezTest {
         assertEquals(20f, Fluidez.cuadrosPorSegundo(List(3 + 20) { 50f })!!, 0.01f)
     }
 
+    @Test fun `cada torre se mide aparte y las dos bandejas son un lugar`() {
+        assertEquals("bandeja", com.rolesencia.diceroller.domain.rendimiento.LugarFluidez.de(null))
+        assertEquals("castillo", com.rolesencia.diceroller.domain.rendimiento.LugarFluidez.de("castillo"))
+    }
+
     @Test fun `una sola tirada lenta no baja el limite`() {
         assertNull(tiradas(9 to 30f, 20 to 12f).limite)
     }

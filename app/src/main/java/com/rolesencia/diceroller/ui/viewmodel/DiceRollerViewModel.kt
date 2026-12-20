@@ -1013,8 +1013,8 @@ class DiceRollerViewModel(
     // --- FLUIDEZ (20/12): cuántos dados mueve fluido este teléfono, medido con las tiradas reales ---
 
     /** Bandeja o torre: se miden aparte porque la torre cuesta mucho más dibujarla. */
-    private fun lugarFluidez(s: DiceRollerUiState = _uiState.value): LugarFluidez =
-        if ((s.torreEnPrueba?.id ?: s.modeloTorre) != null) LugarFluidez.TORRE else LugarFluidez.BANDEJA
+    private fun lugarFluidez(s: DiceRollerUiState = _uiState.value): String =
+        LugarFluidez.de(s.torreEnPrueba?.id ?: s.modeloTorre)
 
     /**
      * La mesa manda el tiempo entre cuadros de la caída: solo con la cámara quieta, sin el paso a la vista de arriba,
@@ -1024,12 +1024,17 @@ class DiceRollerViewModel(
         if (rondas != 0) return
         val s = _uiState.value
         // Copias de prueba: los cuadros crudos de cada caída, para revisar la medición contra tiradas reales.
-        if (BuildConfig.PRUEBAS) Log.d(TAG, "FluidezCrudo ${lugarFluidez(s).name} ${s.pool.size} " + intervalosMs.joinToString(",") { "%.1f".format(java.util.Locale.ROOT, it) })
+        if (BuildConfig.PRUEBAS) {
+            val sitio = s.torreEnPrueba?.id ?: s.modeloTorre ?: "bandeja-${s.materialMesa.name.lowercase()}"
+            val linea = "FluidezCrudo ${lugarFluidez(s)} ${s.pool.size} $sitio " + intervalosMs.joinToString(",") { "%.1f".format(java.util.Locale.ROOT, it) }
+            Log.d(TAG, linea)
+            almacenFluidez?.anotarCaida(linea)
+        }
         val cps = Fluidez.cuadrosPorSegundo(intervalosMs) ?: return
         val lugar = lugarFluidez(s)
         val antes = s.fluidez[lugar] ?: EstadoFluidez()
         val despues = Fluidez.registrar(antes, s.pool.size, cps, DiceRollerUiState.MAX_DADOS)
-        Log.d(TAG, "Fluidez ${lugar.name}: ${s.pool.size} dados a ${"%.1f".format(cps)} cuadros/s → límite ${despues.limite ?: "sin límite"}")
+        Log.d(TAG, "Fluidez $lugar: ${s.pool.size} dados a ${"%.1f".format(cps)} cuadros/s → límite ${despues.limite ?: "sin límite"}")
         if (despues == antes) return
         _uiState.update { it.copy(fluidez = it.fluidez + (lugar to despues)) }
         almacenFluidez?.guardar(lugar, despues)

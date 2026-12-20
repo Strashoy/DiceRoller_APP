@@ -108,6 +108,11 @@ class TextosCortadosTest(private val idioma: String, private val letra: Float) {
         )
     }
 
+    // La línea de fluidez con el nombre de lugar más largo, con límite y sin límite.
+    @Test fun fluidez() = listOf(18, null).forEach { n ->
+        revisar("fluidez $n") { com.rolesencia.diceroller.ui.components.FilaFluidez(n, "Castillo de piedra") {} }
+    }
+
     @Test fun licencias() = revisar { HojaLicencias {} }
 
     @Test fun creador() = revisar { CreadorSkin(null, CatalogoSkins.POR_TIPO, 0, {}, {}) }

@@ -6,14 +6,20 @@ package com.rolesencia.diceroller.domain.rendimiento
  * No es un tope: el tope duro sigue en [TOPE] para todos. El límite medido solo sirve para avisar, una vez, al sumar
  * más dados de los que el teléfono mueve fluido. Nunca impide sumar ni tirar, ni quita dados elegidos.
  *
- * Se mide aparte para la bandeja y para la torre: en un Galaxy A12 la bandeja mueve fluido el doble de dados que una
- * torre, y con un solo número el límite subiría y bajaría según dónde se tire.
+ * Se mide aparte en cada lugar (la bandeja y cada torre; 20/12): en un Galaxy A12 la bandeja mueve fluido el doble de
+ * dados que una torre, y las torres tampoco cuestan lo mismo entre sí. Con un número compartido el límite subiría y
+ * bajaría según dónde se tire. Las dos superficies de la bandeja cuestan igual: cuentan como un solo lugar.
  *
  * Solo cuenta la **caída**: los cuadros con la cámara quieta, desde que se mueven los dados hasta que se asientan. El
  * paso de cámara a la vista de arriba, el corte al lanzar y la vuelta a la torre no entran (la mesa no los manda): ese
  * paso es lento en las torres con cualquier cantidad de dados y daría lentas falsas.
  */
-enum class LugarFluidez { BANDEJA, TORRE }
+object LugarFluidez {
+    const val BANDEJA = "bandeja"
+
+    /** El lugar de la medición: el id de la torre ("madera", "castillo", "cuero") o la bandeja. */
+    fun de(torre: String?): String = torre ?: BANDEJA
+}
 
 /**
  * @param limite cuántos dados van fluidos; null = sin límite conocido (nunca hubo dos tiradas lentas seguidas).

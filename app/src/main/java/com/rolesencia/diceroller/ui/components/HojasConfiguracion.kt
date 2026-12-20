@@ -190,7 +190,8 @@ fun HojaAjustes(
     onLicencias: () -> Unit = {},
     /** Cuántos dados van fluidos en el lugar actual (null = sin límite) y si ese lugar es una torre (20/12). */
     dadosFluidos: Int? = null,
-    fluidezEnTorre: Boolean = false,
+    /** Nombre del lugar actual, como en «Dónde se lanza». */
+    fluidezLugar: String = "",
     onVolverAMedir: () -> Unit = {}
 ) {
     val estadoHoja = rememberModalBottomSheetState(skipPartiallyExpanded = false)
@@ -238,7 +239,7 @@ fun HojaAjustes(
 
             Seccion(stringResource(R.string.ui_seccion_lanzar))
             Interruptor(stringResource(R.string.ui_agitar), stringResource(R.string.ui_agitar_detalle), agitar, onAgitar)
-            FilaFluidez(dadosFluidos, fluidezEnTorre, onVolverAMedir)
+            FilaFluidez(dadosFluidos, fluidezLugar, onVolverAMedir)
             Interruptor(stringResource(R.string.ui_zurdos), stringResource(R.string.ui_zurdos_detalle), zurdo, onZurdo)
 
             Seccion(stringResource(R.string.ui_seccion_sonido))
@@ -300,10 +301,9 @@ fun HojaAjustes(
 }
 
 @Composable
-internal fun FilaFluidez(dados: Int?, enTorre: Boolean, onVolverAMedir: () -> Unit) {
+internal fun FilaFluidez(dados: Int?, lugar: String, onVolverAMedir: () -> Unit) {
     // Línea fija (20/12, decisión de Lucas): cuántos dados mueve fluido este teléfono en el lugar actual.
-    var reiniciada by remember { mutableStateOf(false) }
-    val lugar = stringResource(if (enTorre) R.string.ui_fluidez_torre else R.string.ui_fluidez_bandeja)
+    var reiniciada by remember(lugar) { mutableStateOf(false) }
     ListItem(
         headlineContent = { Text(if (dados == null) stringResource(R.string.ui_fluidez_sin_limite, lugar) else stringResource(R.string.ui_fluidez_n, lugar, dados)) },
         // El botón va abajo y no a la derecha: a la derecha, en 320 dp con letra grande, el título quedaba en 4 renglones.

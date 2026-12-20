@@ -210,8 +210,6 @@
     <string name="ui_fluidez_detalle">Measured automatically from your rolls.</string>
     <string name="ui_fluidez_reiniciada">It will be measured again with your next rolls.</string>
     <string name="ui_fluidez_volver">Measure again</string>
-    <string name="ui_fluidez_bandeja">tray</string>
-    <string name="ui_fluidez_torre">tower</string>
     <string name="ui_agitar_detalle">Shake the phone like a dice cup</string>
     <string name="ui_zurdos">Left-handed controls</string>
     <string name="ui_zurdos_detalle">“Dice” moves to the left and “Roll” to the right, within reach of your left thumb</string>
