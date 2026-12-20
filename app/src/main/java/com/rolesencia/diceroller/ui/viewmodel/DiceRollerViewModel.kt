@@ -241,8 +241,9 @@ class DiceRollerViewModel(
     private fun editarMesa(cambio: (DiceRollerUiState) -> DiceRollerUiState) {
         if (ocupado) return
         val antes = _uiState.value.pool.size
+        val lugarAntes = lugarFluidez()
         actualizarMesa(cambio)
-        revisarAvisoFluidez(antes, _uiState.value.pool.size)
+        revisarAvisoFluidez(antes, _uiState.value.pool.size, cambioDeLugar = lugarFluidez() != lugarAntes)
     }
 
     private fun actualizarMesa(cambio: (DiceRollerUiState) -> DiceRollerUiState) {
@@ -1031,11 +1032,16 @@ class DiceRollerViewModel(
         almacenFluidez?.guardar(lugar, despues)
     }
 
-    private fun revisarAvisoFluidez(antes: Int, despues: Int) {
+    /**
+     * Avisa una vez por apertura: al sumar el dado N+1, o al pasar a un lugar donde los dados de la mesa ya superan su
+     * límite (decisión de Lucas, 20/12: si no, quien pasa de la bandeja al castillo con 30 dados no se entera).
+     */
+    private fun revisarAvisoFluidez(antes: Int, despues: Int, cambioDeLugar: Boolean = false) {
         if (avisoFluidezMostrado) return
         val s = _uiState.value
         val estado = s.fluidez[lugarFluidez(s)] ?: return
-        if (!Fluidez.cruzaLimite(estado, antes, despues)) return
+        val avisar = if (cambioDeLugar) Fluidez.superaLimite(estado, despues) else Fluidez.cruzaLimite(estado, antes, despues)
+        if (!avisar) return
         avisoFluidezMostrado = true
         _uiState.update { it.copy(avisoFluidez = estado.limite) }
     }

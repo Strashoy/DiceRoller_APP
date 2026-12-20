@@ -108,6 +108,9 @@ object Fluidez {
         return n
     }
 
+    /** Al cambiar de lugar: los dados de la mesa ya pasan el límite de ese lugar. */
+    fun superaLimite(e: EstadoFluidez, dados: Int): Boolean = e.limite != null && dados > e.limite
+
     /** Si pasar de [antes] a [despues] dados cruza el límite (para avisar al sumar el dado N+1). */
     fun cruzaLimite(e: EstadoFluidez, antes: Int, despues: Int): Boolean {
         val limite = e.limite ?: return false

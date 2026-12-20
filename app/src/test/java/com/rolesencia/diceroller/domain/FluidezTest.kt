@@ -40,6 +40,13 @@ class FluidezTest {
         assertEquals(20f, Fluidez.cuadrosPorSegundo(List(3 + 20) { 50f })!!, 0.01f)
     }
 
+    @Test fun `al cambiar de lugar avisa si la mesa ya pasa el limite de ese lugar`() {
+        val castillo = EstadoFluidez(limite = 25)
+        assertTrue(Fluidez.superaLimite(castillo, 30))
+        assertFalse(Fluidez.superaLimite(castillo, 25))
+        assertFalse(Fluidez.superaLimite(EstadoFluidez(), 30))   // sin medir: no avisa
+    }
+
     @Test fun `cada torre se mide aparte y las dos bandejas son un lugar`() {
         assertEquals("bandeja", com.rolesencia.diceroller.domain.rendimiento.LugarFluidez.de(null))
         assertEquals("castillo", com.rolesencia.diceroller.domain.rendimiento.LugarFluidez.de("castillo"))
