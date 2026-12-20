@@ -382,8 +382,11 @@ private fun GrupoTipo(
                 }
             } else {
                 IconoDado3D(muestra.tipo, muestra.rol, Modifier.size(44.dp), muestra.skin)
+                // El rótulo va centrado entre el borde izquierdo y el «+» de la esquina (pedido de Lucas, 20/12): el
+                // botón pesa a la derecha y, centrado en la tarjeta, lo rozaba. Sigue debajo de la figura.
                 Text(
                     if (tipo == TipoDado.LEGENDARIO) "dL" else tipo.etiqueta,
+                    Modifier.offset(x = -CORRIMIENTO_ROTULO),
                     color = Ivory.copy(alpha = 0.85f), fontSize = 11.sp, lineHeight = RENGLON_DADO, fontWeight = FontWeight.SemiBold
                 )
             }
@@ -401,6 +404,13 @@ private fun GrupoTipo(
  * Los círculos de la esquina de la tarjeta: la cantidad arriba (desde 2) y el «+» abajo (prueba en el A12, decisión
  * de Lucas del 20/12: todo dado avisa que tocarlo suma). Solo antes de tirar. Van fuera del recorte de la tarjeta.
  */
+/** Lado del «+» de la esquina y cuánto sobresale de la tarjeta. */
+private val LADO_MAS_ESQUINA = 24.dp
+private val SOBRESALE_MAS = 4.dp
+
+/** Medio de lo que el «+» ocupa adentro de la tarjeta: así el rótulo queda centrado en el espacio libre de su izquierda. */
+private val CORRIMIENTO_ROTULO = (LADO_MAS_ESQUINA - SOBRESALE_MAS) / 2
+
 @Composable
 private fun BoxScope.CirculosEsquina(cantidad: Int, acento: Color, habilitado: Boolean, onAgregar: () -> Unit) {
     if (cantidad >= 2) Box(
@@ -417,10 +427,10 @@ private fun BoxScope.CirculosEsquina(cantidad: Int, acento: Color, habilitado: B
     // Del tamaño del «−» (24 dp, pedido de Lucas del 20/12): por coherencia y para apretarlo. Tocarlo suma, como la
     // tarjeta; la parte que sobresale también. TalkBack ya tiene «agregar» en la tarjeta.
     CirculoSigno(
-        "+", 24.dp, 16.sp,
+        "+", LADO_MAS_ESQUINA, 16.sp,
         Modifier
             .align(Alignment.BottomEnd)
-            .offset(x = 4.dp, y = 4.dp)
+            .offset(x = SOBRESALE_MAS, y = SOBRESALE_MAS)
             .clip(CircleShape)
             .tocarOMantener(habilitado = habilitado, onToque = onAgregar, onPaso = null)
             .clearAndSetSemantics { }
