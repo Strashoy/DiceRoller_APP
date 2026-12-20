@@ -10,6 +10,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Alignment
 import com.rolesencia.diceroller.ui.components.MedidorCuadrosSuperpuesto
 import androidx.compose.material3.MaterialTheme
@@ -56,7 +58,8 @@ class MainActivity : ComponentActivity() {
                         DiceRollerScreen(viewModel)
                     }
                     // Solo en las copias de prueba, si se prende en Ajustes (20/12).
-                    MedidorCuadrosSuperpuesto(Modifier.align(Alignment.TopCenter))
+                    // A la izquierda, a la altura de la escena: no tapa los botones de arriba ni el resultado.
+                    MedidorCuadrosSuperpuesto(Modifier.align(Alignment.CenterStart).offset(y = (-90).dp))
                 }
             }
         }

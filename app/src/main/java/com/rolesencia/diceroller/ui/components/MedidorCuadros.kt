@@ -13,7 +13,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -110,10 +109,10 @@ fun MedidorCuadrosSuperpuesto(modifier: Modifier = Modifier) {
             val ahora = System.nanoTime()
             val copia = synchronized(registro) { registro.toList() }
             val ultimoSegundo = copia.filter { ahora - it.first <= 1_000_000_000L }
-            val saltos = copia.filter { it.second < QUIETA_MS }
+            val saltos = copia.filter { it.second in 0f..<QUIETA_MS }
             lectura = Lectura(
                 ultimoSegundo.size,
-                ultimoSegundo.filter { it.second < QUIETA_MS }.maxOfOrNull { it.second } ?: 0f,
+                ultimoSegundo.filter { it.second in 0f..<QUIETA_MS }.maxOfOrNull { it.second } ?: 0f,
                 saltos.takeLast(BARRAS).map { it.second }.toFloatArray()
             )
         }
@@ -121,18 +120,17 @@ fun MedidorCuadrosSuperpuesto(modifier: Modifier = Modifier) {
 
     Column(
         modifier
-            .statusBarsPadding()
-            .padding(6.dp)
+            .padding(4.dp)
             .background(Color.Black.copy(alpha = 0.62f), RoundedCornerShape(6.dp))
             .padding(6.dp)
     ) {
         Text(
-            "${lectura.cuadrosPorSegundo} cuadros/s · peor ${"%.0f".format(lectura.peorMs)} ms",
-            color = Color.White, fontSize = 11.sp, fontFamily = FontFamily.Monospace
+            "${lectura.cuadrosPorSegundo} cuadros/s\npeor ${"%.0f".format(lectura.peorMs)} ms",
+            color = Color.White, fontSize = 10.sp, lineHeight = 12.sp, fontFamily = FontFamily.Monospace
         )
-        Canvas(Modifier.padding(top = 4.dp).size(135.dp, 36.dp)) {
+        Canvas(Modifier.padding(top = 4.dp).size(90.dp, 30.dp)) {
             val alto = size.height
-            fun y(ms: Float) = alto - (ms.coerceAtMost(TOPE_MS) / TOPE_MS) * alto
+            fun y(ms: Float) = alto - (ms.coerceIn(0f, TOPE_MS) / TOPE_MS) * alto
             val ancho = size.width / BARRAS
             val inicio = BARRAS - lectura.barras.size
             lectura.barras.forEachIndexed { k, ms ->

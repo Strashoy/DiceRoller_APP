@@ -666,6 +666,25 @@ private fun encierra(cajas: List<Rect>, pantalla: Rect): Rect = cajas.reduce { a
     Rect(minOf(a.left, b.left), minOf(a.top, b.top), maxOf(a.right, b.right), maxOf(a.bottom, b.bottom))
 }.intersect(pantalla)
 
+/** Junta los rectángulos que se tocan, hasta que ninguno toque a otro. */
+private fun agrupar(cajas: List<Rect>): List<Rect> {
+    val grupos = cajas.toMutableList()
+    var junto = true
+    while (junto) {
+        junto = false
+        loop@ for (i in grupos.indices) for (j in i + 1 until grupos.size) {
+            if (grupos[i].overlaps(grupos[j])) {
+                val a = grupos[i]; val b = grupos[j]
+                grupos[i] = Rect(minOf(a.left, b.left), minOf(a.top, b.top), maxOf(a.right, b.right), maxOf(a.bottom, b.bottom))
+                grupos.removeAt(j)
+                junto = true
+                break@loop
+            }
+        }
+    }
+    return grupos
+}
+
 /**
  * Los dados sobre la torre ya pintada en la capa del fondo (19/12). Se repinta solo lo que cambia, siempre desde cero
  * dentro de un rectángulo (nada se pinta dos veces encima de sí mismo: el vidrio y las juntas son semitransparentes).
@@ -673,8 +692,9 @@ private fun encierra(cajas: List<Rect>, pantalla: Rect): Rect = cajas.reduce { a
  *    fondo, el piso, el interior de la torre y esos dados, y encima la capa del frente (pared delantera con sus
  *    ventanas, vidrio, marcos). Así el frente, lo más caro de dibujar por los huecos de las ventanas, no se rearma en
  *    cada cuadro: en un Galaxy A12 se pasaba de 50 a 15 cuadros/s cuando un dado pasaba detrás de una ventana.
- * 2. Dados afuera de la torre: en el rectángulo que los encierra con sus sombras se repinta todo (piso, sombras,
- *    piezas y todos los dados que caen ahí), en el mismo orden de profundidad que [dibujarConTorre].
+ * 2. Dados afuera de la torre: en cada grupo de dados cercanos, en el rectángulo que los encierra con sus sombras se
+ *    repinta todo (piso, sombras, piezas y los dados que caen ahí), en el mismo orden de profundidad que
+ *    [dibujarConTorre].
  * Rectángulos y no un recorte con forma: con forma, la GPU arma una máscara para cada figura (100-180 ms en el A12).
  */
 private fun DrawScope.dibujarDadosSobreTorre(
@@ -717,13 +737,21 @@ private fun DrawScope.dibujarDadosSobreTorre(
         }
         val fuera = visibles.filter { it !in dentro }
         if (fuera.isNotEmpty()) {
-            val conSombra = if (PerfilDibujo.sinSombras) emptyList() else fuera.filter { !it.third }.map { it.first }
-            val caja = encierra(fuera.map { it.second } + conSombra.map { pintor.cajaSombra(camara, it) }, pantalla)
-            if (caja.width > 0f && caja.height > 0f) clipRect(caja.left, caja.top, caja.right, caja.bottom) {
+            val sinSombra = PerfilDibujo.sinSombras
+            // Un rectángulo por grupo de dados cercanos (20/12), no uno solo que los encierre a todos: con un dado
+            // todavía entrando por arriba y otro ya en la bandeja, el rectángulo único cubría la torre entera y se
+            // repintaba toda (140 ms por cuadro en el A12). Los grupos se juntan hasta no tocarse entre sí.
+            // El dado y su sombra van en rectángulos aparte: la de un dado en el aire cae lejos de él.
+            val grupos = agrupar(fuera.flatMap { (d, caja, adentro) ->
+                if (sinSombra || adentro) listOf(caja) else listOf(caja, pintor.cajaSombra(camara, d))
+            }.map { it.intersect(pantalla) }.filter { it.width > 0f && it.height > 0f })
+            for (caja in grupos) clipRect(caja.left, caja.top, caja.right, caja.bottom) {
                 escena.dibujarFondoYPiso(this, camara, fondoLiso, solo = listOf(caja))
-                conSombra.forEach { pintor.dibujarSombra(this, camara, it) }
+                if (!sinSombra) fuera.forEach { (d, _, adentro) ->
+                    if (!adentro && caja.overlaps(pintor.cajaSombra(camara, d))) pintor.dibujarSombra(this, camara, d)
+                }
                 val lista = escena.dibujables(camara).filter { p -> p.caja == null || caja.overlaps(p.caja) } +
-                    visibles.map { dibujable(it.first) }
+                    visibles.filter { it.second.overlaps(caja) }.map { dibujable(it.first) }
                 lista.sortedByDescending { it.profundidad }.forEach { it.dibujar(this) }
             }
         }
