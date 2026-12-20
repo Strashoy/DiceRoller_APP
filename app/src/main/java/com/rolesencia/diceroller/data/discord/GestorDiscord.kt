@@ -1,6 +1,7 @@
 package com.rolesencia.diceroller.data.discord
 
 import android.content.Context
+import com.rolesencia.diceroller.BuildConfig
 import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -59,6 +60,11 @@ class GestorDiscord(private val context: Context) : AlmacenCola {
             archivoFoto(instante).writeBytes(jpeg)
             // Copia de la última tarjeta enviada: sirve para verla o compartirla después.
             File(carpetaFotos, ULTIMA_FOTO).writeBytes(jpeg)
+            // Solo en las copias de prueba: otra copia donde adb la puede leer, para comparar el GIF entre teléfonos.
+            if (BuildConfig.PRUEBAS) context.getExternalFilesDir("imagenes-discord")?.let { carpeta ->
+                val esGif = jpeg.size > 3 && jpeg[0] == 'G'.code.toByte() && jpeg[1] == 'I'.code.toByte() && jpeg[2] == 'F'.code.toByte()
+                File(carpeta, "$instante.${if (esGif) "gif" else "jpg"}").writeBytes(jpeg)
+            }
         }.isSuccess
     }
 

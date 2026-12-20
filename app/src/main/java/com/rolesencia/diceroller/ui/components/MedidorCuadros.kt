@@ -80,7 +80,7 @@ private tailrec fun Context.actividad(): Activity? = when (this) {
 @Composable
 fun MedidorCuadrosSuperpuesto(modifier: Modifier = Modifier) {
     val contexto = LocalContext.current
-    LaunchedEffect(Unit) { MedidorCuadros.cargar(contexto) }
+    LaunchedEffect(Unit) { MedidorCuadros.cargar(contexto); GifPrueba.cargar(contexto) }
     if (!BuildConfig.PRUEBAS || !MedidorCuadros.activo || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
     val ventana: Window = contexto.actividad()?.window ?: return
 

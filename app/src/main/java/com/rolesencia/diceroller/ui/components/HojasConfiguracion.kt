@@ -205,6 +205,9 @@ fun HojaAjustes(
                 Interruptor("Medidor de cuadros", "Cuadros por segundo y lo que tarda cada cuadro, arriba de todo", MedidorCuadros.activo) {
                     MedidorCuadros.alternar(contextoMedidor)
                 }
+                Interruptor("Guardar GIF de prueba", "Cada tirada arma el GIF como para Discord, sin publicar, en una carpeta que adb puede leer", GifPrueba.activo) {
+                    GifPrueba.alternar(contextoMedidor)
+                }
             }
 
             Seccion(stringResource(R.string.ui_discord))

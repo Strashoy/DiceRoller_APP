@@ -1,5 +1,6 @@
 package com.rolesencia.diceroller.ui.viewmodel
 
+import com.rolesencia.diceroller.ui.components.GifPrueba
 import com.rolesencia.diceroller.domain.historial.PistaGuardar
 import com.rolesencia.diceroller.ui.texto.notacion
 import com.rolesencia.pro.facturacion.GestorCompraPro
@@ -746,7 +747,8 @@ class DiceRollerViewModel(
     /** Publica la tirada recién terminada, salvo que sea oculta o con los números elegidos a mano. */
     private fun publicarEnDiscord() {
         val s = _uiState.value
-        if (!s.discord.activo) return
+        val gifPrueba = GifPrueba.enUso
+        if (!s.discord.activo && !gifPrueba) return
         val entrada = s.historial.firstOrNull() ?: return
         val motivo = when {
             ocultaEnCurso -> MotivoNoPublicada.OCULTA
@@ -770,7 +772,7 @@ class DiceRollerViewModel(
             // Opción D (29/11): la tirada de prueba sale sellada; lo que se comparte hace de vidriera.
             probando = s.skinEnPrueba?.nombre ?: s.torreEnPrueba?.let { ModelosTorre.nombre(it.id) }
         )
-        if (!s.discord.conFoto) {
+        if (!s.discord.conFoto && !gifPrueba) {
             publicador.publicar(mensaje)
             return
         }
@@ -790,7 +792,7 @@ class DiceRollerViewModel(
     }
 
     /** Si la imagen de Discord de una tirada de este [nivel] va animada, según lo elegido en Ajustes. */
-    private fun animadaPara(nivel: NivelResultado): Boolean = when (_uiState.value.discord.animacion) {
+    private fun animadaPara(nivel: NivelResultado): Boolean = if (GifPrueba.enUso) true else when (_uiState.value.discord.animacion) {
         AnimacionDiscord.SIEMPRE -> true
         AnimacionDiscord.CRITICOS -> nivel == NivelResultado.EXITO_CRITICO || nivel == NivelResultado.FALLO_CRITICO
         AnimacionDiscord.NUNCA -> false
@@ -804,7 +806,8 @@ class DiceRollerViewModel(
      */
     private fun anticipoDiscord(sesion: SesionResultadoPredeterminado): AnticipoDiscord? {
         val s = _uiState.value
-        if (!s.discord.activo || !s.discord.conFoto || ocultaEnCurso) return null
+        if (!GifPrueba.enUso && (!s.discord.activo || !s.discord.conFoto)) return null
+        if (ocultaEnCurso) return null
         if (ModoDecision.valoresElegidos(s.modo, s.elegirValores, BuildConfig.DEBUG)) return null
         val ronda = sesion.resultados()
         val siguienteId = (ronda.maxOfOrNull { it.dado.id } ?: -1) + 1
@@ -822,7 +825,8 @@ class DiceRollerViewModel(
         mensajeEnEspera = null
         viewModelScope.launch {
             val guardada = imagen != null && gestorDiscord.guardarImagen(clave, imagen)
-            publicador.publicar(mensaje, conImagen = guardada, animada = guardada && animado)
+            // GIF de prueba sin Discord configurado: queda guardado y no se publica.
+            if (_uiState.value.discord.activo) publicador.publicar(mensaje, conImagen = guardada, animada = guardada && animado)
             _uiState.update { if (it.fotoPedida == clave) it.copy(fotoPedida = null) else it }
         }
     }
@@ -833,7 +837,7 @@ class DiceRollerViewModel(
         plazoFoto = null
         val mensaje = mensajeEnEspera
         mensajeEnEspera = null
-        if (mensaje != null && publicar) publicador.publicar(mensaje)
+        if (mensaje != null && publicar && _uiState.value.discord.activo) publicador.publicar(mensaje)
         _uiState.update { if (it.fotoPedida != null) it.copy(fotoPedida = null) else it }
     }
 
@@ -940,7 +944,7 @@ class DiceRollerViewModel(
         )
         else GeneradorLanzamiento.impulsos(dados, mesa, gesto, Random(semilla))
         val simulacion = SimulacionTirada(dados, impulsos, obstaculos, mesa, semilla, escenario = torre?.escenarioFisico())
-        when (ModoDecision.efectivo(s.modo, s.discord.activo, BuildConfig.DEBUG)) {
+        when (ModoDecision.efectivo(s.modo, s.discord.activo || GifPrueba.enUso, BuildConfig.DEBUG)) {
             // Modo 1: la sesión arranca ya; la mesa la avanza en vivo cuadro a cuadro.
             ModoDecision.FISICA_REAL -> {
                 val sesion = SesionFisicaReal(simulacion)
