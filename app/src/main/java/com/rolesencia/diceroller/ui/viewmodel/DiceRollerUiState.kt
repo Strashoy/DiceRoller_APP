@@ -103,6 +103,10 @@ data class DiceRollerUiState(
     val tienda: EstadoTienda = EstadoTienda(),
     /** Aviso de la tienda para mostrar una vez (compra lista, pago pendiente, error, restaurar). */
     val avisoTienda: AvisoTienda? = null,
+    /** Cuántos dados van fluidos en este teléfono, en la bandeja y en la torre (medido con las tiradas, 20/12). */
+    val fluidez: Map<com.rolesencia.diceroller.domain.rendimiento.LugarFluidez, com.rolesencia.diceroller.domain.rendimiento.EstadoFluidez> = emptyMap(),
+    /** Aviso pendiente al sumar el dado N+1: el N. Sale una vez por apertura de la app. */
+    val avisoFluidez: Int? = null,
     /** La última tirada fue "Probar en una tirada" con esta skin (para ofrecer Pro junto al resultado). */
     val skinEnPrueba: SkinDado? = null,
     /**

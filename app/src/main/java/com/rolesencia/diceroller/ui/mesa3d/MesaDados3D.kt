@@ -118,6 +118,11 @@ fun MesaDados3D(
     /** Mantener apretado un dado de la mesa (sin tirada en curso): se lo quiere quitar. */
     onMantenerDado: (Int) -> Unit = {},
     /**
+     * Al terminar una tirada no salteada: el tiempo entre cuadros (ms) de la caída, solo con la cámara quieta. No
+     * entran el paso a la vista de arriba, el corte al lanzar ni la vuelta a la torre (20/12, ver `Fluidez`).
+     */
+    onFluidez: (List<Float>) -> Unit = {},
+    /**
      * Pedido de "foto" del resultado: cuando no es null, la mesa entrega por [onFoto] una imagen de
      * los dados tal como quedaron, apenas la cámara termina de bajar a la toma cenital. El valor
      * identifica la tirada (cambia en cada pedido).
@@ -132,6 +137,7 @@ fun MesaDados3D(
     val escena = remember(modelo) { modelo?.let { EscenaTorre(it) } }
     val cuadro by rememberUpdatedState(onCuadro)
     val terminada by rememberUpdatedState(onSesionTerminada)
+    val medirFluidez by rememberUpdatedState(onFluidez)
     val contexto = LocalContext.current
     // El acento del ambiente resalta los dados que deciden la tirada; leer el ambiente hace que la
     // mesa se vuelva a pintar si cambian los colores "Por tipo".
@@ -284,8 +290,14 @@ fun MesaDados3D(
         var anterior = withFrameNanos { it }
         var enCurso: Deferred<FrameMesa>? = null
         var terminadaYa = actual.terminada
+        // Fluidez (20/12): solo los cuadros con la cámara quieta. Una cámara animándose (en la bandeja vuelve a la
+        // vista general al lanzar) es más cara que la caída y daría lentas falsas.
+        val intervalosCaida = ArrayList<Float>()
+        var salteada = false
         while (isActive && !(terminadaYa && enCurso == null)) {
             val ahora = withFrameNanos { it }
+            if (saltar) salteada = true
+            else if (vistaResultado.value == 0f && !vistaResultado.isRunning) intervalosCaida += (ahora - anterior) / 1e6f
             val calculado = enCurso?.await()
             enCurso = null
             terminadaYa = actual.terminada
@@ -312,6 +324,7 @@ fun MesaDados3D(
         if (isActive) {
             idsResultado = dibujo.map { it.dado.id }.toSet()
             verGeneral = false
+            if (!salteada) medirFluidez(intervalosCaida.toList())
             terminada(actual)
         }
     }

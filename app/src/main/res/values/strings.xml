@@ -213,6 +213,18 @@
     <string name="ui_material_madera">Madera</string>
     <string name="ui_seccion_lanzar">Lanzar</string>
     <string name="ui_agitar">Agitar para lanzar</string>
+    <!-- Fluidez (20/12): cuántos dados van fluidos en este teléfono, medido con las tiradas. %1$s = bandeja o torre. -->
+    <plurals name="ui_fluidez_aviso">
+        <item quantity="one">Tu teléfono va fluido con hasta %1$d dado. Podés seguir, pero puede ir más lento.</item>
+        <item quantity="other">Tu teléfono va fluido con hasta %1$d dados. Podés seguir, pero puede ir más lento.</item>
+    </plurals>
+    <string name="ui_fluidez_n">Dados fluidos en este teléfono (%1$s): %2$d</string>
+    <string name="ui_fluidez_sin_limite">Dados fluidos en este teléfono (%1$s): sin límite</string>
+    <string name="ui_fluidez_detalle">Se mide solo, con tus tiradas.</string>
+    <string name="ui_fluidez_reiniciada">Se va a medir de nuevo con tus próximas tiradas.</string>
+    <string name="ui_fluidez_volver">Volver a medir</string>
+    <string name="ui_fluidez_bandeja">bandeja</string>
+    <string name="ui_fluidez_torre">torre</string>
     <string name="ui_agitar_detalle">Sacudí el teléfono como un cubilete</string>
     <string name="ui_zurdos">Controles para zurdos</string>
     <string name="ui_zurdos_detalle">«Dados» pasa a la izquierda y «Tirada» a la derecha, al alcance del pulgar izquierdo</string>

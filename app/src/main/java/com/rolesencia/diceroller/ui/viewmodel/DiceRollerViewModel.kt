@@ -1,5 +1,9 @@
 package com.rolesencia.diceroller.ui.viewmodel
 
+import com.rolesencia.diceroller.data.rendimiento.AlmacenFluidez
+import com.rolesencia.diceroller.domain.rendimiento.EstadoFluidez
+import com.rolesencia.diceroller.domain.rendimiento.Fluidez
+import com.rolesencia.diceroller.domain.rendimiento.LugarFluidez
 import com.rolesencia.diceroller.ui.components.GifPrueba
 import com.rolesencia.diceroller.domain.historial.PistaGuardar
 import com.rolesencia.diceroller.ui.texto.notacion
@@ -93,8 +97,13 @@ class DiceRollerViewModel(
     /** dd-3: la compra única `pro_unlock` (kit Pro). null en pruebas sin Google Play. */
     private val tienda: GestorCompraPro? = null,
     /** Sorteo de los números en el modo predeterminado (cuando no se eligen a mano). */
-    private val sorteo: FuenteResultados = LanzadorAleatorio()
+    private val sorteo: FuenteResultados = LanzadorAleatorio(),
+    /** Cuántos dados van fluidos en este teléfono (20/12). null en pruebas: se mide igual, sin guardar. */
+    private val almacenFluidez: AlmacenFluidez? = null
 ) : ViewModel() {
+
+    /** El aviso de fluidez sale una vez por apertura de la app (decisión de Lucas, 20/12). */
+    private var avisoFluidezMostrado = false
 
     private val _uiState = MutableStateFlow(DiceRollerUiState())
     val uiState: StateFlow<DiceRollerUiState> = _uiState.asStateFlow()
@@ -127,6 +136,7 @@ class DiceRollerViewModel(
     private var plazoFoto: Job? = null
 
     init {
+        almacenFluidez?.let { a -> _uiState.update { it.copy(fluidez = a.leer()) } }
         viewModelScope.launch {
             val prefs = gestorPreferencias.preferenciasFlow.first()
             val sistema = CatalogoSistemas.porId(prefs.sistemaId)
@@ -232,6 +242,12 @@ class DiceRollerViewModel(
      */
     private fun editarMesa(cambio: (DiceRollerUiState) -> DiceRollerUiState) {
         if (ocupado) return
+        val antes = _uiState.value.pool.size
+        actualizarMesa(cambio)
+        revisarAvisoFluidez(antes, _uiState.value.pool.size)
+    }
+
+    private fun actualizarMesa(cambio: (DiceRollerUiState) -> DiceRollerUiState) {
         _uiState.update { anterior ->
             val cambiado = cambio(anterior)
             val pro = cambiado.estadoPro
@@ -994,6 +1010,49 @@ class DiceRollerViewModel(
         }
     }
 
+    // --- FLUIDEZ (20/12): cuántos dados mueve fluido este teléfono, medido con las tiradas reales ---
+
+    /** Bandeja o torre: se miden aparte porque la torre cuesta mucho más dibujarla. */
+    private fun lugarFluidez(s: DiceRollerUiState = _uiState.value): LugarFluidez =
+        if ((s.torreEnPrueba?.id ?: s.modeloTorre) != null) LugarFluidez.TORRE else LugarFluidez.BANDEJA
+
+    /**
+     * La mesa manda el tiempo entre cuadros de la caída: solo con la cámara quieta, sin el paso a la vista de arriba,
+     * el corte al lanzar ni la vuelta a la torre. Se mide solo la primera ronda (las explosiones relanzan menos dados).
+     */
+    fun onFluidez(intervalosMs: List<Float>) {
+        if (rondas != 0) return
+        val s = _uiState.value
+        // Copias de prueba: los cuadros crudos de cada caída, para revisar la medición contra tiradas reales.
+        if (BuildConfig.PRUEBAS) Log.d(TAG, "FluidezCrudo ${lugarFluidez(s).name} ${s.pool.size} " + intervalosMs.joinToString(",") { "%.1f".format(java.util.Locale.ROOT, it) })
+        val cps = Fluidez.cuadrosPorSegundo(intervalosMs) ?: return
+        val lugar = lugarFluidez(s)
+        val antes = s.fluidez[lugar] ?: EstadoFluidez()
+        val despues = Fluidez.registrar(antes, s.pool.size, cps, DiceRollerUiState.MAX_DADOS)
+        Log.d(TAG, "Fluidez ${lugar.name}: ${s.pool.size} dados a ${"%.1f".format(cps)} cuadros/s → límite ${despues.limite ?: "sin límite"}")
+        if (despues == antes) return
+        _uiState.update { it.copy(fluidez = it.fluidez + (lugar to despues)) }
+        almacenFluidez?.guardar(lugar, despues)
+    }
+
+    private fun revisarAvisoFluidez(antes: Int, despues: Int) {
+        if (avisoFluidezMostrado) return
+        val s = _uiState.value
+        val estado = s.fluidez[lugarFluidez(s)] ?: return
+        if (!Fluidez.cruzaLimite(estado, antes, despues)) return
+        avisoFluidezMostrado = true
+        _uiState.update { it.copy(avisoFluidez = estado.limite) }
+    }
+
+    fun avisoFluidezVisto() = _uiState.update { it.copy(avisoFluidez = null) }
+
+    /** «Volver a medir» en Ajustes: borra lo medido en el lugar actual; se mide de nuevo con las próximas tiradas. */
+    fun volverAMedirFluidez() {
+        val lugar = lugarFluidez()
+        _uiState.update { it.copy(fluidez = it.fluidez + (lugar to EstadoFluidez())) }
+        almacenFluidez?.guardar(lugar, EstadoFluidez())
+    }
+
     /** La mesa avisa que la sesión terminó: o se relanzan explosiones o se evalúa. */
     fun onSesionTerminada(sesion: SesionTirada) {
         val s = _uiState.value
@@ -1073,7 +1132,7 @@ class DiceRollerViewModelFactory(private val context: Context) : ViewModelProvid
             val discord = ServicioDiscord.obtener(app)
             return DiceRollerViewModel(
                 GestorSonido(app), GestorHaptico(app), GestorPreferencias(app), discord.gestor, discord.publicador,
-                traductorDe(app), GestorCompraPro(app, PRODUCTO_PRO)
+                traductorDe(app), GestorCompraPro(app, PRODUCTO_PRO), almacenFluidez = AlmacenFluidez(app)
             ) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")

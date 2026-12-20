@@ -1,5 +1,9 @@
 package com.rolesencia.diceroller.ui.components
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import com.rolesencia.diceroller.ui.theme.LocalAcento
 import com.rolesencia.diceroller.BuildConfig
@@ -183,7 +187,11 @@ fun HojaAjustes(
     proSimulado: Boolean? = null,
     onSimularPro: () -> Unit = {},
     /** "Licencias y créditos": los avisos que piden las licencias de los sistemas (29/11). */
-    onLicencias: () -> Unit = {}
+    onLicencias: () -> Unit = {},
+    /** Cuántos dados van fluidos en el lugar actual (null = sin límite) y si ese lugar es una torre (20/12). */
+    dadosFluidos: Int? = null,
+    fluidezEnTorre: Boolean = false,
+    onVolverAMedir: () -> Unit = {}
 ) {
     val estadoHoja = rememberModalBottomSheetState(skipPartiallyExpanded = false)
     val alcance = rememberCoroutineScope()
@@ -230,6 +238,7 @@ fun HojaAjustes(
 
             Seccion(stringResource(R.string.ui_seccion_lanzar))
             Interruptor(stringResource(R.string.ui_agitar), stringResource(R.string.ui_agitar_detalle), agitar, onAgitar)
+            FilaFluidez(dadosFluidos, fluidezEnTorre, onVolverAMedir)
             Interruptor(stringResource(R.string.ui_zurdos), stringResource(R.string.ui_zurdos_detalle), zurdo, onZurdo)
 
             Seccion(stringResource(R.string.ui_seccion_sonido))
@@ -288,6 +297,27 @@ fun HojaAjustes(
             }
         }
     }
+}
+
+@Composable
+internal fun FilaFluidez(dados: Int?, enTorre: Boolean, onVolverAMedir: () -> Unit) {
+    // Línea fija (20/12, decisión de Lucas): cuántos dados mueve fluido este teléfono en el lugar actual.
+    var reiniciada by remember { mutableStateOf(false) }
+    val lugar = stringResource(if (enTorre) R.string.ui_fluidez_torre else R.string.ui_fluidez_bandeja)
+    ListItem(
+        headlineContent = { Text(if (dados == null) stringResource(R.string.ui_fluidez_sin_limite, lugar) else stringResource(R.string.ui_fluidez_n, lugar, dados)) },
+        // El botón va abajo y no a la derecha: a la derecha, en 320 dp con letra grande, el título quedaba en 4 renglones.
+        supportingContent = {
+            Column {
+                Text(stringResource(if (reiniciada) R.string.ui_fluidez_reiniciada else R.string.ui_fluidez_detalle), fontSize = 12.sp)
+                TextButton(onClick = { onVolverAMedir(); reiniciada = true }, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp)) {
+                    Text(stringResource(R.string.ui_fluidez_volver))
+                }
+            }
+        },
+        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        modifier = Modifier.fillMaxWidth()
+    )
 }
 
 @Composable

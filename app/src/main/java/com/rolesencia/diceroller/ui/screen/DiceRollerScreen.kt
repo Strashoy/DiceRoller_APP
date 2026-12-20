@@ -1,5 +1,6 @@
 package com.rolesencia.diceroller.ui.screen
 
+import com.rolesencia.diceroller.domain.rendimiento.LugarFluidez
 import com.rolesencia.pro.ui.EstiloPro
 import com.rolesencia.pro.ui.LocalEstiloPro
 import androidx.compose.runtime.CompositionLocalProvider
@@ -339,6 +340,18 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
     // Un aviso con "Deshacer" no puede quedar tocable en medio de un rodaje: el toque se perdería.
     LaunchedEffect(ocupado) { if (ocupado) avisos.currentSnackbarData?.dismiss() }
 
+    // Fluidez (20/12): al sumar el dado N+1, una vez por apertura de la app. Solo avisa: no quita ni frena nada.
+    LaunchedEffect(state.avisoFluidez) {
+        val n = state.avisoFluidez ?: return@LaunchedEffect
+        // En otro alcance: marcarlo visto cambia la clave de este efecto y cancelaría el aviso a medio mostrar.
+        alcance.launch {
+            avisos.currentSnackbarData?.dismiss()
+            avisos.showSnackbar(contextoTextos.resources.getQuantityString(R.plurals.ui_fluidez_aviso, n, n), duration = SnackbarDuration.Long)
+        }
+        viewModel.avisoFluidezVisto()
+    }
+    val lugarFluidez = if ((state.torreEnPrueba?.id ?: state.modeloTorre) != null) LugarFluidez.TORRE else LugarFluidez.BANDEJA
+
     // dd-3: avisos de la tienda (textos de la ficha §3). Con la compra lista se cierra la venta y se
     // aplica lo que se estaba probando: quien compró desde el castillo queda con el castillo.
     LaunchedEffect(state.avisoTienda) {
@@ -399,6 +412,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
             puedeLanzar = !ocupado && objetivoPro == null && state.pool.isNotEmpty(),
             onCuadro = viewModel::onCuadro,
             onSesionTerminada = viewModel::onSesionTerminada,
+            onFluidez = viewModel::onFluidez,
             onGesto = viewModel::lanzar,
             onProporcion = viewModel::actualizarProporcionMesa,
             onAlturaEntrada = viewModel::actualizarAlturaEntrada,
@@ -728,6 +742,9 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
             onVoz = viewModel::toggleVoz,
             agitar = state.agitarHabilitado,
             onAgitar = viewModel::toggleAgitar,
+            dadosFluidos = state.fluidez[lugarFluidez]?.limite,
+            fluidezEnTorre = lugarFluidez == LugarFluidez.TORRE,
+            onVolverAMedir = viewModel::volverAMedirFluidez,
             zurdo = state.manoIzquierda,
             onZurdo = viewModel::toggleZurdo,
             discord = state.discord,
