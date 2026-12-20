@@ -151,9 +151,7 @@ class PintorDados(private val simbolos: SimbolosLegendarios? = null) {
             }
         }
 
-        val k = Sombreado.escalaLuz(poli.caras.map { q.rotar(it.normal) }.filterIndexed { i, n ->
-            ((camara.ojo - (dado.posicion + q.rotar(poli.caras[i].centro))) dot n) > 0f
-        })
+        val k = Sombreado.ESCALA_LUZ
         poli.caras.forEachIndexed { i, cara ->
             val normal = q.rotar(cara.normal)
             val centro = dado.posicion + q.rotar(cara.centro)

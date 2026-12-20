@@ -138,7 +138,7 @@ class PintorV2(private val simbolos: SimbolosLegendarios?) {
             }
         }
 
-        val kLuz = Sombreado.escalaLuz(visibles.map { normalesMundo[it] })
+        val kLuz = Sombreado.ESCALA_LUZ
         for (i in visibles) {
             val normal = normalesMundo[i]
             val centro = centrosMundo[i]

@@ -18,21 +18,20 @@ import kotlin.math.pow
  */
 internal object Sombreado {
     /**
-     * Luz difusa, 0..1. [k] es la escala del dado (ver [escalaLuz]): lleva su cara más iluminada al 100 %.
+     * Luz difusa, 0..1. [k] es la escala de la luz (ver [ESCALA_LUZ]).
      */
     fun difusa(normal: Vec3, k: Float = 1f): Float = min(1f, max(0f, normal dot LUZ) * k)
 
     fun luz(normal: Vec3, k: Float = 1f): Float = 0.42f + 0.58f * difusa(normal, k)
 
     /**
-     * Cada dado tiene al menos una cara que recibe la luz de lleno (decisión de Lucas, 04/12): la escala
-     * divide por la luz de la cara visible más iluminada, así esa queda al 100 % y las demás bajan en
-     * proporción (conservan el volumen). Entre 1 y 3, para no inventar luz en una cara casi de espaldas.
+     * Escala de la luz, la misma para todos los dados y todas las vistas (19/12, decisión de Lucas): la cara de
+     * arriba de un dado apoyado queda al 100 % y las demás siguen la luz real (una lateral que mira a la luz
+     * también llega al 100 %). Reemplaza la escala por dado del 04/12, que llevaba al 100 % la cara más iluminada
+     * entre las que se veían: dependía de la cámara, así que la cara de arriba cambiaba de un dado a otro en la
+     * vista general y se aclaraba al pasar a la toma de arriba.
      */
-    fun escalaLuz(normalesVisibles: List<Vec3>): Float {
-        val maxima = normalesVisibles.maxOfOrNull { max(0f, it dot LUZ) } ?: return 1f
-        return (1f / maxima.coerceAtLeast(1e-3f)).coerceIn(1f, 3f)
-    }
+    val ESCALA_LUZ: Float = 1f / LUZ.y
 
     /** Reflejo especular (Blinn-Phong) visto desde [vista]; [potencia] más alta = reflejo más chico. */
     fun reflejo(normal: Vec3, vista: Vec3, potencia: Int, plana: Float): Float =
