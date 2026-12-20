@@ -54,7 +54,18 @@ data class EscenarioFisico(
     /** Hacia dónde sale un dado de la torre (para el "golpecito"). */
     val direccionSalida: Vec3 = Vec3(0f, 0f, 1f),
     /** Rectángulo (x0, z0, x1, z1) de bandeja libre donde se pueden relanzar dados montados. */
-    val zonaBandeja: FloatArray? = null
+    val zonaBandeja: FloatArray? = null,
+    /**
+     * Inclinación simulada de la bandeja (radianes, 20/12): fuera de la torre la gravedad se inclina hacia
+     * [direccionSalida], como si la bandeja bajara hacia adelante. El piso se sigue dibujando plano; con poca
+     * inclinación solo se nota en que los dados llegan más lejos. 0 = bandeja horizontal.
+     */
+    val inclinacion: Float = 0f,
+    /**
+     * Abanico a la salida (cm/s, 20/12): cada dado que sale de la torre recibe esta velocidad de costado, como
+     * máximo, repartida para que los dados se abran en abanico en vez de salir todos por el mismo lugar. 0 = nada.
+     */
+    val abanico: Float = 0f
 ) {
     fun enLaBoca(p: Vec3): Boolean =
         p.x > zonaBoca[0] && p.x < zonaBoca[2] && p.z > zonaBoca[1] && p.z < zonaBoca[3]

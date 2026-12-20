@@ -149,13 +149,16 @@ class ModeloTorre(
      */
     val perimetro: List<Vec3> = emptyList()
 ) {
-    fun escenarioFisico() = EscenarioFisico(
+    /** [reparto]: cómo se abren los dados en la bandeja al salir (ver [RepartoBandeja]). */
+    fun escenarioFisico(reparto: Reparto = Reparto.NINGUNO) = EscenarioFisico(
         piezas = piezas.filter { it.colisiona }.map { it.pieza },
         altoTecho = altoTecho,
         zonaTorre = zonaTorre,
         puntoRescate = puntoRescate,
         zonaBoca = zonaBoca,
-        zonaBandeja = zonaBandeja
+        zonaBandeja = zonaBandeja,
+        inclinacion = Math.toRadians(reparto.inclinacionGrados.toDouble()).toFloat(),
+        abanico = reparto.abanico
     )
 }
 

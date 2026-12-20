@@ -71,6 +71,7 @@ import com.rolesencia.diceroller.tirada.SesionTirada
 import com.rolesencia.diceroller.tirada.SimulacionTirada
 import com.rolesencia.diceroller.tirada.fisicareal.SesionFisicaReal
 import com.rolesencia.diceroller.tirada.torre.ModelosTorre
+import com.rolesencia.diceroller.tirada.torre.RepartoBandeja
 import com.rolesencia.diceroller.tirada.predeterminada.PreSimulador
 import com.rolesencia.diceroller.tirada.predeterminada.SesionResultadoPredeterminado
 import kotlinx.coroutines.Dispatchers
@@ -951,7 +952,9 @@ class DiceRollerViewModel(
             dados, torre, Random(semilla), alturasEntrada[torre.id] ?: torre.alturaCaida
         )
         else GeneradorLanzamiento.impulsos(dados, mesa, gesto, Random(semilla))
-        val simulacion = SimulacionTirada(dados, impulsos, obstaculos, mesa, semilla, escenario = torre?.escenarioFisico())
+        // Reparto en la bandeja (20/12): con muchos dados salen en abanico y la bandeja se inclina un poco.
+        val escenario = torre?.escenarioFisico(RepartoBandeja.para(torre.id, dados.size))
+        val simulacion = SimulacionTirada(dados, impulsos, obstaculos, mesa, semilla, escenario = escenario)
         when (ModoDecision.efectivo(s.modo, s.discord.activo || GifPrueba.enUso, BuildConfig.DEBUG)) {
             // Modo 1: la sesión arranca ya; la mesa la avanza en vivo cuadro a cuadro.
             ModoDecision.FISICA_REAL -> {

@@ -15,8 +15,10 @@ import com.rolesencia.diceroller.fisica.Superficie
 import com.rolesencia.diceroller.fisica.TipoEvento
 import com.rolesencia.diceroller.fisica.Vec3
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
 
@@ -80,6 +82,8 @@ internal class Cuerpo(
     var promedioW = 0f
     /** Normal (promediada por el peso que carga cada contacto) de lo que sostiene al dado. */
     var normalApoyo = Vec3.ARRIBA
+    /** Ya salió de la torre (y recibió su parte del abanico). */
+    var salioDeTorre = false
     val verticesMundo = Array(poli.vertices.size) { Vec3.CERO }
 
     /** Ejes de caras y direcciones de arista ya girados, para el SAT: se recalculan solo si cambia [rot]. */
@@ -249,6 +253,8 @@ class MotorFisicoPropio(
     }
     private var escenario: EscenarioFisico? = null
     private var tiempo = 0f
+    /** Cuántos dados salieron ya de la torre: ordena el abanico. */
+    private var salidas = 0
     private var mitadAncho = 15f
     private var mitadProfundidad = 20f
 
@@ -412,16 +418,42 @@ class MotorFisicoPropio(
     override fun paso(dt: Float) {
         tiempo += dt
         val g = Vec3(0f, -config.gravedad * dt, 0f)
+        val e = escenario
+        // Bandeja inclinada (20/12): fuera de la torre la gravedad apunta un poco hacia adelante.
+        val gInclinada = if (e == null || e.inclinacion == 0f) g
+        else Vec3(0f, -config.gravedad * cos(e.inclinacion) * dt, 0f) + e.direccionSalida.normalizado() * (config.gravedad * sin(e.inclinacion) * dt)
         for (c in cuerpos) if (!c.dormido) {
-            c.vel = c.vel + g
+            c.vel = c.vel + if (gInclinada === g || e!!.dentroDeTorre(c.pos)) g else gInclinada
             c.actualizarVertices()
         }
         generarContactos()
         resolver(dt)
         integrar(dt)
+        abrirEnAbanico()
         proyectarSolapamientos()
         emitirEventos()
         revisarReposo(dt)
+    }
+
+    /**
+     * Abanico a la salida (20/12): cuando un dado cruza la boca de la torre recibe un empujón de costado. El k-ésimo
+     * dado en salir va a la fracción `(0,5 + k·0,618) mod 1` del abanico (de -1 a 1): el primero sale derecho y
+     * los siguientes se reparten parejo a los dos lados, sin azar (la misma semilla da la misma tirada).
+     */
+    private fun abrirEnAbanico() {
+        val e = escenario ?: return
+        if (e.abanico == 0f) return
+        val adelante = e.direccionSalida.normalizado()
+        val costado = (adelante cross Vec3.ARRIBA).normalizado()
+        val boca = e.zonaTorre[3]
+        for (c in cuerpos) {
+            if (c.estatico || c.salioDeTorre || c.pos.z <= boca) continue
+            c.salioDeTorre = true
+            if (c.dormido) continue
+            val u = ((0.5f + salidas * 0.618034f) % 1f) * 2f - 1f
+            salidas++
+            c.vel = c.vel + costado * (e.abanico * u)
+        }
     }
 
     // ---------- 2. DETECCIÓN DE CONTACTOS ----------
