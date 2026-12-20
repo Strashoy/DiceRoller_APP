@@ -24,6 +24,8 @@ android {
         versionName = "1.0"
         // Tope de dados en la mesa. Solo la copia de medición lo sube, para medir con 100 (19/12).
         buildConfigField("int", "TOPE_DADOS", "30")
+        // "Simular Pro" de Ajustes: solo en las copias de prueba (debug y medición), nunca en la de Play.
+        buildConfigField("boolean", "PRUEBAS", "false")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -33,6 +35,7 @@ android {
         // teléfono, cada una con sus datos, y probar por cable no obliga a desinstalar la de Play.
         // La compra real no funciona en debug (el producto está en el paquete de Play): para eso, "Simular Pro".
         debug {
+            buildConfigField("boolean", "PRUEBAS", "true")
             applicationIdSuffix = ".debug"
         }
         release {
@@ -49,6 +52,7 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += listOf("release")
             buildConfigField("int", "TOPE_DADOS", "100")
+            buildConfigField("boolean", "PRUEBAS", "true")
         }
     }
     compileOptions {

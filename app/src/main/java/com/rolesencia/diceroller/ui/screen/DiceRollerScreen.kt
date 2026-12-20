@@ -734,7 +734,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
             pruebaDiscord = state.pruebaDiscord,
             onDiscord = viewModel::cambiarDiscord,
             onProbarDiscord = viewModel::probarDiscord,
-            proSimulado = if (BuildConfig.DEBUG) state.estadoPro.comprado else null,
+            proSimulado = if (BuildConfig.PRUEBAS) state.estadoPro.comprado else null,
             onSimularPro = viewModel::simularPro,
             onLicencias = { hoja = Hoja.LICENCIAS },
             onCerrar = cerrar

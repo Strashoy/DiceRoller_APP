@@ -668,13 +668,13 @@ class DiceRollerViewModel(
     /**
      * Lo que dice Google Play manda sobre la copia local: comprado da el Pro; "confirmado que no"
      * (reembolso) lo quita. Sin respuesta (null) se sigue con la copia local, así la app funciona sin
-     * conexión. En debug no se quita, para que "Simular Pro" siga sirviendo para probar.
+     * conexión. En las copias de prueba no se quita, para que "Simular Pro" siga sirviendo.
      */
     private fun onEstadoTienda(estado: EstadoTienda) {
         _uiState.update { it.copy(tienda = estado) }
         when (estado.comprado) {
             true -> aplicarCompraPro(true)
-            false -> if (!BuildConfig.DEBUG) aplicarCompraPro(false)
+            false -> if (!BuildConfig.PRUEBAS) aplicarCompraPro(false)
             null -> Unit
         }
     }
@@ -691,9 +691,9 @@ class DiceRollerViewModel(
 
     fun avisoTiendaVisto() { _uiState.update { it.copy(avisoTienda = null) } }
 
-    /** Interruptor "Simular Pro" de Ajustes: solo existe en debug (con Billing, sirve para probar lo Pro sin comprar). */
+    /** Interruptor "Simular Pro" de Ajustes: solo en las copias de prueba (debug y medición), para probar lo Pro sin comprar. */
     fun simularPro() {
-        if (!BuildConfig.DEBUG) return
+        if (!BuildConfig.PRUEBAS) return
         aplicarCompraPro(!_uiState.value.estadoPro.comprado)
     }
 
