@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Solo en la copia de medición: nombre e ícono (fondo #0D47A1 con «M») la distinguen de la de Play. -->
+<resources>
+    <string name="app_name">Dado Dice M</string>
+</resources>

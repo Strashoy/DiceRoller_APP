@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  El dado de main con una insignia «M» abajo a la derecha (copia de medición, 20/12/2026).
+  Insignia: círculo marfil de radio 9,5 centrado en (70,70), con la letra calada en el color de fondo.
+  Llega hasta 22,6 + 9,5 = 32,1 dp del centro: dentro de la zona segura (radio 33).
+  El dado se recorta 2 dp alrededor de la insignia para que se lea separada.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group>
+        <clip-path android:pathData="M0,0 H108 V108 H0 Z M81.5,70 A11.5,11.5 0,1 0,58.5,70 A11.5,11.5 0,1 0,81.5,70 Z" />
+        <path
+            android:fillColor="#FFFFFFF0"
+            android:pathData="M41,26 H67 Q76,26 76,35 V61 Q76,70 67,70 H50 L36,80 L39,70 Q32,69 32,61 V35 Q32,26 41,26 Z" />
+        <path
+            android:fillColor="#FF0D1B2A"
+            android:pathData="M40.1,37 a3.9,3.9 0,1 0,7.8,0 a3.9,3.9 0,1 0,-7.8,0 Z M60.1,37 a3.9,3.9 0,1 0,7.8,0 a3.9,3.9 0,1 0,-7.8,0 Z M40.1,48 a3.9,3.9 0,1 0,7.8,0 a3.9,3.9 0,1 0,-7.8,0 Z M60.1,48 a3.9,3.9 0,1 0,7.8,0 a3.9,3.9 0,1 0,-7.8,0 Z M40.1,59 a3.9,3.9 0,1 0,7.8,0 a3.9,3.9 0,1 0,-7.8,0 Z M60.1,59 a3.9,3.9 0,1 0,7.8,0 a3.9,3.9 0,1 0,-7.8,0 Z" />
+    </group>
+    <path
+        android:fillColor="#FFFFFFF0"
+        android:pathData="M79.5,70 A9.5,9.5 0,1 1,60.5,70 A9.5,9.5 0,1 1,79.5,70 Z" />
+    <path
+        android:fillColor="#FF0D47A1"
+        android:pathData="M65.8,74 V66 H67.9 L70,69.2 L72.1,66 H74.2 V74 H72.3 V69.4 L70,72.6 L67.7,69.4 V74 Z" />
+</vector>

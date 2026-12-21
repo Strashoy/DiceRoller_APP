@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Capa monocroma de la copia de medición: el sistema la tiñe de un solo color, así que la letra «M»
+  y los puntos son agujeros (evenOdd) y el hueco entre el dado y la insignia es un recorte.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group>
+        <clip-path android:pathData="M0,0 H108 V108 H0 Z M81.5,70 A11.5,11.5 0,1 0,58.5,70 A11.5,11.5 0,1 0,81.5,70 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M41,26 H67 Q76,26 76,35 V61 Q76,70 67,70 H50 L36,80 L39,70 Q32,69 32,61 V35 Q32,26 41,26 Z M40.1,37 a3.9,3.9 0,1 0,7.8,0 a3.9,3.9 0,1 0,-7.8,0 Z M60.1,37 a3.9,3.9 0,1 0,7.8,0 a3.9,3.9 0,1 0,-7.8,0 Z M40.1,48 a3.9,3.9 0,1 0,7.8,0 a3.9,3.9 0,1 0,-7.8,0 Z M60.1,48 a3.9,3.9 0,1 0,7.8,0 a3.9,3.9 0,1 0,-7.8,0 Z M40.1,59 a3.9,3.9 0,1 0,7.8,0 a3.9,3.9 0,1 0,-7.8,0 Z M60.1,59 a3.9,3.9 0,1 0,7.8,0 a3.9,3.9 0,1 0,-7.8,0 Z" />
+    </group>
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M79.5,70 A9.5,9.5 0,1 1,60.5,70 A9.5,9.5 0,1 1,79.5,70 Z M65.8,74 V66 H67.9 L70,69.2 L72.1,66 H74.2 V74 H72.3 V69.4 L70,72.6 L67.7,69.4 V74 Z" />
+</vector>
