@@ -450,8 +450,7 @@ private fun BoxScope.Cantidad(cantidad: Int, acento: Color) {
 }
 
 /**
- * El rótulo («d4», «d10») centrado entre el borde izquierdo de la tarjeta y el «+» de la esquina (Lucas, 20/12): el
- * espacio libre a cada lado es el mismo. Se calcula con lo que mide el texto y con la curva del «+» a la altura del
+ * El rótulo («d4», «d10») entre el centro del espacio libre a la izquierda del «+» y el centro del dado (Lucas, 20/12). Se calcula con lo que mide el texto y con la curva del «+» a la altura del
  * texto ([xRotulo]), así que sigue valiendo si cambia la letra o el tamaño del «+».
  */
 @Composable
@@ -483,9 +482,9 @@ private fun RotuloJuntoAlMas(texto: String, modifier: Modifier) {
 }
 
 /**
- * Dónde empieza el rótulo, medido desde el borde izquierdo de la tarjeta, para que quede el mismo espacio a su
- * izquierda (hasta el borde) que a su derecha (hasta el «+»). El «+» es un círculo: a la altura del medio del texto
- * su borde está algo más a la derecha que su punto más a la izquierda, y eso cuenta.
+ * Dónde empieza el rótulo, medido desde el borde izquierdo de la tarjeta: a mitad de camino entre quedar centrado en
+ * el espacio libre (el mismo espacio hasta el borde que hasta el «+») y quedar centrado debajo del dado. El «+» es un
+ * círculo: a la altura del medio del texto su borde está algo más a la derecha que su punto más a la izquierda.
  */
 internal fun xRotulo(
     anchoTarjeta: Int,
@@ -502,7 +501,11 @@ internal fun xRotulo(
     val dy = (margenAbajo + altoTexto / 2f) - adentro
     val mitadCuerda = if (abs(dy) < radio) sqrt(radio * radio - dy * dy) else 0f
     val bordeDelMas = anchoTarjeta - adentro - mitadCuerda
-    return ((bordeDelMas - anchoTexto) / 2f).coerceAtLeast(0f)
+    val centradoEnLoLibre = ((bordeDelMas - anchoTexto) / 2f).coerceAtLeast(0f)
+    // Centrado en el espacio libre, el rótulo se veía corrido a la izquierda: el ojo lo compara con el dado de arriba,
+    // que está centrado en la tarjeta. Queda a mitad de camino entre los dos centros (opción A de Lucas, 20/12).
+    val centradoBajoElDado = (anchoTarjeta - anchoTexto) / 2f
+    return (centradoEnLoLibre + centradoBajoElDado) / 2f
 }
 
 /** Un dado ya tirado: su poliedro 3D real con su skin propia y el valor en limpio debajo. */
