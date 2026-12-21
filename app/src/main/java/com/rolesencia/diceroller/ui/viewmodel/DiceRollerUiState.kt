@@ -124,6 +124,11 @@ data class DiceRollerUiState(
     val pruebaTorre: String? = null,
     /** Se acaba de gastar la última tirada de prueba del cupo inicial de una torre: al terminar, la hoja Pro (una vez). */
     val ventaTrasPrueba: Boolean = false,
+    /**
+     * Se lanzó la última tirada de prueba posible de esta torre (20/12, Lucas): el resultado queda en ella con
+     * «Castillo · probada», y la mesa vuelve a la torre propia cuando la cámara deja la toma de arriba.
+     */
+    val torreProbada: String? = null,
     /** Tiradas de prueba de hoy (clave → día): una por skin o torre por día (29/11). */
     val pruebasPro: Map<String, Long> = emptyMap(),
     /** Colores guardados con el "+" del creador (29/11). */

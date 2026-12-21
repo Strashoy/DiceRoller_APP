@@ -123,6 +123,11 @@ fun MesaDados3D(
      */
     onFluidez: (List<Float>) -> Unit = {},
     /**
+     * La cámara está por dejar la toma de arriba del resultado para volver a la vista general (sola a los 10 s, o
+     * con un toque). Se avisa antes de moverla: así quien escucha puede cambiar la torre primero (20/12, Lucas).
+     */
+    onVistaGeneral: () -> Unit = {},
+    /**
      * Pedido de "foto" del resultado: cuando no es null, la mesa entrega por [onFoto] una imagen de
      * los dados tal como quedaron, apenas la cámara termina de bajar a la toma cenital. El valor
      * identifica la tirada (cambia en cada pedido).
@@ -184,7 +189,13 @@ fun MesaDados3D(
     // Con el resultado en pantalla, un toque alterna entre la vista cenital y la general (torre).
     var verGeneral by remember { mutableStateOf(false) }
     val cenital = (enResultado && !verGeneral) || (acercarDados && sesion == null && !preparando && dadosQuietos.isNotEmpty())
-    val alternarVista by rememberUpdatedState { if (enResultado) verGeneral = !verGeneral }
+    val avisarVistaGeneral by rememberUpdatedState(onVistaGeneral)
+    val alternarVista by rememberUpdatedState {
+        if (enResultado) {
+            if (!verGeneral) avisarVistaGeneral()
+            verGeneral = !verGeneral
+        }
+    }
     LaunchedEffect(cenital) {
         // Con torre, al lanzar la cámara salta directo a la torre entera (19/12, decisión de Lucas): moverla con
         // los dados cayendo obliga a redibujar la torre entera en cada cuadro y en un teléfono lento se ve a saltos.
@@ -200,6 +211,7 @@ fun MesaDados3D(
         if (modelo == null || !enResultado || !cenital) return@LaunchedEffect
         snapshotFlow { vistaResultado.value }.first { it >= 0.999f }
         delay(VUELTA_A_LA_TORRE_MS)
+        avisarVistaGeneral()
         verGeneral = true
     }
 

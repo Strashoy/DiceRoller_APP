@@ -330,6 +330,9 @@
     <string name="pro_prueba_diaria">1 trial roll a day</string>
     <string name="pro_pruebas_terminadas">You used your %1$d trial rolls. You get another one tomorrow.</string>
     <string name="ui_lugar_prueba">%1$s · trial</string>
+    <string name="ui_lugar_probada">%1$s · tried</string>
+    <string name="ui_lugar_vista_pro">%1$s · Pro</string>
+    <string name="pro_vuelve_a_propia">No trial rolls left: after the result you go back to %1$s.</string>
     <string name="pro_ayuda_agotado">Looking is unlimited. Tomorrow you can roll with it again.</string>
     <string name="pro_volver">Back</string>
     <string name="pro_etiqueta">DADO DICE PRO</string>

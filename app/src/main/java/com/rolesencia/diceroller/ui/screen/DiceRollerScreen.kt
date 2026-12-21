@@ -497,6 +497,16 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                 return@LaunchedEffect
             }
             avisos.currentSnackbarData?.dismiss()
+            // Última prueba posible de la torre (20/12): se avisa que la mesa vuelve a la torre propia.
+            if (state.torreProbada != null) {
+                val propia = contextoTextos.getString(nombreCortoEscenario(state.modeloTorre))
+                val r = avisos.showSnackbar(
+                    contextoTextos.getString(R.string.pro_vuelve_a_propia, propia), actionLabel = contextoTextos.getString(R.string.ui_ver_pro),
+                    duration = SnackbarDuration.Long
+                )
+                if (r == SnackbarResult.ActionPerformed) { objetivoPro = probado; ventaAbierta = true }
+                return@LaunchedEffect
+            }
             val r = avisos.showSnackbar(
                 contextoTextos.getString(R.string.ui_asi_se_ve_con, probado.titulo(contextoTextos)), actionLabel = contextoTextos.getString(R.string.ui_ver_pro),
                 duration = SnackbarDuration.Long
@@ -523,6 +533,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
             onCuadro = viewModel::onCuadro,
             onSesionTerminada = viewModel::onSesionTerminada,
             onFluidez = viewModel::onFluidez,
+            onVistaGeneral = viewModel::volverDeLaPrueba,
             onGesto = viewModel::lanzar,
             onProporcion = viewModel::actualizarProporcionMesa,
             onAlturaEntrada = viewModel::actualizarAlturaEntrada,
@@ -916,6 +927,15 @@ private fun BarraSuperior(
     // En teléfonos angostos (320 dp) el escenario queda sólo con su ícono: la torre ya se ve en la
     // mesa, y ese lugar lo necesita el nombre del sistema para leerse entero.
     val angosta = LocalConfiguration.current.screenWidthDp < 380
+    // Una torre que no es la propia está en la mesa: cuál, y con qué marca (null = la propia, sin marca).
+    val previa = state.vistaPrevia?.modeloTorre?.takeIf { it != state.modeloTorre }
+    val torreArriba: Pair<String, Int>? = when {
+        previa != null -> previa to R.string.ui_lugar_vista_pro
+        state.pruebaTorre != null -> state.pruebaTorre to R.string.ui_lugar_prueba
+        state.torreProbada != null -> state.torreProbada to R.string.ui_lugar_probada
+        state.torreEnPrueba != null -> state.torreEnPrueba.id to R.string.ui_lugar_probada
+        else -> null
+    }
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).alpha(opacidad),
         verticalAlignment = Alignment.CenterVertically,
@@ -935,11 +955,13 @@ private fun BarraSuperior(
         Box(Modifier.widthIn(max = 170.dp)) {
             PildoraSuperior(
                 icono = R.drawable.ic_torre,
-                // Probando una torre sin lanzar (20/12): «Castillo · prueba», también en 320 dp, donde si no va solo el ícono.
-                texto = state.pruebaTorre?.let { stringResource(R.string.ui_lugar_prueba, stringResource(nombreCortoEscenario(it))) }
+                // El botón nombra siempre la torre que se ve en la mesa (21/12, Lucas), con su marca: «Castillo · Pro» en
+                // la vista previa de la hoja Pro, «· prueba» mientras se prueba, «· probada» después de la última. Con
+                // marca se lee también en 320 dp, donde si no va solo el ícono.
+                texto = torreArriba?.let { (id, marca) -> stringResource(marca, stringResource(nombreCortoEscenario(id))) }
                     ?: if (angosta) null else stringResource(nombreCortoEscenario(state.modeloTorre)),
                 descripcion = stringResource(R.string.ui_desc_donde_se_lanza,
-                    state.pruebaTorre?.let { stringResource(R.string.ui_lugar_prueba, nombreTorre(it)) }
+                    torreArriba?.let { (id, marca) -> stringResource(marca, nombreTorre(id)) }
                         ?: state.modeloTorre?.let { nombreTorre(it) } ?: stringResource(R.string.ui_bandeja)),
                 habilitado = !ocupado,
                 onClick = { menuLanzamiento = true }

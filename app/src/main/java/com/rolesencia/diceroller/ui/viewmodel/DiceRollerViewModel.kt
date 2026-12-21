@@ -339,6 +339,7 @@ class DiceRollerViewModel(
                 modeloTorre = pro.limpiarTorre(cambiado.modeloTorre),
                 skinEnPrueba = null,
                 torreEnPrueba = null,
+                torreProbada = null,
                 vistaPrevia = null
             )
             val lugar = nuevo.pruebaTorre ?: nuevo.modeloTorre
@@ -768,6 +769,17 @@ class DiceRollerViewModel(
 
     fun ventaTrasPruebaVista() = _uiState.update { it.copy(ventaTrasPrueba = false) }
 
+    /**
+     * La cámara deja el resultado de la última tirada de prueba (20/12, Lucas): justo antes, la mesa vuelve a la
+     * torre propia, con los dados esperando. El resultado sigue arriba y en el historial.
+     */
+    fun volverDeLaPrueba() {
+        val s = _uiState.value
+        if (s.torreProbada == null || ocupado) return
+        val mesa = mesaPara(s.pool.size, s.modeloTorre)
+        _uiState.update { it.copy(torreProbada = null, torreEnPrueba = null, mesa = mesa, dadosEnMesa = disposicion(it.pool, mesa, it.modeloTorre)) }
+    }
+
     /** Las torres comparten el registro con las skins: la clave no choca con ningún id de skin. */
     private fun claveTorre(id: String) = "torre:$id"
 
@@ -1054,9 +1066,15 @@ class DiceRollerViewModel(
         pruebaPendiente = null
         // La prueba de torre se gasta acá, al lanzar, no al entrar (20/12).
         val pruebaTorre = s.pruebaTorre?.takeUnless { s.estadoPro.puedeUsarTorre(it) }
+        // Después de lanzar (20/12, opción B de Lucas): si queda otra prueba se sigue probando en esa torre; si no,
+        // queda «probada» hasta que la cámara deja el resultado ([volverDeLaPrueba]).
+        var sigueProbando: String? = null
+        var probada: String? = null
         if (pruebaTorre != null) {
             val clave = claveTorre(pruebaTorre)
             val registro = RegistroPruebas.registrarContando(s.pruebasPro, clave, hoy())
+            if (RegistroPruebas.puedeProbar(registro, clave, hoy(), DiceRollerUiState.PRUEBAS_INICIALES_TORRE)) sigueProbando = pruebaTorre
+            else probada = pruebaTorre
             // Gastó la última del cupo inicial: al terminar la tirada se abre la hoja Pro, una sola vez.
             val ultima = RegistroPruebas.usadas(registro, clave) == DiceRollerUiState.PRUEBAS_INICIALES_TORRE
             _uiState.update { it.copy(pruebasPro = registro, ventaTrasPrueba = ultima) }
@@ -1073,7 +1091,8 @@ class DiceRollerViewModel(
                 estaRodando = true, resultados = emptyList(), veredicto = null, metricas = null, noPublicada = null, anticipo = null,
                 skinEnPrueba = prueba, vistaPrevia = null,
                 torreEnPrueba = pruebaTorre?.let { TorreEnPrueba(it, mesaPara(s.pool.size, it)) },
-                pruebaTorre = null
+                pruebaTorre = sigueProbando,
+                torreProbada = probada
             )
         }
         // En una prueba ruedan los mismos dados con la skin probada; el pool (y lo que va al historial) no cambia.
