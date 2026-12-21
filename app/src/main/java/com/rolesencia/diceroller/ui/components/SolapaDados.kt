@@ -269,12 +269,12 @@ fun SolapaDados(
                         ) {
                             Box(Modifier.offset(x = ajusteVisual(tipo))) {
                                 IconoDado3D(tipo, rol, Modifier.size(LADO_DADO), skinActual)
-                                MasUno(cantidad, Modifier.align(Alignment.Center))
+                                MasMenosUno(cantidad, Modifier.align(Alignment.Center), subida = 20.dp)
                                 if (cantidad > 0) {
                                     Box(
                                         Modifier
                                             .align(if (aLaIzquierda) Alignment.TopStart else Alignment.TopEnd)
-                                            .saltoAlCrecer(cantidad)
+                                            .saltoAlCambiar(cantidad)
                                             .size(20.dp)
                                             .background(LocalAcento.current, CircleShape),
                                         contentAlignment = Alignment.Center

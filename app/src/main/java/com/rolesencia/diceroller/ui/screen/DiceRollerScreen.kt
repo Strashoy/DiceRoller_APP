@@ -613,7 +613,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                     modifier = Modifier.alpha(opacidadControles)
                 )
             }
-            // Fila de dados: tocar suma uno, mantener quita uno (y se puede deshacer).
+            // Fila de dados: «+» y «−» en las esquinas de cada tarjeta (y quitar se puede deshacer).
             CarruselDados(
                 pool = state.pool,
                 resultados = state.resultados,
@@ -624,19 +624,9 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                 sistemaId = if (state.estaCargando) "" else state.sistema.id,
                 tipos = state.sistema.tiposDeDado,
                 skinActual = state.skinParaAgregar,
-                onAgregar = { tipo ->
-                    sumarUno { viewModel.agregarDado(tipo) }
-                    if (state.pistasQuitar < PISTAS_QUITAR) {
-                        viewModel.registrarPistaQuitar()
-                        alcance.launch {
-                            avisos.currentSnackbarData?.dismiss()
-                            avisos.showSnackbar(
-                                contextoTextos.getString(R.string.ui_consejo_quitar),
-                                duration = SnackbarDuration.Short
-                            )
-                        }
-                    }
-                },
+                // El consejo «Mantené apretado un dado para quitarlo» ya no sale acá (20/12): la tarjeta no responde
+                // al toque y el «−» está a la vista en su esquina.
+                onAgregar = { tipo -> sumarUno { viewModel.agregarDado(tipo) } },
                 onAgregarComo = { tipo, rol, skin -> sumarUno { viewModel.agregarDadoComo(tipo, rol, skin) } },
                 onQuitarDeGrupo = { tipo, rol, skinId ->
                     val quitado = viewModel.quitarDeGrupo(tipo, rol, skinId)
@@ -652,7 +642,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                 },
                 onFinQuitar = ::avisarQuitados
             )
-            Spacer(Modifier.height(8.dp))
+            // (El espacio hasta los botones de abajo ya está en la fila: el mismo que arriba, ver altoFilaDados.)
             LetraConTope {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -981,8 +971,6 @@ private fun BarraSuperior(
     }
 }
 
-/** Cuántas veces se muestra la pista de cómo quitar un dado. */
-private const val PISTAS_QUITAR = 2
 
 @StringRes
 private fun nombreCortoEscenario(id: String?): Int = when (id) {

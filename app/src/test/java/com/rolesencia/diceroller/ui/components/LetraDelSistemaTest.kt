@@ -13,7 +13,7 @@ class LetraDelSistemaTest {
     @Test fun a_tamano_normal_o_chico_quedan_los_altos_de_diseno() {
         listOf(0.85f, 1f).forEach {
             assertEquals(104.dp, letra(it).altoMarcador())
-            assertEquals(108.dp, letra(it).altoFilaDados())
+            assertEquals(92.dp, letra(it).altoFilaDados())
         }
     }
 
@@ -24,7 +24,7 @@ class LetraDelSistemaTest {
             assertTrue(letra(b).altoFilaDados() >= letra(a).altoFilaDados())
         }
         assertTrue(letra(2f).altoMarcador() > 120.dp)
-        assertTrue(letra(2f).altoFilaDados() > 112.dp)
+        assertTrue(letra(2f).altoFilaDados() > 100.dp)
     }
 
     @Test fun los_botones_siguen_la_letra_hasta_el_tope() {

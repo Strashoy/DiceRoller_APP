@@ -69,6 +69,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.sqrt
+import kotlin.math.roundToInt
+import kotlin.math.abs
+import androidx.compose.ui.layout.layout
 import com.rolesencia.diceroller.domain.apariencia.SkinDado
 import com.rolesencia.diceroller.domain.dados.DadoEnMesa
 import com.rolesencia.diceroller.domain.dados.ResultadoDado
@@ -143,8 +147,8 @@ internal fun construirEntradasCarrusel(
 }
 
 /**
- * Fila de dados en la zona del pulgar, como la barra de dados de las apps de rol más usadas:
- * **tocar un dado suma uno, mantenerlo (o tocar el "−") quita uno**.
+ * Fila de dados en la zona del pulgar. Cada tarjeta tiene sus botones en las esquinas (Lucas, 20/12): **el «+» suma
+ * uno, el «−» quita uno** y mantenerlo quita en ráfaga. La tarjeta en sí no responde al toque.
  *
  * - Antes de tirar, cada grupo `(tipo, rol, skin)` se ve como su **dado en 3D** con un contador
  *   en el acento del ambiente. Si hay dados del mismo tipo con distinta skin o rol, se separan
@@ -166,7 +170,7 @@ fun CarruselDados(
     onAgregar: (TipoDado) -> Unit,
     /**
      * Quita el último dado del grupo `(tipo, rol, skinId)` y devuelve cuántos quedan en el grupo (−1 si no quitó
-     * nada). Es un paso: el «−» o la tarjeta mantenidos lo repiten en ráfaga hasta 0 (20/12).
+     * nada). Es un paso: el «−» mantenido lo repite en ráfaga hasta 0 (20/12).
      */
     onQuitarDeGrupo: (TipoDado, RolDado, String) -> Int,
     /** Quita ese dado, ya tirado: el «−» de cada dado después de tirar (decisión de Lucas, 20/12). */
@@ -217,7 +221,7 @@ fun CarruselDados(
         modifier.fillMaxWidth().height(with(LocalDensity.current) { altoFilaDados() }).alpha(if (habilitado) 1f else 0.4f),
         state = estado,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(horizontal = 16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = ESPACIO_ARRIBA_FILA_DADOS, bottom = ESPACIO_ABAJO_FILA_DADOS),
         verticalAlignment = Alignment.CenterVertically
     ) {
         items(entradas, key = { it.key }) { entrada ->
@@ -245,21 +249,66 @@ fun CarruselDados(
     }
 }
 
-private val ALTO_QUITAR = 32.dp
-/** Espacio libre entre el "−" y el recuadro: un toque en el borde no cae en "agregar". */
-private val SEPARACION_QUITAR = 6.dp
-/** Ancho de cada dado ya tirado dentro de la tarjeta: el «−» de arriba de cada uno usa el mismo, y queda alineado. */
+/** Ancho de cada dado ya tirado dentro de la tarjeta: los «−» de cada uno quedan a la misma distancia. */
 private val ANCHO_FICHA = 48.dp
-/** Margen de los lados de la tarjeta, por dentro. */
+/** Margen de la tarjeta, por dentro. */
 private val MARGEN_TARJETA = 4.dp
+/** Lado de los círculos «−» y «+» de las esquinas, y cuánto sobresalen de la tarjeta. */
+private val LADO_SIGNO = 24.dp
+private val SOBRESALE_SIGNO = 4.dp
+/**
+ * Zona que se puede tocar alrededor del círculo: 6 dp más por lado. La tarjeta ya no responde al toque (Lucas,
+ * 20/12), así que la zona de un botón no le roba toques a nada; y no llega a los botones de arriba ni de abajo.
+ */
+private val TOQUE_SIGNO = LADO_SIGNO + 12.dp
+/**
+ * Espacio entre la fila de dados y los botones de arriba y de abajo (ver [altoFilaDados]). Se ve el mismo, 16 dp, de
+ * borde a borde: los chips de arriba (Historial, Guardar) ya tienen 8 dp invisibles de zona táctil debajo de su borde.
+ */
+internal val ESPACIO_ARRIBA_FILA_DADOS = 8.dp
+internal val ESPACIO_ABAJO_FILA_DADOS = 16.dp
 
-/** El círculo de un «−» o un «+» (24 dp el «−» de arriba, 20 dp el «+» de la esquina). */
+/** El círculo de un «−» o un «+». */
 @Composable
-private fun CirculoSigno(signo: String, lado: Dp, letra: TextUnit, modifier: Modifier = Modifier) {
+private fun CirculoSigno(signo: String, modifier: Modifier = Modifier) {
     Box(
-        modifier.size(lado).background(FondoQuitar, CircleShape).border(1.dp, GrisContorno, CircleShape),
+        modifier.size(LADO_SIGNO).background(FondoQuitar, CircleShape).border(1.dp, GrisContorno, CircleShape),
         contentAlignment = Alignment.Center
-    ) { LetraConTope { Text(signo, color = Ivory, fontWeight = FontWeight.Bold, style = estiloCentradoEnCirculo(letra)) } }
+    ) { LetraConTope { Text(signo, color = Ivory, fontWeight = FontWeight.Bold, style = estiloCentradoEnCirculo(16.sp)) } }
+}
+
+/**
+ * Un botón «−» o «+» en una esquina: el círculo sobresale [SOBRESALE_SIGNO] de la esquina y la zona de toque lo
+ * rodea. [deArriba] y [aLaIzquierda] dicen qué esquina; [corrimientoX] corre el botón a lo largo de la tarjeta (el
+ * «−» de cada dado ya tirado).
+ */
+@Composable
+private fun BoxScope.BotonEsquina(
+    signo: String,
+    deArriba: Boolean,
+    aLaIzquierda: Boolean,
+    modifier: Modifier,
+    corrimientoX: Dp = 0.dp
+) {
+    val afuera = SOBRESALE_SIGNO + (TOQUE_SIGNO - LADO_SIGNO) / 2
+    Box(
+        Modifier
+            .align(
+                when {
+                    deArriba && aLaIzquierda -> Alignment.TopStart
+                    deArriba -> Alignment.TopEnd
+                    aLaIzquierda -> Alignment.BottomStart
+                    else -> Alignment.BottomEnd
+                }
+            )
+            .offset(
+                x = if (aLaIzquierda) corrimientoX - afuera else afuera,
+                y = if (deArriba) -afuera else afuera
+            )
+            .size(TOQUE_SIGNO)
+            .then(modifier),
+        contentAlignment = Alignment.Center
+    ) { CirculoSigno(signo) }
 }
 
 @Composable
@@ -283,56 +332,13 @@ private fun GrupoTipo(
     val descripcion = buildString {
         append(pluralStringResource(R.plurals.ui_desc_dado_n, cantidad, cantidad, nombre))
         if (resultados.isNotEmpty()) append(stringResource(R.string.ui_desc_dado_salio, resultados.joinToString(", ") { textoValor(tipo, it.valor) }))
-        append(stringResource(R.string.ui_desc_dado_agregar))
-        if (cantidad > 0) append(stringResource(R.string.ui_desc_dado_quitar))
     }
     val conResultado = resultados.isNotEmpty()
     val acento = LocalAcento.current
     val quitarUno = { onQuitarPaso(); onFinQuitar() }
-    // Un paso de ráfaga solo si hay dados (mantener una tarjeta vacía no hace nada).
-    val pasoQuitar: (() -> Boolean)? = if (cantidad > 0) onQuitarPaso else null
-    // La columna toma el ancho de la ficha (que crece con varios resultados) y la franja del "−" lo llena.
-    Column(modifier.width(IntrinsicSize.Max), horizontalAlignment = Alignment.CenterHorizontally) {
-    // "−" encima del recuadro: la pulsación larga no se descubre sola (todo gesto necesita un
-    // control a la vista). Un espacio libre lo separa del recuadro: tocar cerca del "−" nunca agrega
-    // un dado por error. Los tipos sin dados reservan el lugar para que la fila quede alineada.
-    if (conResultado && habilitado) {
-        // Después de tirar (decisión de Lucas, 20/12): un «−» sobre cada dado, que quita justo ese. Antes había uno
-        // solo, en el centro de la tarjeta, y con más de ~12 dados iguales quedaba fuera de la pantalla de 320 dp.
-        // Quitar cambia la mesa, así que se borran los resultados y la tarjeta vuelve a ser un dado con su número.
-        Row(Modifier.height(ALTO_QUITAR).padding(horizontal = MARGEN_TARJETA)) {
-            resultados.forEach { r ->
-                val etiqueta = stringResource(R.string.ui_quitar_este_x, nombre, textoValor(tipo, r.valor))
-                Box(
-                    Modifier
-                        .width(ANCHO_FICHA)
-                        .fillMaxHeight()
-                        .clickable(onClickLabel = etiqueta) { onQuitarDado(r.dado.id); onFinQuitar() },
-                    contentAlignment = Alignment.Center
-                ) { CirculoSigno("−", 24.dp, 16.sp) }
-            }
-        }
-    } else Box(
-        Modifier
-            .height(ALTO_QUITAR)
-            .fillMaxWidth()
-            .then(
-                if (cantidad > 0 && habilitado) Modifier
-                    // Toque: quita uno. Mantener: ráfaga hasta 0 (20/12), con un solo «Deshacer» al terminar.
-                    .tocarOMantener(habilitado = true, onToque = quitarUno, onPaso = onQuitarPaso, onFinRafaga = onFinQuitar)
-                    .semantics {
-                        role = Role.Button
-                        onClick(etiquetaQuitar) { quitarUno(); true }
-                        customActions = listOf(CustomAccessibilityAction(etiquetaQuitarTodos) { while (onQuitarPaso()) Unit; onFinQuitar(); true })
-                    }
-                else Modifier
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        if (cantidad > 0 && habilitado) CirculoSigno("−", 24.dp, 16.sp)
-    }
-    Spacer(Modifier.height(SEPARACION_QUITAR))
-    Box {
+    // La tarjeta en sí no responde al toque (Lucas, 20/12): con el «−» y el «+» en sus esquinas, un toque en el dado
+    // caía cerca de dos botones. Suma el «+», quita el «−». TalkBack sí la puede activar: agregar y quitar.
+    Box(modifier) {
     Box(
         Modifier
             .heightIn(min = 64.dp)
@@ -352,11 +358,8 @@ private fun GrupoTipo(
                 )
             }
             .clip(RoundedCornerShape(14.dp))
-            // Tocar suma uno; mantener quita en ráfaga, como el «−» (decisión de Lucas, 20/12).
-            .tocarOMantener(habilitado = habilitado, onToque = onAgregar, onPaso = pasoQuitar, onFinRafaga = onFinQuitar)
             .semantics {
                 contentDescription = descripcion
-                role = Role.Button
                 if (habilitado) {
                     onClick(etiquetaAgregar) { onAgregar(); true }
                     if (cantidad > 0) {
@@ -368,13 +371,13 @@ private fun GrupoTipo(
         contentAlignment = Alignment.Center
     ) {
         Column(
-            Modifier.padding(horizontal = MARGEN_TARJETA, vertical = 4.dp),
+            Modifier.padding(MARGEN_TARJETA),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (conResultado) {
                 // Cada dado tirado mantiene su poliedro 3D real (con su propia skin y el resultado arriba)
                 // y muestra el valor en limpio justo debajo, sin repetir la etiqueta del tipo. Todos del mismo
-                // ancho, para que el «−» de arriba de cada uno quede alineado.
+                // ancho, para que el «−» de cada uno quede a la misma distancia.
                 Row {
                     resultados.forEach { r ->
                         FichaValor(r, destacado = r.dado.id in destacados)
@@ -382,59 +385,124 @@ private fun GrupoTipo(
                 }
             } else {
                 IconoDado3D(muestra.tipo, muestra.rol, Modifier.size(44.dp), muestra.skin)
-                // El rótulo va centrado entre el borde izquierdo y el «+» de la esquina (pedido de Lucas, 20/12): el
-                // botón pesa a la derecha y, centrado en la tarjeta, lo rozaba. Sigue debajo de la figura.
-                Text(
-                    if (tipo == TipoDado.LEGENDARIO) "dL" else tipo.etiqueta,
-                    Modifier.offset(x = -CORRIMIENTO_ROTULO),
-                    color = Ivory.copy(alpha = 0.85f), fontSize = 11.sp, lineHeight = RENGLON_DADO, fontWeight = FontWeight.SemiBold
-                )
+                // Lugar del rótulo: el rótulo va encima, ubicado con la tarjeta ya medida.
+                Spacer(Modifier.height(with(LocalDensity.current) { altoRenglon(11.sp, RENGLON_DADO) }))
             }
         }
+        if (!conResultado) RotuloJuntoAlMas(if (tipo == TipoDado.LEGENDARIO) "dL" else tipo.etiqueta, Modifier.matchParentSize())
     }
-    if (!conResultado) CirculosEsquina(cantidad, acento, habilitado, onAgregar)
-    // «+1» que sube al sumar (decisión de Lucas, 20/12), en la esquina de arriba a la izquierda: en el centro lo
-    // tapaba el dedo. Va fuera del recorte de la tarjeta para poder subir.
-    MasUno(cantidad, Modifier.align(Alignment.TopStart).offset(x = 2.dp, y = (-2).dp))
+    if (habilitado && conResultado) {
+        // Después de tirar (decisión de Lucas, 20/12): un «−» en la esquina de arriba a la izquierda de cada dado, que
+        // quita justo ese. Quitar cambia la mesa: se borran los resultados y la tarjeta vuelve a ser un dado.
+        resultados.forEachIndexed { n, r ->
+            val etiqueta = stringResource(R.string.ui_quitar_este_x, nombre, textoValor(tipo, r.valor))
+            BotonEsquina(
+                "−", deArriba = true, aLaIzquierda = true,
+                corrimientoX = ANCHO_FICHA * n,
+                modifier = Modifier.clickable(onClickLabel = etiqueta) { onQuitarDado(r.dado.id); onFinQuitar() }
+            )
+        }
+    }
+    if (!conResultado) {
+        // Antes de tirar: «−» arriba a la izquierda (toque: quita uno; mantener: ráfaga hasta 0, con un solo
+        // «Deshacer»), la cantidad arriba a la derecha y el «+» abajo a la derecha. Todos fuera del recorte.
+        if (habilitado && cantidad > 0) BotonEsquina(
+            "−", deArriba = true, aLaIzquierda = true,
+            modifier = Modifier
+                .clip(CircleShape)
+                .tocarOMantener(habilitado = true, onToque = quitarUno, onPaso = onQuitarPaso, onFinRafaga = onFinQuitar)
+                .clearAndSetSemantics { }
+        )
+        Cantidad(cantidad, acento)
+        BotonEsquina(
+            "+", deArriba = false, aLaIzquierda = false,
+            modifier = Modifier
+                .clip(CircleShape)
+                .tocarOMantener(habilitado = habilitado, onToque = onAgregar, onPaso = null)
+                .clearAndSetSemantics { }
+        )
     }
     }
 }
 
-/**
- * Los círculos de la esquina de la tarjeta: la cantidad arriba (desde 2) y el «+» abajo (prueba en el A12, decisión
- * de Lucas del 20/12: todo dado avisa que tocarlo suma). Solo antes de tirar. Van fuera del recorte de la tarjeta.
- */
-/** Lado del «+» de la esquina y cuánto sobresale de la tarjeta. */
-private val LADO_MAS_ESQUINA = 24.dp
-private val SOBRESALE_MAS = 4.dp
-
-/** Medio de lo que el «+» ocupa adentro de la tarjeta: así el rótulo queda centrado en el espacio libre de su izquierda. */
-private val CORRIMIENTO_ROTULO = (LADO_MAS_ESQUINA - SOBRESALE_MAS) / 2
-
+/** El círculo de la cantidad, arriba a la derecha (desde 2), con el «+1»/«−1» encima (Lucas, 20/12). */
 @Composable
-private fun BoxScope.CirculosEsquina(cantidad: Int, acento: Color, habilitado: Boolean, onAgregar: () -> Unit) {
+private fun BoxScope.Cantidad(cantidad: Int, acento: Color) {
     if (cantidad >= 2) Box(
         Modifier
             .align(Alignment.TopEnd)
-            .offset(x = 4.dp, y = (-4).dp)
-            .saltoAlCrecer(cantidad)
+            .offset(x = SOBRESALE_SIGNO, y = -SOBRESALE_SIGNO)
+            .saltoAlCambiar(cantidad)
             .size(20.dp)
             .background(acento, CircleShape),
         contentAlignment = Alignment.Center
     ) {
         LetraConTope { Text("$cantidad", color = Color.Black, fontWeight = FontWeight.Bold, style = estiloCentradoEnCirculo(11.sp)) }
     }
-    // Del tamaño del «−» (24 dp, pedido de Lucas del 20/12): por coherencia y para apretarlo. Tocarlo suma, como la
-    // tarjeta; la parte que sobresale también. TalkBack ya tiene «agregar» en la tarjeta.
-    CirculoSigno(
-        "+", LADO_MAS_ESQUINA, 16.sp,
+    // Un poco por encima del círculo, centrado con él. Con 1 dado no hay círculo, pero sale en el mismo lugar.
+    MasMenosUno(
+        cantidad,
         Modifier
-            .align(Alignment.BottomEnd)
-            .offset(x = SOBRESALE_MAS, y = SOBRESALE_MAS)
-            .clip(CircleShape)
-            .tocarOMantener(habilitado = habilitado, onToque = onAgregar, onPaso = null)
-            .clearAndSetSemantics { }
+            .align(Alignment.TopEnd)
+            .offset(x = SOBRESALE_SIGNO, y = -SOBRESALE_SIGNO - ALTO_MAS_MENOS_UNO)
+            .width(20.dp)
     )
+}
+
+/**
+ * El rótulo («d4», «d10») centrado entre el borde izquierdo de la tarjeta y el «+» de la esquina (Lucas, 20/12): el
+ * espacio libre a cada lado es el mismo. Se calcula con lo que mide el texto y con la curva del «+» a la altura del
+ * texto ([xRotulo]), así que sigue valiendo si cambia la letra o el tamaño del «+».
+ */
+@Composable
+private fun RotuloJuntoAlMas(texto: String, modifier: Modifier) {
+    // [modifier] la estira al tamaño de la tarjeta (matchParentSize): así se conoce el ancho real, que en una fila que
+    // se desplaza de costado no viene dado de antemano.
+    Box(modifier) {
+        Text(
+            texto,
+            Modifier.layout { medible, limites ->
+                val p = medible.measure(limites.copy(minWidth = 0, minHeight = 0))
+                val margen = MARGEN_TARJETA.toPx()
+                val x = xRotulo(
+                    anchoTarjeta = limites.maxWidth,
+                    anchoTexto = p.width,
+                    altoTexto = p.height,
+                    margenAbajo = margen,
+                    ladoSigno = LADO_SIGNO.toPx(),
+                    sobresale = SOBRESALE_SIGNO.toPx()
+                )
+                layout(limites.maxWidth, limites.maxHeight) {
+                    p.place(x.roundToInt(), (limites.maxHeight - margen - p.height).roundToInt())
+                }
+            },
+            color = Ivory.copy(alpha = 0.85f), fontSize = 11.sp, lineHeight = RENGLON_DADO, fontWeight = FontWeight.SemiBold,
+            maxLines = 1
+        )
+    }
+}
+
+/**
+ * Dónde empieza el rótulo, medido desde el borde izquierdo de la tarjeta, para que quede el mismo espacio a su
+ * izquierda (hasta el borde) que a su derecha (hasta el «+»). El «+» es un círculo: a la altura del medio del texto
+ * su borde está algo más a la derecha que su punto más a la izquierda, y eso cuenta.
+ */
+internal fun xRotulo(
+    anchoTarjeta: Int,
+    anchoTexto: Int,
+    altoTexto: Int,
+    margenAbajo: Float,
+    ladoSigno: Float,
+    sobresale: Float
+): Float {
+    val radio = ladoSigno / 2
+    // Centro del «+», medido desde la esquina de abajo a la derecha hacia adentro.
+    val adentro = radio - sobresale
+    // Distancia vertical entre el centro del «+» y el medio del texto.
+    val dy = (margenAbajo + altoTexto / 2f) - adentro
+    val mitadCuerda = if (abs(dy) < radio) sqrt(radio * radio - dy * dy) else 0f
+    val bordeDelMas = anchoTarjeta - adentro - mitadCuerda
+    return ((bordeDelMas - anchoTexto) / 2f).coerceAtLeast(0f)
 }
 
 /** Un dado ya tirado: su poliedro 3D real con su skin propia y el valor en limpio debajo. */

@@ -63,15 +63,19 @@ internal fun Density.altoMarcador(): Dp {
     return maxOf(ALTO_MARCADOR_MINIMO, 16.dp + maxOf(conNumero, sinNumero, veredictoSolo))
 }
 
-/** Alto de la fila de dados: franja del "−" (32), separación (6), márgenes (12), dado (40) y su número. */
-internal fun Density.altoFilaDados(): Dp = maxOf(ALTO_FILA_DADOS_MINIMO, 90.dp + altoRenglon(12.sp, RENGLON_DADO))
+/**
+ * Alto de la fila de dados: el espacio de arriba y el de abajo ([ESPACIO_ARRIBA_FILA_DADOS], 20/12), los márgenes de
+ * la tarjeta (8), el dado (44) y su número. Los botones de las esquinas sobresalen dentro de ese espacio.
+ */
+internal fun Density.altoFilaDados(): Dp =
+    maxOf(ALTO_FILA_DADOS_MINIMO, ESPACIO_ARRIBA_FILA_DADOS + ESPACIO_ABAJO_FILA_DADOS + 52.dp + altoRenglon(12.sp, RENGLON_DADO))
 
 /** Renglón del número o del tipo debajo del dado. Explícito: el heredado del tema (24 sp) no entra. */
 internal val RENGLON_DADO = 16.sp
 
 /** Los altos de diseño, con la letra al 100 %. */
 internal val ALTO_MARCADOR_MINIMO = 104.dp
-internal val ALTO_FILA_DADOS_MINIMO = 108.dp
+internal val ALTO_FILA_DADOS_MINIMO = 92.dp
 
 /**
  * Para nombres de una palabra en celdas angostas: si la palabra no entra, se achica lo justo (hasta 20 %) en
