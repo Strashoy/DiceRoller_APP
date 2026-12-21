@@ -23,6 +23,7 @@ import com.rolesencia.diceroller.tirada.torre.Acabado
 import com.rolesencia.diceroller.tirada.torre.Ambiente
 import com.rolesencia.diceroller.tirada.torre.CosturaCuero
 import com.rolesencia.diceroller.tirada.torre.ModeloTorre
+import com.rolesencia.diceroller.tirada.torre.PiezaVisible
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -73,7 +74,9 @@ private class Tesela(
      */
     val interior: Boolean = false,
     /** Gamuza: posición en cm de cada esquina dentro de su cara, para que la pelusa siga de una baldosa a otra. */
-    val uv: FloatArray? = null
+    val uv: FloatArray? = null,
+    /** Cara de arriba con otra pieza apoyada encima (el canto de una pared con almenas): ver [EscenaTorre.profundidadTesela]. */
+    val pisada: Boolean = false
 )
 
 /** Borde oscuro de una cara, en tramos cortos para ordenarlos bien contra las baldosas. */
@@ -181,6 +184,19 @@ class EscenaTorre(val modelo: ModeloTorre) {
 
     init {
         var indiceCara = 0
+        // Caja de cada pieza visible (en el mundo): para saber qué caras de arriba tienen otra pieza apoyada.
+        val cajasPiezas = modelo.piezas.filter { it.acabado != Acabado.INVISIBLE }.map { pv ->
+            val p = pv.pieza
+            val v = Poliedros.caja(p.mitad).vertices.map { p.centro + p.rotacion.rotar(it) }
+            pv to floatArrayOf(v.minOf { it.x }, v.minOf { it.y }, v.minOf { it.z }, v.maxOf { it.x }, v.maxOf { it.z })
+        }
+        fun pisada(dueña: PiezaVisible, esq: List<Vec3>): Boolean {
+            val y = esq[0].y
+            val x0 = esq.minOf { it.x }; val x1 = esq.maxOf { it.x }; val z0 = esq.minOf { it.z }; val z1 = esq.maxOf { it.z }
+            return cajasPiezas.any { (pv, c) ->
+                pv !== dueña && abs(c[1] - y) < 0.02f && c[0] < x1 - 0.01f && c[3] > x0 + 0.01f && c[2] < z1 - 0.01f && c[4] > z0 + 0.01f
+            }
+        }
         for (pv in modelo.piezas) {
             if (pv.acabado == Acabado.INVISIBLE) continue
             val p = pv.pieza
@@ -200,6 +216,7 @@ class EscenaTorre(val modelo: ModeloTorre) {
                 val canto = pv.acabado == Acabado.COSTURA && ladoCorto < 1f
                 val base = Color(if (canto && pv.colorCanto != null) pv.colorCanto else if (forrada) pv.colorInterior!! else pv.color)
                 val acabado = if (forrada) pv.acabadoInterior else pv.acabado
+                val pisadaCara = normal.y > 0.99f && pisada(pv, esq)
                 val calada = pv.aberturas.isNotEmpty() && (normal dot pv.haciaAfuera.normalizado()) > 0.7f && abs(normal.y) < 0.3f
                 val marco = if (calada) MarcoCara(centro, normal) else null
                 val huecos = marco?.let { m -> pv.aberturas.mapNotNull { m.contorno(it) } } ?: emptyList()
@@ -228,7 +245,8 @@ class EscenaTorre(val modelo: ModeloTorre) {
                         if (acabado == Acabado.VIDRIO) 0.16f else 1f, enCelda, veta,
                         IntArray(4) { k -> luz.iluminar(color, esqT[k], normal, adentro).toArgb() },
                         interior = adentro,
-                        uv = if (acabado == Acabado.GAMUZA) uvDe(esqT, esq) else null
+                        uv = if (acabado == Acabado.GAMUZA) uvDe(esqT, esq) else null,
+                        pisada = pisadaCara
                     )
                 }
                 val iluminada = luz.iluminar(base, centro, normal, interior(centro))
@@ -818,13 +836,25 @@ class EscenaTorre(val modelo: ModeloTorre) {
         return calcularDibujables(camara).also { dibujablesGuardados = it; camaraGuardada = camara }
     }
 
+    /**
+     * Profundidad de una baldosa para el orden del pintor. Una cara de arriba con otra pieza apoyada encima (el canto
+     * de una pared con almenas) se ordena por su punta más lejana, no por su centro (21/12): así lo que se apoya queda
+     * delante. Con el centro, el tablón de 5 cm del canto de la pared de la bandeja quedaba más cerca de la cámara que
+     * la almena que lo pisa y se pintaba encima: la almena se veía hueca. Solo esas caras: con todas las de arriba, el
+     * viaje del castillo pasaba de ~120 a ~155 ms de dibujo en el A12.
+     */
+    private fun profundidadTesela(t: Tesela, camara: Camara): Float {
+        val base = if (t.pisada) t.esquinas.maxOf { camara.profundidad(it) } else camara.profundidad(t.centro)
+        return base + if (t.interior) 1.5f else 0f
+    }
+
     private fun calcularDibujables(camara: Camara): List<Dibujable> {
         val lista = ArrayList<Dibujable>(teselas.size + contornos.size + adornos.size + 4)
         for (t in teselas) {
             if (((camara.ojo - t.centro) dot t.normal) <= 0f) continue
             val pts = t.esquinas.map { camara.proyectar(it) }
             val path = caminoDe(t, pts, camara)
-            lista += Dibujable(camara.profundidad(t.centro) + if (t.interior) 1.5f else 0f, cajaDe(pts, 2f), alFrente(t.centro, t.normal)) { dibujarTesela(t, pts, camara, path) }
+            lista += Dibujable(profundidadTesela(t, camara), cajaDe(pts, 2f), alFrente(t.centro, t.normal)) { dibujarTesela(t, pts, camara, path) }
         }
         for (c in contornos) {
             if (((camara.ojo - c.centro) dot c.normal) <= 0f) continue
