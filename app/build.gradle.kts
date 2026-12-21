@@ -20,7 +20,7 @@ android {
         applicationId = "com.rolesencia.diceroller"
         minSdk = 24
         targetSdk = 37
-        versionCode = 10
+        versionCode = 11
         versionName = "1.0"
         // Tope de dados en la mesa. Solo la copia de medición lo sube, para medir con 100 (19/12).
         buildConfigField("int", "TOPE_DADOS", "30")
