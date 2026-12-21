@@ -50,10 +50,14 @@ internal fun FranjaQuitar(
         val silueta = siluetaIcono(tipo, Size(lado, lado), Offset(centro.x - lado / 2f + corrimiento.toPx(), centro.y - lado / 2f))
         val alto = ALTO_FRANJA.toPx()
         val trazo = 2.dp.toPx()
-        // Cuánto se aleja la punta del centro del dado: guardada queda entera detrás de él.
-        val largo = centro.x - MARGEN_FRANJA.toPx()
-        val corrida = (1f - salida) * largo
+        // Cuánto se aleja la punta del centro del dado: guardada queda entera detrás de él. El dado va corrido
+        // [corrimiento] a la derecha: queda más cerca de la franja de ese lado y más lejos de la otra. El «+» se corre
+        // el doble, y un poco más: entre los dos círculos, el de más aire hasta el dado es el «+» (Lucas, 21/12; antes
+        // eran 10 px contra 17 en el A33). La punta nunca queda a menos de [MARGEN_MINIMO] del borde.
         val signo = if (haciaLaDerecha) 1f else -1f
+        val compensa = if (mas) signo * 2f * corrimiento.toPx() + AIRE_EXTRA_MAS.toPx() else 0f
+        val largo = minOf(centro.x - MARGEN_FRANJA.toPx() + compensa, centro.x - MARGEN_MINIMO.toPx())
+        val corrida = (1f - salida) * largo
         fun x(desdeElCentro: Float) = centro.x + signo * (desdeElCentro - corrida)
 
         clipRect(
@@ -82,3 +86,10 @@ internal fun FranjaQuitar(
 
 private val ALTO_FRANJA = 32.dp
 private val MARGEN_FRANJA = 10.dp
+/** Lo más cerca del borde que puede quedar la punta de una franja. */
+private val MARGEN_MINIMO = 4.dp
+/**
+ * Aire de más del «+» hasta el dado respecto del «−». Con el corrimiento compensado quedaba 1-1,3 dp más cerca
+ * (perspectiva del dado; medido en el A33 y el Realme, 21/12): 1,5 dp lo deja apenas por encima.
+ */
+private val AIRE_EXTRA_MAS = 1.5.dp
