@@ -286,6 +286,12 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
         }
     }
 
+    /**
+     * Terminó de quitar desde el panel de Dados: sin aviso (Lucas, 21/12). El aviso tapaba el último dado del panel y
+     * no se podía seguir quitando; ahí el «−» queda a la vista y sumar de nuevo es un toque.
+     */
+    fun olvidarQuitados() = quitadosJuntos.clear()
+
     /** Un paso de quitar: si el grupo llegó a 0 después de varios, golpe firme en lugar del tic. */
     fun pasoQuitar(quitado: DadoEnMesa?, quedan: Int): Boolean {
         if (quitado == null) return false
@@ -721,7 +727,7 @@ fun DiceRollerScreen(viewModel: DiceRollerViewModel) {
                 val quitado = viewModel.quitarUnoDeTipo(tipo)
                 pasoQuitar(quitado, viewModel.uiState.value.pool.count { it.tipo == tipo })
             },
-            onFinQuitar = ::avisarQuitados,
+            onFinQuitar = ::olvidarQuitados,
             onElegirSkin = { skin ->
                 if (!viewModel.seleccionarSkin(skin)) { objetivoPro = ObjetivoPro.Skin(skin); cerrarSolapa++ }
             },
