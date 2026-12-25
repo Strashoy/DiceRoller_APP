@@ -117,36 +117,36 @@ fun HojaSkins(
                 val delSistema = SelectorCatalogo.delSistema(sistemaId)
                 if (delSistema.isNotEmpty()) {
                     item { TituloBloque(R.string.hs_del_sistema) }
-                    grilla(delSistema, 4, dado, marcada, bloqueada, marcar)
+                    grilla("del_sistema", delSistema, 4, dado, marcada, bloqueada, marcar)
                 }
                 if (personalizadas.isNotEmpty()) {
                     item { TituloBloque(R.string.cat_personalizadas) }
-                    grilla(personalizadas, 4, dado, marcada, bloqueada, marcar)
+                    grilla("propios", personalizadas, 4, dado, marcada, bloqueada, marcar)
                 }
 
                 item { TituloBloque(R.string.cat_por_tipo) }
-                grilla(SelectorCatalogo.porTipo, 3, dado, marcada, bloqueada, marcar, trio = true)
+                grilla("por_tipo", SelectorCatalogo.porTipo, 3, dado, marcada, bloqueada, marcar, trio = true)
 
                 item { TituloBloque(R.string.hs_colores) }
-                grilla(SelectorCatalogo.colores, 5, dado, marcada, bloqueada, marcar)
+                grilla("colores", SelectorCatalogo.colores, 5, dado, marcada, bloqueada, marcar)
                 item { TituloBloque(R.string.hs_combinaciones) }
-                grilla(SelectorCatalogo.combinaciones, 5, dado, marcada, bloqueada, marcar)
+                grilla("combinaciones", SelectorCatalogo.combinaciones, 5, dado, marcada, bloqueada, marcar)
 
                 item { TituloBloque(R.string.cat_especiales) }
                 SelectorCatalogo.familias.forEach { f ->
                     item(key = "fam_" + f.id) { SubtituloFamilia(nombreFamilia(f)) }
-                    grilla(f.variantes, 4, dado, marcada, bloqueada, marcar, clave = f.id)
+                    grilla("fam_" + f.id, f.variantes, 4, dado, marcada, bloqueada, marcar)
                 }
 
                 // 11/12 (Lucas): abierto y con el mismo título que los demás bloques.
                 if (otros.isNotEmpty()) {
                     item { TituloBloque(R.string.hs_otros_sistemas) }
-                    grilla(otros, 4, dado, marcada, bloqueada, marcar)
+                    grilla("otros", otros, 4, dado, marcada, bloqueada, marcar)
                 }
 
                 if (BuildConfig.DEBUG && FichasV2.laboratorio.isNotEmpty()) {
                     item { TituloBloque(R.string.cat_laboratorio) }
-                    grilla(FichasV2.laboratorio, 4, dado, marcada, bloqueada, marcar)
+                    grilla("laboratorio", FichasV2.laboratorio, 4, dado, marcada, bloqueada, marcar)
                 }
                 item { Spacer(Modifier.size(16.dp)) }
             }
@@ -175,14 +175,18 @@ fun HojaSkins(
     }
 }
 
-/** Una fila de la lista por cada fila de la grilla: así la hoja solo dibuja los dados que se ven. */
+/**
+ * Una fila de la lista por cada fila de la grilla: así la hoja solo dibuja los dados que se ven.
+ * La clave sale de [bloque], distinto en cada llamada, y no de los sets: el mismo set puede encabezar dos
+ * bloques ("Un color por tipo" en Suma Libre) y con dos claves iguales la app se cierra (25/12).
+ */
 private fun LazyListScope.grilla(
-    skins: List<SkinDado>, columnas: Int, dado: TipoDado, marcada: SkinDado,
+    bloque: String, skins: List<SkinDado>, columnas: Int, dado: TipoDado, marcada: SkinDado,
     bloqueada: (SkinDado) -> Boolean, onMarcar: (SkinDado) -> Unit,
-    trio: Boolean = false, clave: String? = null
+    trio: Boolean = false
 ) {
     skins.chunked(columnas).forEachIndexed { i, fila ->
-        item(key = clave?.let { "$it#$i" } ?: fila.first().id + "#fila") {
+        item(key = "$bloque#$i") {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
                 fila.forEach { skin ->
                     Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {

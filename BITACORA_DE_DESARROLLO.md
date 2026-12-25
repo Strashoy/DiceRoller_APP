@@ -1508,6 +1508,35 @@ detector no abre la pantalla principal, los menús ni la solapa de dados: eso se
 
 **De acá salió…** La regla 24 de la [guía de UX](GUIA_UX_UI.md) y el detector, que corre con las demás pruebas.
 
+## Capítulo 34 · Dos filas con el mismo nombre
+
+**El pedido.** El día del lanzamiento (25/12), Lucas tocó «Set» en Suma Libre y la app se cerró. Le pasaba
+con «Un color por tipo» y no en los demás sistemas. Su hipótesis: ese set no estaba en la lista.
+
+**La solución.** Era al revés: el set estaba dos veces. Cada fila de la hoja llevaba como clave el primer set
+que mostraba. En Suma Libre «Un color por tipo» encabeza «De este sistema» y también su propio bloque, y una
+lista de Compose con dos claves iguales a la vista cierra la app. Ahora la clave es el bloque más el número
+de fila, así que ningún set puede repetirla.
+
+**Problemas y soluciones.**
+
+| Problema | Causa | Solución |
+|---|---|---|
+| El cierre parecía depender del set elegido | Suma Libre pone «Un color por tipo» al entrar, y por eso siempre estaba asignado | Un test con cinco sets distintos: se cerraba con todos |
+| Los tests no lo vieron | La hoja de sets solo se abría en d20 | `HojaSkinsTest` la abre completa en los 17 sistemas |
+
+Lucas eligió solo el arreglo del cierre: en Suma Libre «Un color por tipo» se ve en los dos bloques, como ya
+pasaba con Rojo en Forged in the Dark.
+
+**Verificación.** `HojaSkinsTest` falla sin el arreglo y pasa con él; 364 pruebas en verde. En el A33: abrir los
+sets en Suma Libre, recorrer la lista entera, elegir Grises y volver a abrir, con 0 cierres.
+
+**Lo que aprendimos.** La clave de una fila sale de su lugar en la lista, no de lo que muestra: el contenido se
+puede repetir por una decisión de producto (el set sugerido de un sistema, 10/12) tomada en otro archivo. Y si
+una hoja depende del sistema de juego, se prueba en todos.
+
+**De acá salió…** El arreglo para la versión siguiente a la 11, la primera pública.
+
 ## Árbol de ideas: cómo una feature trajo la siguiente
 
 ```
